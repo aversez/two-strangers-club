@@ -1,86 +1,62 @@
-# TWO STRANGERS — roadmap
+# TWO STRANGERS — product and launch roadmap
 
-## Done (Phase 1 — core platform)
-- Design system, wordmark, light/dark, EN/DE/RO translations, installable app (manifest only)
-- Landing page, legal template pages
-- Sign-up / sign-in (email + Google), password reset
-- Onboarding (individual / couple with invite code, 18+ rule, consents)
-- Profiles with per-field visibility, private photo upload
-- Discovery with explainable matching, like / save / hide, block, report
-- Connection requests (introduction, ask-first, accept / decline / ignore / withdraw, daily limit, cool-down)
-- Dashboard, Command Center (members, status, roles, verification queue, reports, settings, audit log)
-- 24 flagged demo members
+**Status: in development; not ready to launch.** Last reviewed: 7 Dec 2026. Web remains the first release. iOS and Android are planned together after the web MVP.
 
-## Done (Phase 2 — social)
-- Community feed: posts (thought, question, story, travel plan, invitation, poll, photo), reactions, comments + replies, saved posts, 8 spaces, visibility (members / connections), daily post limit
-- Private 1:1 messages: live delivery, read receipts, typing hint, per-minute limit, photos, reactions
-- Message requests from non-connections (one first message, accept / decline, per-member opt-out, daily limit)
-- In-app notifications with per-type preferences, bell with recent-alerts panel on every page
-- Moderation: report posts / comments / messages, remove + restore content, moderator role, action log
-- Voice messages; group chats between connections (create, add members, leave)
-- Video posts, mentions of connections in posts and comments, follow + Following feed filter
+## Working product
 
-## Done (Phase 3 — experiences, first part)
-- Experiences list and pages, 12 flagged demo events with covers
-- Book instantly, apply for approval, waiting list with automatic move-up, cancel; couples take two places; couples-only / individuals-only events
-- Digital ticket with QR code; exact address only with a confirmed place
-- Events desk (event managers + admins): create / edit / cancel events, decide on requests, mark payment received, check-in by ticket code; audit log
-- Booking alerts in the inbox and bell, with their own preference switch
+A premium social club for adults and couples to discover people, events and real experiences. Privacy, blocking, reporting and moderation are equal for every membership tier. Local introductions are voluntary and require an explicit opt-in; no background location tracking.
 
-- Membership: plans for individuals and couples (Essential, Plus, Premium, Black) editable in the Command Center in three languages; Membership page with the member's plan and all plans, monthly / yearly; the team can give a member a plan without payment (with optional end date); audit log
+## Delivered in the current web app
 
-## Done (launch preparation, 7 Dec 2026)
-Shown and checked read-only in the browser on desktop and phone (all 15 signed-in pages open, no errors):
-- Plans show the initial proposals from the owner's brief, editable in the Command Center and not final: Essential free, Plus €19.90, Premium €49.90, Black €99.90 per month. No other price exists: the three paid couple plans are drafts ("monthly price missing") and cannot be offered; no yearly prices, no monthly points
-- Membership page: current plan, the limits the plan sets today, payment history, "further plans in preparation" note for couples
-- Command Center: plan states (offered / draft / hidden), per-plan daily limits, Payments tab with the remaining steps for online payment, versions of the legal texts
-- Profile > Account: consent history with versions, "Prepare my data", "Delete my account" dialog
+### Core membership and social
+- EN/DE/RO web app, sign-in, adult onboarding for individuals and couples, member profiles with field-level visibility.
+- Discovery, introductions, connections, block/report, feed, comments, private and group messaging, reactions, notifications, voice and video posts.
+- Existing Command Center for member status, roles, verification queue, reports, settings, memberships, payments, concierge and audit history.
+- Existing event flow: listings, reservations, waitlists, tickets, event desk, timed self check-in by event code/QR, and voluntary place check-in with opt-in local invitations.
+- Membership plan editor, member plan view, entitlement checks, payment records and account data export/deletion flows.
+- Existing “For You” page and baseline recommendation logic.
 
-Built, covered by automated tests of the rules (42 pass), but NOT exercised end to end, because the preview shares the live database and the owner allows data-changing checks only on isolated test data:
-- Payment records with the states initiated / succeeded / failed / cancelled / refunded for plans and paid bookings (a paid booking opens its payment by itself; paid confirms the place, refund frees it); no double settlement, repeated provider messages ignored
-- Plan from a recorded payment (monthly / yearly period), change of plan by a new payment, member stops / resumes their plan, alert to the member, audit log
-- Per-plan daily limits for introductions and message requests applied by the database
-- Personal data export file, account deletion (files, sign-in account, bookings, plan; payment records kept without the name), acceptance of a new version of a legal text
-- One partial run before the stop confirmed in the browser: a draft plan cannot be switched to "offered" without a price, and a complete new plan can be created (the test plan was removed again)
+### Last reported checks
+The latest Lovable report said the TypeScript check and 59 tests passed. A successful full production build and a fresh browser verification of the current Git branch have not been independently confirmed. The Lovable workspace reported that it was out of credits.
 
-## Done (launch safety, 7 Dec 2026, later)
-Checked read-only as the owner (no rows changed; the one database change replaced rules, not data):
-- Demo content: members, posts, comments, events, introductions, connections, conversations and alerts flagged as demo are shown only when the "Demo content" switch is on AND the app is opened in the development preview. Published site, custom domain and requests without a browser address (future phone apps, server code) never get them; a missing switch counts as off. Verified with the same signed-in account from four addresses: preview 12 demo events / 18 demo members / 12 demo posts, every other address 0. Command Center > Settings states whether demo content is shown at the current address. Team lists in the Command Center keep demo rows, labelled
-- "Delete my account" on the application page (before onboarding is finished), same typed confirmation as on Profile > Account. Verified by showing the application page to the owner account with the "finished" answer stubbed in the browser: the dialog opens and the final button stays disabled until the word is typed. The deletion itself was not run (it would change live data); the database rule behind it does not ask for a finished application
+## Implemented partially — must finish before launch
 
-## Done (7 Dec 2026) — "For you" suggestions
-- "For you" page (menu, phone "More"): the member's profile interests, two note fields (interests now, plans), consent to AI processing, delete notes
-- Free suggestions without AI, always shown until AI suggestions exist: experiences ranked by the profile choices (with the reason) and members by the existing match; only experiences the member can still join and members not yet connected
-- AI suggestions through the AI Gateway: notes compared by meaning with the same candidates, one-sentence reasons in the member's language; other members are sent only as catalogue choices + city (no name, photo, age, story)
-- Daily limit of AI requests per member, per membership plan (plan editor) with a club-wide value (Command Center > Settings); a failed AI request is not counted; switch to turn AI suggestions off
-- Notes and request history are in the personal data export and removed with the account
-- Checked: 50 automated tests pass (8 new for these rules); the AI calls ran with invented sample text; the page was opened read-only as the owner on desktop and phone (form, "1 of 1 left", 4 experiences, 6 members, Command Center rows). NOT run end to end with a real member's notes (would write to live data): save notes, AI request, limit reached, delete notes
+### Structured interests and recommendations
+Migration 0020 adds structured activities, experience categories, travel destinations and periods, field visibility, local-invitation opt-in, dismissals and bilateral eligibility filtering. The latest handoff reports that member-facing forms/actions, use of these new fields in AI Gateway ranking, Discover/Experiences placements, fallback messaging and browser verification remain incomplete. Keep the existing safe candidate filtering; never send private messages, IDs, biometrics, orientation, exact coordinates or unnecessary personal data to AI.
 
-## Open
-- Interests & plans for suggestions (started 7 Dec 2026): database part done (activities, kinds of experiences, trips + period, open to local invitations, visibility per field, hidden / not-interested list, rule for who may be suggested in both directions incl. reports, plans of others only as their visibility allows, export). Still to build: the form on Profile, onboarding and For you, hide / not-interested buttons, short suggestion strips on Discover and Experiences, AI request using the new fields and rule, clear "standard suggestions" label when AI is off or unavailable, tests and browser check
-- Isolated test copy of the app (a draft with its own database) to run the data-changing checks listed above; owner rule: such checks never run against live data
-- Online payment (real payments stay blocked until Stripe is set up and the owner says so): Stripe must be switched on from the Lovable editor chat (starts in test mode); then connect checkout to the existing payment records, test purchase / failure / refund in test mode, billing portal, invoices, promo codes. Live mode only on the owner's instruction
-- Owner decisions: AI suggestion requests per day for each plan (club-wide value 1 per 24 hours is provisional, plans have no own value yet); final confirmation of the four proposed individual prices; prices of the couple plans; yearly prices; monthly Stranger Points per plan; how points are earned and spent (wallet and paying with points wait for this); whether a plan change mid-period is charged in part; who refunds and when
-- Plan benefits not tied to permissions yet: event access by plan, priority booking, event discounts, extended discovery, exclusive spaces (each needs the owner's rule)
-- A new version of a legal text is offered for acceptance on Profile > Account but does not block the app
-- Code formatting: the format check reports line-length differences across the whole codebase (no real code errors); one formatting pass in a separate change
-- Phone sign-in / phone verification: needs an SMS provider decision
-- Apple sign-in: needs the owner's Apple Developer credentials
-- Identity + photo verification: needs an external provider choice
-- Email delivery of notifications: waits until the owner has a domain (none yet, answered 7 Dec 2026)
-- Push notifications: built, switched off until the owner connects a Firebase project (declined on 7 Dec 2026), never tested end to end
-- Community extras: home-page highlights
-- Before publishing: decide whether the "Demo content" switch stays on for the development preview (the published site hides demo content either way); the owner account still has 2 demo connections and 2 demo conversations, visible only in the preview
-- Legal texts: drafts; need professional legal content before launch
-- Experiences extras: event group chats, reviews after attending, cover image upload, camera scanning of ticket QR codes, invitation-only events, public preview on the landing page
-- Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics
-- Phase 5: accessibility pass, performance, permission tests per role (need test accounts on isolated data), translation review by native speakers
-- Mobile apps (iOS and Android together): see `roadmap-mobile.md`; starts after the web MVP
+### Membership prices and real benefits
+Accepted monthly launch prices:
+- Individual: Essential €0, Plus €19.90, Premium €49.90, Black €99.90.
+- Couple: Essential €0, Plus €31.84, Premium €79.84, Black €159.84. Each paid couple price is 20% below two equivalent individual subscriptions; benefits apply to both linked and verified partners.
 
-## Future phase (Phase 6) — Marketplace & Concierge
-Documented only, not started; full description and decision list in `roadmap-marketplace.md`. The web MVP above stays the priority, and the current schema and checkout are not changed for it.
-- A separate module (not the social feed, not memberships): brokering and booking of travel packages, restaurants, bars and other partner venues with configurable commission/affiliation; venue listings, availability, reservations and events; visible menus with orders and pre-orders; host/hostess services by TWO STRANGERS or by the venue; booking of adult entertainment artists (women and men, including striptease shows) in partner venues
-- Adult entertainment is show entertainment in a verified partner venue confirmed by an authorised person; never presented as a sexual or escort service, and no listings or requests for sexual services
-- Separate accounts for members, professionals, partners/venues and staff; no public exposure of sensitive locations or personal data without consent
-- To design before building: account models and catalog, reservations, availability, commission, payments, disputes/refunds, moderation/verification, experience per role, iOS + Android together
-- Blocked until decided: legal questions (role as intermediary or seller, travel and adult-entertainment licensing, status of hosts and artists, tax and invoicing, consumer and data-protection rules) and operational questions (countries, commission model, payment provider for split payments, verification provider, concierge and safety teams)
+The individual prices are in the database. Couple Plus, Premium and Black are currently inactive at €0 with empty entitlements. Update them only after the rights and checkout path are ready. AI refresh allowance per member per rolling 24 hours: Essential 1, Plus 3, Premium 10, Black 30. Each request returns a cached batch; couple allowances are per person, not pooled. These per-plan AI limits are not configured yet.
+
+Benefits must be permissions the app actually enforces:
+- Plus: extended discovery and advanced filters.
+- Premium: compatibility insights, booking priority, and discounts only on experiences with a configured discount.
+- Black: early access, concierge requests and published exclusive experiences; highest available priority and local spontaneous invitations only from explicitly opted-in members.
+- All plans keep the same safety and privacy controls. Stranger Points remain off until separately specified.
+
+Remove or correct plan copy that promises points, photos, videos, travel deals or other benefits that are not implemented and configured.
+
+### Release blockers
+- Finish and verify the structured recommendation flows and AI Gateway integration.
+- Align plan descriptions, prices, limits and entitlements; keep paid checkout disabled until Stripe test-mode setup and isolated payment-flow tests are complete. Never enable live payments without the owner's instruction.
+- Extend the internal Command Center to cover members/couples, partners/businesses, events, reservations, check-ins, subscriptions/payments, content and relevant actions, with search, filters, role-based access and an audit log. Minimize sensitive data and log access to sensitive records.
+- Update the partner marketplace roadmap as a separate non-adult scope: travel, restaurants, bars/venues, menus, reservations/orders and hospitality host/hostess services.
+- Define media infrastructure before promising profile Shorts or live video. Future flow: select/share or record from phone, preview, then draft, short/feed/profile post or explicit live start/stop. Drive and first-party hosting are later phases.
+- Identity verification with ID photo plus selfie/live video is future work: consent, data minimization, encryption, restricted manual review when doubtful, retention/deletion rules and legal/provider review. Never send identity or biometric material to AI.
+- Create isolated test data before any mutative end-to-end testing; never use the shared live database for test writes.
+- Complete accessibility, performance, native-language review, role-permission review and professional legal review before launch.
+
+## Web-first sequence
+1. Restore a verified build and preview.
+2. Finish recommendations and tier configuration.
+3. Finish the Command Center operations views and audit protections.
+4. Choose video storage/live infrastructure; implement and test the member media flow only after selection.
+5. Connect Stripe in test mode, complete isolated checkout/refund/webhook tests, then review live-payment readiness separately.
+6. Close privacy, moderation, legal, accessibility and performance blockers.
+7. Prepare iOS and Android together from one Expo React Native codebase using the same backend.
+
+## Later marketplace
+Travel brokerage, restaurant/bar/venue discovery, menus, reservations, food/drink orders, hospitality hosts/hostesses and configurable partner commissions are a separate future module. No stripper or adult-performer rental or booking service is part of the product. See `roadmap-marketplace.md`.
