@@ -28,3 +28,16 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (TWO STRANGERS)
+
+- Stack is TanStack Start + Lovable Cloud; do not introduce React Router or Supabase Edge Functions. Why: fixed by the project template.
+- All UI text goes through `src/i18n` (`useI18n().t` / `opt`); `en.ts` is the source of truth and `de.ts` / `ro.ts` must hold the same keys. Why: three languages, type-checked.
+- Option values (interests, intentions, ...) are stored as slugs from `src/domain/catalog.ts` and labelled via `opt.<group>.<slug>` keys. Why: language-independent data.
+- Other members' data is read only through the `member_cards` database function, never by selecting `profiles` directly. Why: it enforces approval, blocks and per-field visibility.
+- Privileged or rule-bearing writes (status, roles, connection requests, onboarding completion, couples) go through SECURITY DEFINER database functions that raise UPPER_SNAKE error codes; `src/lib/errors.ts` maps codes to `error.<CODE>` translations. Why: rules cannot be bypassed from the browser.
+- Social actions use `my_entity_id()` (a couple acts as its primary profile). Why: one shared identity per couple.
+- Business rules and limits live in `platform_settings`, editable in the Command Center; never hardcode them in components. Why: owner requirement.
+- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
+- Demo rows carry `is_demo = true` and are hidden by the `demo.enabled` setting. Never mix demo and real data without the flag.
+- Signed-in pages live under `src/routes/_authenticated/`; member pages under `_authenticated/_app/` (requires finished onboarding). Unbuilt modules route to `/soon/$section`, never to dead links.

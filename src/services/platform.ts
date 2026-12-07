@@ -1,0 +1,79 @@
+import type { AppRole, MembershipStatus } from "@/domain/catalog";
+import type { AdminMember, AuditLogRow, ReportRow, VerificationRequestRow } from "@/domain/types";
+import type { Json } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/supabase/client";
+import { unwrap } from "@/lib/errors";
+import { parseMatchWeights, type MatchWeights } from "@/lib/matching";
+
+export interface PlatformSettings {
+  manualApproval: boolean;
+  demoEnabled: boolean;
+  dailyRequestLimit: number;
+  introMinLength: number;
+  matchWeights: MatchWeights;
+  matchMinSignals: number;
+}
+
+export const SETTING_KEYS = {
+  manualApproval: "verification.manual_approval",
+  demoEnabled: "demo.enabled",
+  dailyRequestLimit: "connections.daily_request_limit",
+  introMinLength: "connections.intro_min_length",
+  matchWeights: "matching.weights",
+  matchMinSignals: "matching.min_signals",
+} as const;
+
+function asNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export async function fetchSettings(): Promise<PlatformSettings> {
+  const rows = unwrap(await supabase.from("platform_settings").select("key, value")) ?? [];
+  const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
+  return {
+    manualApproval: map.get(SETTING_KEYS.manualApproval) === true,
+    demoEnabled: map.get(SETTING_KEYS.demoEnabled) !== false,
+    dailyRequestLimit: asNumber(map.get(SETTING_KEYS.dailyRequestLimit), 5),
+    introMinLength: asNumber(map.get(SETTING_KEYS.introMinLength), 20),
+    matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
+    matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
+  };
+}
+
+export async function updateSetting(key: string, value: NonNullable<Json>): Promise<void> {
+  unwrap(await supabase.from("platform_settings").update({ value }).eq("key", key).select("key").single());
+}
+
+export async function fetchAdminMembers(): Promise<AdminMember[]> {
+  return (unwrap(await supabase.rpc("admin_list_members")) ?? []) as unknown as AdminMember[];
+}
+
+export async function setMemberStatus(profileId: string, status: MembershipStatus): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_member_status", { _profile_id: profileId, _status: status });
+  if (error) throw new Error(error.message);
+}
+
+export async function setMemberRole(userId: string, role: AppRole, grant: boolean): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_role", { _user_id: userId, _role: role, _grant: grant });
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchVerificationQueue(): Promise<VerificationRequestRow[]> {
+  return unwrap(await supabase.from("verification_requests").select("*").in("status", ["pending", "submitted"]).order("created_at", { ascending: false }).limit(200)) ?? [];
+}
+
+export async function setVerificationStatus(id: string, status: "approved" | "rejected", reviewerId: string): Promise<void> {
+  unwrap(await supabase.from("verification_requests").update({ status, reviewed_by: reviewerId }).eq("id", id).select("id").single());
+}
+
+export async function fetchReports(): Promise<ReportRow[]> {
+  return unwrap(await supabase.from("reports").select("*").order("created_at", { ascending: false }).limit(200)) ?? [];
+}
+
+export async function setReportStatus(id: string, status: "resolved" | "dismissed", reviewerId: string): Promise<void> {
+  unwrap(await supabase.from("reports").update({ status, resolved_by: reviewerId }).eq("id", id).select("id").single());
+}
+
+export async function fetchAuditLog(): Promise<AuditLogRow[]> {
+  return unwrap(await supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(100)) ?? [];
+}

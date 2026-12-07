@@ -1,0 +1,342 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { APP_ROLES, MEMBERSHIP_STATUSES, type AppRole, type MembershipStatus } from "@/domain/catalog";
+import type { AdminMember } from "@/domain/types";
+import { settingsQuery, useMe } from "@/hooks/use-club";
+import { useI18n } from "@/i18n";
+import type { TranslationKey } from "@/i18n/en";
+import type { Json } from "@/integrations/supabase/types";
+import { errorKey } from "@/lib/errors";
+import type { MatchCategory } from "@/lib/matching";
+import * as platform from "@/services/platform";
+
+export const Route = createFileRoute("/_authenticated/_app/admin")({
+  // Convenience only: every admin read and action is checked again by the database.
+  beforeLoad: ({ context }) => {
+    if (!context.me.isStaff) throw redirect({ to: "/home" });
+  },
+  head: () => ({ meta: [{ title: "Command Center — TWO STRANGERS" }] }),
+  component: AdminPage,
+});
+
+const ASSIGNABLE_ROLES = APP_ROLES.filter((role) => role !== "member");
+const VERIFY_KIND: Record<string, TranslationKey> = { phone: "verify.phone", photo: "verify.photo", identity: "verify.identity", manual_review: "verify.approval" };
+const WEIGHT_LABEL: Record<MatchCategory, TranslationKey> = {
+  intentions: "onb.intentions_title",
+  interests: "onb.interests_label",
+  values: "onb.values_label",
+  travel: "onb.travel_label",
+  lifestyle: "onb.lifestyle_label",
+  languages: "onb.languages",
+  location: "opt.field.location",
+};
+
+function useAdminAction<T>(fn: (input: T) => Promise<void>, successKey: TranslationKey) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: async () => {
+      toast.success(t(successKey));
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["admin"] }), queryClient.invalidateQueries({ queryKey: ["settings"] }), queryClient.invalidateQueries({ queryKey: ["cards"] })]);
+    },
+    onError: (error) => toast.error(t(errorKey(error))),
+  });
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="rounded-3xl border bg-card p-6">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-2 font-display text-5xl">{value}</p>
+    </div>
+  );
+}
+
+function SettingRow({ id, title, text, children }: { id: string; title: string; text?: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 py-4">
+      <div className="min-w-0">
+        <Label htmlFor={id} className="text-base">
+          {title}
+        </Label>
+        {text && <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function NumberSetting({ id, value, onSave }: { id: string; value: number; onSave: (value: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  return <Input id={id} type="number" min={0} className="w-24" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => Number(draft) !== value && draft !== "" && onSave(Number(draft))} />;
+}
+
+function AdminPage() {
+  const me = useMe();
+  const { t, opt, formatDate } = useI18n();
+  const [search, setSearch] = useState("");
+
+  const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers });
+  const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue });
+  const reports = useQuery({ queryKey: ["admin", "reports"], queryFn: platform.fetchReports });
+  const audit = useQuery({ queryKey: ["admin", "audit"], queryFn: platform.fetchAuditLog });
+  const settings = useQuery(settingsQuery);
+
+  const setStatus = useAdminAction((input: { id: string; status: MembershipStatus }) => platform.setMemberStatus(input.id, input.status), "admin.status_updated");
+  const setRole = useAdminAction((input: { userId: string; role: AppRole; grant: boolean }) => platform.setMemberRole(input.userId, input.role, input.grant), "admin.role_updated");
+  const setVerification = useAdminAction((input: { id: string; status: "approved" | "rejected" }) => platform.setVerificationStatus(input.id, input.status, me.userId), "common.saved");
+  const setReport = useAdminAction((input: { id: string; status: "resolved" | "dismissed" }) => platform.setReportStatus(input.id, input.status, me.userId), "common.saved");
+  const setSetting = useAdminAction((input: { key: string; value: NonNullable<Json> }) => platform.updateSetting(input.key, input.value), "admin.setting_saved");
+
+  const all = members.data ?? [];
+  const byId = new Map<string, AdminMember>(all.map((m) => [m.id, m]));
+  const real = all.filter((m) => !m.is_demo);
+  const query = search.trim().toLowerCase();
+  const filtered = all.filter((m) => !query || m.display_name.toLowerCase().includes(query) || (m.email ?? "").toLowerCase().includes(query));
+  const queue = (verification.data ?? []).filter((v) => !byId.get(v.profile_id)?.is_demo);
+  const openReports = (reports.data ?? []).filter((r) => r.status === "open" || r.status === "reviewing");
+  const name = (id: string | null) => (id ? (byId.get(id)?.display_name ?? "—") : "—");
+
+  return (
+    <div>
+      <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
+      <Tabs defaultValue="overview">
+        <div className="-mx-5 overflow-x-auto px-5">
+          <TabsList className="h-auto rounded-full p-1">
+            {(["overview", "members", "verification", "reports", "settings", "audit"] as const).map((tab) => (
+              <TabsTrigger key={tab} value={tab} className="rounded-full px-4 py-1.5">
+                {t(`admin.tab_${tab}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        <TabsContent value="overview" className="mt-6">
+          {members.isPending ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-32 rounded-3xl" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Stat label={t("admin.stat_members")} value={real.length} />
+              <Stat label={t("admin.stat_approved")} value={real.filter((m) => m.status === "approved").length} />
+              <Stat label={t("admin.stat_review")} value={real.filter((m) => m.status === "under_review" || m.status === "verification_pending").length} />
+              <Stat label={t("admin.stat_suspended")} value={real.filter((m) => m.status === "suspended").length} />
+              <Stat label={t("admin.stat_reports")} value={openReports.length} />
+              <Stat label={t("admin.stat_demo")} value={all.length - real.length} />
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="members" className="mt-6 space-y-4">
+          <Input aria-label={t("admin.search")} placeholder={t("admin.search")} className="h-11 max-w-sm rounded-full px-4" value={search} onChange={(e) => setSearch(e.target.value)} />
+          {members.isPending ? (
+            <Skeleton className="h-64 rounded-3xl" />
+          ) : filtered.length === 0 ? (
+            <EmptyState title={t("admin.members_empty")} />
+          ) : (
+            <div className="overflow-x-auto rounded-3xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("admin.col_member")}</TableHead>
+                    <TableHead>{t("admin.col_email")}</TableHead>
+                    <TableHead>{t("admin.col_type")}</TableHead>
+                    <TableHead>{t("admin.col_status")}</TableHead>
+                    <TableHead>{t("admin.col_roles")}</TableHead>
+                    <TableHead>{t("admin.col_joined")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((member) => (
+                    <TableRow key={member.id}>
+                      <TableCell className="font-medium">
+                        <span className="flex items-center gap-2 whitespace-nowrap">
+                          {member.display_name || "—"} {member.is_demo && <DemoBadge />}
+                        </span>
+                        <span className="text-xs font-normal text-muted-foreground">{[member.age, member.city].filter(Boolean).join(" · ")}</span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{member.email ?? "—"}</TableCell>
+                      <TableCell>{t(member.account_type === "couple" ? "onb.couple" : "onb.individual")}</TableCell>
+                      <TableCell>
+                        <Select value={member.status} disabled={member.is_demo || setStatus.isPending} onValueChange={(status) => setStatus.mutate({ id: member.id, status: status as MembershipStatus })}>
+                          <SelectTrigger aria-label={t("admin.col_status")} className="h-8 w-48">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {MEMBERSHIP_STATUSES.map((status) => (
+                              <SelectItem key={status} value={status}>
+                                {opt("status", status)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        {member.is_demo ? (
+                          "—"
+                        ) : (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="outline" size="sm" disabled={!me.isSuperAdmin} title={me.isSuperAdmin ? undefined : t("admin.only_super")} className="max-w-44 justify-start truncate">
+                                {member.roles.filter((r) => r !== "member").map((r) => opt("role", r)).join(", ") || opt("role", "member")}
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                              {ASSIGNABLE_ROLES.map((role) => (
+                                <DropdownMenuCheckboxItem key={role} checked={member.roles.includes(role)} onCheckedChange={(grant) => setRole.mutate({ userId: member.id, role, grant: grant === true })}>
+                                  {opt("role", role)}
+                                </DropdownMenuCheckboxItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(member.created_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="verification" className="mt-6 space-y-3">
+          {verification.isPending || members.isPending ? (
+            <Skeleton className="h-40 rounded-3xl" />
+          ) : queue.length === 0 ? (
+            <EmptyState title={t("admin.verification_empty")} />
+          ) : (
+            queue.map((item) => (
+              <article key={item.id} className="grid gap-3 rounded-2xl border bg-card px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{name(item.profile_id)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(VERIFY_KIND[item.kind] ?? "verify.approval")} · {formatDate(item.created_at)}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="rounded-full" disabled={setVerification.isPending} onClick={() => setVerification.mutate({ id: item.id, status: "approved" })}>
+                    {t("admin.approve")}
+                  </Button>
+                  <Button size="sm" variant="outline" className="rounded-full" disabled={setVerification.isPending} onClick={() => setVerification.mutate({ id: item.id, status: "rejected" })}>
+                    {t("admin.reject")}
+                  </Button>
+                </div>
+              </article>
+            ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="reports" className="mt-6 space-y-3">
+          {reports.isPending ? (
+            <Skeleton className="h-40 rounded-3xl" />
+          ) : (reports.data ?? []).length === 0 ? (
+            <EmptyState title={t("admin.reports_empty")} />
+          ) : (
+            (reports.data ?? []).map((report) => (
+              <article key={report.id} className="grid gap-3 rounded-2xl border bg-card px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {name(report.target_profile_id)} · {opt("report", report.reason)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("admin.reported_by", { name: name(report.reporter_profile_id) })} · {formatDate(report.created_at)} · {report.status}
+                  </p>
+                  {report.details && <p className="mt-2 whitespace-pre-line text-sm">{report.details}</p>}
+                </div>
+                {(report.status === "open" || report.status === "reviewing") && (
+                  <div className="flex gap-2">
+                    <Button size="sm" className="rounded-full" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: report.id, status: "resolved" })}>
+                      {t("admin.resolve")}
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-full" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: report.id, status: "dismissed" })}>
+                      {t("admin.dismiss")}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="settings" className="mt-6">
+          {!settings.data ? (
+            <Skeleton className="h-64 rounded-3xl" />
+          ) : (
+            <div className="divide-y rounded-3xl border bg-card px-6 py-2">
+              <SettingRow id="set-manual" title={t("admin.set_manual")} text={t("admin.set_manual_text")}>
+                <Switch id="set-manual" checked={settings.data.manualApproval} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.manualApproval, value })} />
+              </SettingRow>
+              <SettingRow id="set-demo" title={t("admin.set_demo")} text={t("admin.set_demo_text")}>
+                <Switch id="set-demo" checked={settings.data.demoEnabled} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.demoEnabled, value })} />
+              </SettingRow>
+              <SettingRow id="set-limit" title={t("admin.set_daily_limit")}>
+                <NumberSetting id="set-limit" value={settings.data.dailyRequestLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.dailyRequestLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-intro" title={t("admin.set_intro_min")}>
+                <NumberSetting id="set-intro" value={settings.data.introMinLength} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.introMinLength, value })} />
+              </SettingRow>
+              <div className="py-4">
+                <p className="text-base font-medium">{t("admin.set_weights")}</p>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  {(Object.keys(settings.data.matchWeights) as MatchCategory[]).map((category) => (
+                    <div key={category} className="space-y-1.5">
+                      <Label htmlFor={`w-${category}`} className="text-xs text-muted-foreground">
+                        {t(WEIGHT_LABEL[category])}
+                      </Label>
+                      <NumberSetting
+                        id={`w-${category}`}
+                        value={settings.data.matchWeights[category]}
+                        onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.matchWeights, value: { ...settings.data.matchWeights, [category]: value } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="audit" className="mt-6">
+          {audit.isPending ? (
+            <Skeleton className="h-64 rounded-3xl" />
+          ) : (audit.data ?? []).length === 0 ? (
+            <EmptyState title={t("admin.audit_empty")} />
+          ) : (
+            <div className="overflow-x-auto rounded-3xl border bg-card">
+              <Table>
+                <TableBody>
+                  {(audit.data ?? []).map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</TableCell>
+                      <TableCell className="font-medium">{entry.action}</TableCell>
+                      <TableCell className="text-muted-foreground">{entry.entity}</TableCell>
+                      <TableCell>{name(entry.actor_id)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

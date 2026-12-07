@@ -1,0 +1,164 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
+
+import { Wordmark } from "@/components/brand/Wordmark";
+import { LanguageSwitcher, ThemeToggle } from "@/components/common/controls";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import type { UpcomingSection } from "@/domain/catalog";
+import { useMe } from "@/hooks/use-club";
+import { useI18n } from "@/i18n";
+import type { TranslationKey } from "@/i18n/en";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+
+const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-[1.05rem] [&.active]:bg-accent [&.active]:text-foreground";
+
+const LIVE = [
+  { to: "/home", label: "nav.home", icon: Home },
+  { to: "/discover", label: "nav.discover", icon: Compass },
+  { to: "/connections", label: "nav.connections", icon: Users },
+  { to: "/profile", label: "nav.profile", icon: UserRound },
+] as const;
+
+export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
+  { section: "experiences", label: "nav.experiences", icon: CalendarHeart },
+  { section: "messages", label: "nav.messages", icon: MessageCircle },
+  { section: "community", label: "nav.community", icon: UsersRound },
+  { section: "journeys", label: "nav.journeys", icon: Plane },
+  { section: "memories", label: "nav.memories", icon: BookHeart },
+  { section: "privileges", label: "nav.privileges", icon: Gem },
+  { section: "wallet", label: "nav.wallet", icon: Wallet },
+  { section: "membership", label: "nav.membership", icon: Crown },
+];
+
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const me = useMe();
+  const { t } = useI18n();
+  return (
+    <nav className="flex flex-col gap-0.5">
+      {LIVE.map(({ to, label, icon: Icon }) => (
+        <Link key={to} to={to} className={itemClass} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+          <Icon /> {t(label)}
+        </Link>
+      ))}
+      <p className="mt-5 px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">{t("common.opening_soon")}</p>
+      {UPCOMING.map(({ section, label, icon: Icon }) => (
+        <Link key={section} to="/soon/$section" params={{ section }} className={itemClass} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+          <Icon /> {t(label)}
+        </Link>
+      ))}
+      {me.isStaff && (
+        <Link to="/admin" className={cn(itemClass, "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+          <ShieldCheck /> {t("nav.admin")}
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+function useSignOut() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: "/auth", replace: true });
+  };
+}
+
+function ShellFooter() {
+  const { t } = useI18n();
+  const signOut = useSignOut();
+  return (
+    <div className="flex items-center justify-between gap-1 border-t pt-3">
+      <div className="flex items-center">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+      <Button type="button" variant="ghost" size="sm" onClick={signOut}>
+        <LogOut /> {t("common.sign_out")}
+      </Button>
+    </div>
+  );
+}
+
+const BOTTOM = [
+  { to: "/home", label: "nav.home", icon: Home },
+  { to: "/discover", label: "nav.discover", icon: Compass },
+  { to: "/soon/$section", params: { section: "experiences" }, label: "nav.experiences", icon: CalendarHeart },
+  { to: "/soon/$section", params: { section: "messages" }, label: "nav.messages", icon: MessageCircle },
+  { to: "/profile", label: "nav.profile", icon: UserRound },
+] as const;
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const { t } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
+
+  return (
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-8 overflow-y-auto border-r bg-sidebar px-4 py-6 lg:flex">
+        <Link to="/home" className="px-3">
+          <Wordmark />
+        </Link>
+        <div className="flex-1">
+          <NavList />
+        </div>
+        <ShellFooter />
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur-md lg:hidden">
+          <Link to="/home">
+            <Wordmark />
+          </Link>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label={t("nav.more")}>
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex w-[19rem] flex-col gap-6 overflow-y-auto p-5">
+              <SheetHeader className="p-0 text-left">
+                <SheetTitle className="font-display text-2xl">{t("nav.more")}</SheetTitle>
+                <SheetDescription className="sr-only">{t("brand.slogan")}</SheetDescription>
+              </SheetHeader>
+              <div className="flex-1">
+                <NavList onNavigate={() => setMenuOpen(false)} />
+              </div>
+              <ShellFooter />
+            </SheetContent>
+          </Sheet>
+        </header>
+
+        {banner && (
+          <div role="status" className="border-b border-champagne/40 bg-accent px-5 py-3 text-center text-sm">
+            {t(banner)}
+          </div>
+        )}
+        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-8 sm:px-8 lg:pb-16 lg:pt-12">{children}</main>
+      </div>
+
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        {BOTTOM.map((item) => {
+          const Icon = item.icon;
+          const className = "flex flex-col items-center gap-1 py-2.5 text-[0.625rem] font-medium text-muted-foreground [&.active]:text-foreground [&_svg]:size-5 [&.active_svg]:text-champagne";
+          return "params" in item ? (
+            <Link key={item.label} to={item.to} params={item.params} className={className} activeProps={{ className: "active" }}>
+              <Icon /> {t(item.label)}
+            </Link>
+          ) : (
+            <Link key={item.label} to={item.to} className={className} activeProps={{ className: "active" }}>
+              <Icon /> {t(item.label)}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
