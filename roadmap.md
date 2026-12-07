@@ -26,7 +26,7 @@
 - Identity + photo verification: needs an external provider choice
 - Account deletion and personal data export (GDPR) — build before public launch
 - Consent history table
-- Email delivery of notifications: waits for the owner's email domain (question open)
+- Email delivery of notifications: waits until the owner has a domain (none yet, answered 7 Dec 2026)
 - Push notifications: needs the offline/app-install worker; build after the email decision
 - Event chats: build with Experiences (Phase 3), reusing group conversations
 - Community extras: home-page highlights
