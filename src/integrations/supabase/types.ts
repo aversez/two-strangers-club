@@ -1755,8 +1755,15 @@ export type Database = {
       }
       recommendation_briefs: {
         Row: {
+          activities: string[]
           ai_consent_at: string | null
+          destinations: string
+          event_categories: string[]
+          field_visibility: NonNullable<Json>
           interests_text: string
+          open_to_local_invites: boolean
+          period_from: string | null
+          period_to: string | null
           plans_text: string
           profile_id: string
           result: Json | null
@@ -1765,8 +1772,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activities?: string[]
           ai_consent_at?: string | null
+          destinations?: string
+          event_categories?: string[]
+          field_visibility?: NonNullable<Json>
           interests_text?: string
+          open_to_local_invites?: boolean
+          period_from?: string | null
+          period_to?: string | null
           plans_text?: string
           profile_id: string
           result?: Json | null
@@ -1774,8 +1788,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          activities?: string[]
           ai_consent_at?: string | null
+          destinations?: string
+          event_categories?: string[]
+          field_visibility?: NonNullable<Json>
           interests_text?: string
+          open_to_local_invites?: boolean
+          period_from?: string | null
+          period_to?: string | null
           plans_text?: string
           profile_id?: string
           result?: Json | null
@@ -1787,6 +1808,42 @@ export type Database = {
             foreignKeyName: "recommendation_briefs_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendation_dismissals: {
+        Row: {
+          category: string | null
+          created_at: string
+          profile_id: string
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          profile_id: string
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          profile_id?: string
+          reason?: string
+          target_id?: string
+          target_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_dismissals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2520,6 +2577,17 @@ export type Database = {
           travel_styles: string[]
         }[]
       }
+      member_plans: {
+        Args: { _ids: string[] }
+        Returns: {
+          activities: string[]
+          destinations: string
+          event_categories: string[]
+          period_from: string
+          period_to: string
+          profile_id: string
+        }[]
+      }
       moderate_report: {
         Args: { _action: string; _reason?: string; _report_id: string }
         Returns: undefined
@@ -2792,6 +2860,10 @@ export type Database = {
       submit_concierge_request: {
         Args: { _details: string; _subject: string }
         Returns: string
+      }
+      suggestion_member_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
     }
     Enums: {

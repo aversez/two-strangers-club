@@ -40,6 +40,11 @@ function event(overrides: Partial<EventSummary>): EventSummary {
     is_demo: false,
     my_status: null,
     my_booking_id: null,
+    member_discount_percent: 0,
+    my_price_cents: 0,
+    early_access_until: null,
+    is_exclusive: false,
+    plan_lock: null,
     ...overrides,
   };
 }

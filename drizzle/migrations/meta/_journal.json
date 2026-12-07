@@ -141,6 +141,13 @@
       "when": 1796670113703,
       "tag": "0019_export_keeps_ai_request_history",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796671195514,
+      "tag": "0020_interests_plans_suggestion_eligibility",
+      "breakpoints": true
     }
   ]
 }
