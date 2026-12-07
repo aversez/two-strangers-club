@@ -738,6 +738,7 @@ export type Database = {
           id: string
           preview: string | null
           profile_id: string
+          pushed_at: string | null
           read_at: string | null
           type: string
         }
@@ -750,6 +751,7 @@ export type Database = {
           id?: string
           preview?: string | null
           profile_id: string
+          pushed_at?: string | null
           read_at?: string | null
           type: string
         }
@@ -761,6 +763,7 @@ export type Database = {
           id?: string
           preview?: string | null
           profile_id?: string
+          pushed_at?: string | null
           read_at?: string | null
           type?: string
         }
@@ -1107,6 +1110,42 @@ export type Database = {
           visibility?: Database["public"]["Enums"]["visibility_level"]
         }
         Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          last_seen_at: string
+          profile_id: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          profile_id: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          profile_id?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reports: {
         Row: {
@@ -1609,7 +1648,9 @@ export type Database = {
           parent_id: string
         }[]
       }
+      register_push_token: { Args: { _token: string }; Returns: undefined }
       remove_connection: { Args: { _other: string }; Returns: undefined }
+      remove_push_token: { Args: { _token: string }; Returns: undefined }
       report_content: {
         Args: {
           _content_id: string

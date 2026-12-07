@@ -90,7 +90,7 @@ export function useInteraction() {
 export function useSendRequest() {
   const invalidate = useInvalidateSocial();
   const onError = useErrorToast();
-  return useMutation({ mutationFn: members.sendConnectionRequest, onSuccess: invalidate, onError });
+  return useMutation({ meta: { notifies: true }, mutationFn: members.sendConnectionRequest, onSuccess: invalidate, onError });
 }
 
 const ACTION_TOAST: Record<RequestAction, TranslationKey> = {
@@ -106,7 +106,7 @@ export function useRespondRequest() {
   const { t } = useI18n();
   const invalidate = useInvalidateSocial();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: { notifies: true },
     mutationFn: (input: { requestId: string; action: RequestAction; message?: string }) => members.respondToRequest(input.requestId, input.action, input.message),
     onSuccess: async (_data, input) => {
       toast.success(t(ACTION_TOAST[input.action]));

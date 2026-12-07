@@ -771,6 +771,16 @@ export const en = {
   "admin.set_group_size": "Maximum members in a group chat",
   "admin.set_voice_seconds": "Maximum voice message length (seconds)",
   "admin.set_max_mentions": "Maximum mentions per post or comment",
+  "push.title": "Push notifications",
+  "push.hint_disabled": "Get an alert on this device when something concerns you, even when the club is closed. Alerts never show message or post text.",
+  "push.hint_enabled": "Push notifications are on for this device. They follow your preferences below.",
+  "push.hint_denied": "Notifications are blocked for this site. Allow them in your browser's site settings, then come back.",
+  "push.hint_unsupported": "This browser cannot receive push notifications. On an iPhone, add TWO STRANGERS to your Home Screen first and open it from there.",
+  "push.hint_new_tab": "Push notifications cannot be switched on inside an embedded preview. Open TWO STRANGERS in its own tab and try again.",
+  "push.hint_not_configured": "Push notifications are not available yet.",
+  "push.enable": "Turn on for this device",
+  "push.disable": "Turn off for this device",
+  "push.failed": "Push notifications could not be switched on. Please try again.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

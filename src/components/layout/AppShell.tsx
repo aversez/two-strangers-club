@@ -9,11 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { UpcomingSection } from "@/domain/catalog";
 import { useMe } from "@/hooks/use-club";
+import { usePushDispatch } from "@/hooks/use-push";
 import { useConversations, useInboxRealtime, useNotifications } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { disablePush } from "@/services/push";
 
 const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-[1.05rem] [&.active]:bg-accent [&.active]:text-foreground";
 
@@ -84,6 +86,8 @@ function useSignOut() {
   return async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
+    // The device must stop receiving this member's notifications before the session ends.
+    await disablePush().catch(() => undefined);
     await supabase.auth.signOut();
     await navigate({ to: "/auth", replace: true });
   };
@@ -119,6 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const unread = useUnreadCounts();
   useInboxRealtime();
+  usePushDispatch();
   const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
 
   return (

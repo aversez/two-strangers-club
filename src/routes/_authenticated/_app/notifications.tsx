@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
+import { Bell, BellRing } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common/controls";
@@ -9,9 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { NOTIFICATION_PREFERENCE_TYPES, NOTIFICATION_TYPES, type NotificationItem, type NotificationType } from "@/domain/social";
+import { usePushDevice } from "@/hooks/use-push";
 import { useDisabledNotificationTypes, useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications, useSetNotificationPreference } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
+import type { TranslationKey } from "@/i18n/en";
 import { timeAgo } from "@/lib/time";
+import type { PushStatus } from "@/services/push";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/notifications")({
@@ -64,6 +67,49 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
     <Link to="/community" className={className} onClick={onOpen}>
       {children}
     </Link>
+  );
+}
+
+const PUSH_HINT: Record<PushStatus, TranslationKey> = {
+  enabled: "push.hint_enabled",
+  disabled: "push.hint_disabled",
+  denied: "push.hint_denied",
+  unsupported: "push.hint_unsupported",
+  "open-in-new-tab": "push.hint_new_tab",
+  "not-configured": "push.hint_not_configured",
+};
+
+/** Switches push notifications on or off for the phone or browser in use. */
+function PushDeviceCard() {
+  const { t } = useI18n();
+  const { status, enable, disable } = usePushDevice();
+  const shown = enable.data && enable.data !== "enabled" && status !== "enabled" ? enable.data : status;
+  const canEnable = shown === "disabled" || shown === "open-in-new-tab";
+  return (
+    <section aria-labelledby="push-title" className="rounded-3xl border bg-card p-6" data-testid="push-card">
+      <h2 id="push-title" className="flex items-center gap-2 text-2xl">
+        <BellRing className="size-5 text-champagne" /> {t("push.title")}
+      </h2>
+      {shown === null ? (
+        <Skeleton className="mt-4 h-16 rounded-2xl" />
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="push-hint">
+            {t(PUSH_HINT[shown])}
+          </p>
+          {shown === "enabled" ? (
+            <Button variant="outline" className="mt-4 rounded-full" disabled={disable.isPending} onClick={() => disable.mutate()}>
+              {t("push.disable")}
+            </Button>
+          ) : canEnable ? (
+            <Button className="mt-4 rounded-full px-6" disabled={enable.isPending} onClick={() => enable.mutate()}>
+              {t("push.enable")}
+            </Button>
+          ) : null}
+          {enable.isError && <p className="mt-3 text-sm text-destructive">{t("push.failed")}</p>}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -121,7 +167,9 @@ function NotificationsPage() {
           )}
         </div>
 
-        <aside aria-labelledby="notif-prefs" className="h-fit rounded-3xl border bg-card p-6">
+        <div className="h-fit space-y-6">
+        <PushDeviceCard />
+        <aside aria-labelledby="notif-prefs" className="rounded-3xl border bg-card p-6">
           <h2 id="notif-prefs" className="text-2xl">
             {t("notif.prefs_title")}
           </h2>
@@ -141,6 +189,7 @@ function NotificationsPage() {
             </ul>
           )}
         </aside>
+        </div>
       </div>
     </div>
   );

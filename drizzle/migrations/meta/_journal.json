@@ -64,6 +64,13 @@
       "when": 1796661946972,
       "tag": "0008_voice_groups_video_mentions_follow",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796662863480,
+      "tag": "0009_push_notification_devices",
+      "breakpoints": true
     }
   ]
 }

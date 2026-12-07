@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import type { MessageReactionKind, ModerationAction, NewPost, NotificationPreferenceType, ReactionKind, ReportableContent } from "@/domain/social";
 import { useErrorToast, useMe } from "@/hooks/use-club";
+import { NOTIFIES } from "@/hooks/use-push";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import * as community from "@/services/community";
@@ -33,11 +34,12 @@ export function useChatPhotoUrl(path: string | null): string | null {
   return path ? (data ?? null) : null;
 }
 
-function useFeedMutation<T>(mutationFn: (input: T) => Promise<void>, extraKeys: string[] = []) {
+function useFeedMutation<T>(mutationFn: (input: T) => Promise<void>, extraKeys: string[] = [], notifies = false) {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({
     mutationFn,
+    ...(notifies ? { meta: NOTIFIES } : {}),
     onSuccess: () => Promise.all(["feed", ...extraKeys].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
     onError,
   });
@@ -53,7 +55,7 @@ export function useCreatePost() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: async (input: { post: Omit<NewPost, "imagePath" | "videoPath">; photo: File | null; video: File | null }) => {
       const imagePath = input.photo ? await community.uploadPostPhoto(me.userId, input.photo) : null;
       const videoPath = input.video ? await community.uploadPostVideo(me.userId, input.video) : null;
@@ -88,7 +90,7 @@ export function useDeletePost() {
 
 export function useReact() {
   const me = useMe();
-  return useFeedMutation((input: { postId: string; kind: ReactionKind | null }) => community.setReaction(me.entityId, input.postId, input.kind));
+  return useFeedMutation((input: { postId: string; kind: ReactionKind | null }) => community.setReaction(me.entityId, input.postId, input.kind), [], true);
 }
 
 export function useSavePost() {
@@ -107,7 +109,7 @@ export function useComments(postId: string, enabled: boolean) {
 
 export function useAddComment() {
   const me = useMe();
-  return useFeedMutation((input: { postId: string; body: string; parentId: string | null; mentionIds: string[] }) => community.addComment(me.entityId, input.postId, input.body, input.parentId, input.mentionIds), ["comments"]);
+  return useFeedMutation((input: { postId: string; body: string; parentId: string | null; mentionIds: string[] }) => community.addComment(me.entityId, input.postId, input.body, input.parentId, input.mentionIds), ["comments"], true);
 }
 
 export function useDeleteComment() {
@@ -122,7 +124,7 @@ export function useFollowing() {
 export function useSetFollow() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: (input: { targetId: string; follow: boolean }) => community.setFollow(input.targetId, input.follow),
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["following"] }), queryClient.invalidateQueries({ queryKey: ["feed"] })]),
     onError,
@@ -144,7 +146,7 @@ export function useStartConversation() {
 export function useCreateGroup() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: (input: { title: string; memberIds: string[] }) => chat.createGroupConversation(input.title, input.memberIds),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["conversations"] }),
     onError,
@@ -158,7 +160,7 @@ export function useConversationMembers(conversationId: string, enabled: boolean)
 export function useAddGroupMembers(conversationId: string) {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: (memberIds: string[]) => chat.addGroupMembers(conversationId, memberIds),
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["conversation-members", conversationId] }), queryClient.invalidateQueries({ queryKey: ["conversations"] })]),
     onError,
@@ -179,7 +181,7 @@ export function useSendMessage(conversationId: string) {
   const me = useMe();
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: (message: chat.OutgoingMessage) => chat.sendMessage({ userId: me.userId, entityId: me.entityId }, conversationId, message),
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }), queryClient.invalidateQueries({ queryKey: ["conversations"] })]),
     onError,
@@ -200,7 +202,7 @@ export function useReactToMessage(conversationId: string) {
 export function useRespondMessageRequest(conversationId: string) {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
-  return useMutation({
+  return useMutation({ meta: NOTIFIES,
     mutationFn: (accept: boolean) => chat.respondMessageRequest(conversationId, accept),
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["conversations"] }), queryClient.invalidateQueries({ queryKey: ["notifications"] })]),
     onError,
