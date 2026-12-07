@@ -319,6 +319,15 @@ function AdminPage() {
               <SettingRow id="set-messages" title={t("admin.set_message_limit")}>
                 <NumberSetting id="set-messages" value={settings.data.messagesPerMinute} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.messagesPerMinute, value })} />
               </SettingRow>
+              <SettingRow id="set-msg-requests" title={t("admin.set_message_requests")} text={t("admin.set_message_requests_text")}>
+                <Switch id="set-msg-requests" checked={settings.data.messageRequestsEnabled} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.messageRequestsEnabled, value })} />
+              </SettingRow>
+              <SettingRow id="set-msg-request-limit" title={t("admin.set_message_request_limit")}>
+                <NumberSetting id="set-msg-request-limit" value={settings.data.dailyMessageRequestLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.dailyMessageRequestLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-msg-request-messages" title={t("admin.set_request_message_limit")}>
+                <NumberSetting id="set-msg-request-messages" value={settings.data.requestMessageLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.requestMessageLimit, value })} />
+              </SettingRow>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_weights")}</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">

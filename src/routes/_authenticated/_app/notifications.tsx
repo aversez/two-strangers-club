@@ -25,7 +25,7 @@ function isKnownType(type: string): type is NotificationType {
 
 /** Wraps a notification in a link to the place it is about. */
 function NotificationLink({ item, className, onOpen, children }: { item: NotificationItem; className: string; onOpen: () => void; children: ReactNode }) {
-  if (item.type === "message" && item.entity_id) {
+  if (item.entity_type === "conversation" && item.entity_id) {
     return (
       <Link to="/messages" search={{ c: item.entity_id }} className={className} onClick={onOpen}>
         {children}

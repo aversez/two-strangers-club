@@ -9,7 +9,7 @@ export type PostVisibility = "members" | "connections";
 export const NOTIFICATION_PREFERENCE_TYPES = ["connection_request", "connection_accepted", "message", "post_reaction", "post_comment"] as const;
 export type NotificationPreferenceType = (typeof NOTIFICATION_PREFERENCE_TYPES)[number];
 
-export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "post_reaction", "post_comment", "comment_reply"] as const;
+export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "message_request", "message_request_accepted", "post_reaction", "post_comment", "comment_reply"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type ReportableContent = "post" | "comment" | "message";
@@ -74,11 +74,26 @@ export interface ConversationSummary {
   other_avatar: string | null;
   other_is_demo: boolean;
   last_message: string | null;
+  last_has_photo: boolean;
   last_message_at: string | null;
   last_sender_id: string | null;
   unread_count: number;
   other_last_read_at: string | null;
   created_at: string;
+  request_status: MessageRequestStatus;
+  requested_by_me: boolean;
+}
+
+/** `pending` is also what the sender sees after a decline, so a decline is never revealed. */
+export type MessageRequestStatus = "none" | "pending" | "accepted";
+
+export const MESSAGE_REACTIONS = ["heart", "thumbs_up", "laugh", "wow", "thanks"] as const;
+export type MessageReactionKind = (typeof MESSAGE_REACTIONS)[number];
+export const MESSAGE_REACTION_EMOJI: Record<MessageReactionKind, string> = { heart: "❤️", thumbs_up: "👍", laugh: "😂", wow: "😮", thanks: "🙏" };
+
+export interface MessageReaction {
+  profile_id: string;
+  kind: MessageReactionKind;
 }
 
 export interface ChatMessage {
@@ -86,7 +101,9 @@ export interface ChatMessage {
   conversation_id: string;
   sender_profile_id: string;
   body: string;
+  image_path: string | null;
   created_at: string;
+  reactions: MessageReaction[];
 }
 
 export interface NotificationItem {

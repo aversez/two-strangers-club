@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Check, Flag, MoreHorizontal, UserX } from "lucide-react";
+import { ArrowLeft, Ban, Check, Flag, MessageCircle, MoreHorizontal, UserX } from "lucide-react";
 
 import { DemoBadge, EmptyState, Tag } from "@/components/common/controls";
 import { matchFor, MatchReasons } from "@/components/members/match";
@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from "@/components/ui/skeleton";
 import type { OptionGroup } from "@/domain/catalog";
 import { useMe, useMemberCard, useSettings } from "@/hooks/use-club";
+import { useStartConversation } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 
@@ -26,6 +27,7 @@ function MemberPage() {
   const navigate = useNavigate();
   const { data: settings } = useSettings();
   const { data: card, isPending } = useMemberCard(memberId);
+  const startConversation = useStartConversation();
 
   if (isPending) {
     return (
@@ -98,6 +100,16 @@ function MemberPage() {
               <span className="flex items-center gap-2 rounded-full bg-champagne px-4 py-2 text-sm text-champagne-foreground">
                 <Check className="size-4" /> {t("discover.connected")}
               </span>
+            )}
+            {(card.connection_state === "connected" || settings?.messageRequestsEnabled) && (
+              <Button
+                variant="outline"
+                className="h-11 rounded-full px-6"
+                disabled={startConversation.isPending}
+                onClick={() => startConversation.mutate(card.id, { onSuccess: (conversationId) => void navigate({ to: "/messages", search: { c: conversationId } }) })}
+              >
+                <MessageCircle /> {card.connection_state === "connected" ? t("member.message") : t("member.message_request")}
+              </Button>
             )}
             <MemberActions card={card} onHidden={() => void navigate({ to: "/discover" })} />
             <DropdownMenu>

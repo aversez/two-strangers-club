@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
-import type { ModerationAction, NewPost, NotificationPreferenceType, ReactionKind, ReportableContent } from "@/domain/social";
+import type { MessageReactionKind, ModerationAction, NewPost, NotificationPreferenceType, ReactionKind, ReportableContent } from "@/domain/social";
 import { useErrorToast, useMe } from "@/hooks/use-club";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +24,12 @@ export function useSpaces(enabled: boolean) {
 /** Short-lived link for a private post photo. */
 export function usePostPhotoUrl(path: string | null): string | null {
   const { data } = useQuery({ queryKey: ["post-photo", path], queryFn: () => community.signedPostPhotoUrl(path as string), enabled: path !== null, staleTime: 50 * 60_000 });
+  return path ? (data ?? null) : null;
+}
+
+/** Short-lived link for a private photo sent in a conversation. */
+export function useChatPhotoUrl(path: string | null): string | null {
+  const { data } = useQuery({ queryKey: ["chat-photo", path], queryFn: () => chat.signedChatPhotoUrl(path as string), enabled: path !== null, staleTime: 50 * 60_000 });
   return path ? (data ?? null) : null;
 }
 
@@ -123,8 +129,29 @@ export function useSendMessage(conversationId: string) {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({
-    mutationFn: (body: string) => chat.sendMessage(me.entityId, conversationId, body),
+    mutationFn: (message: chat.OutgoingMessage) => chat.sendMessage({ userId: me.userId, entityId: me.entityId }, conversationId, message),
     onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }), queryClient.invalidateQueries({ queryKey: ["conversations"] })]),
+    onError,
+  });
+}
+
+export function useReactToMessage(conversationId: string) {
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (input: { messageId: string; kind: MessageReactionKind | null }) => chat.setMessageReaction(me.entityId, conversationId, input.messageId, input.kind),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }),
+    onError,
+  });
+}
+
+export function useRespondMessageRequest(conversationId: string) {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (accept: boolean) => chat.respondMessageRequest(conversationId, accept),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["conversations"] }), queryClient.invalidateQueries({ queryKey: ["notifications"] })]),
     onError,
   });
 }
@@ -138,7 +165,7 @@ export function useMarkConversationRead(conversationId: string) {
   });
 }
 
-/** Live updates for one open conversation: new messages, read state and the other side's typing state. */
+/** Live updates for one open conversation: new messages, reactions, read state and the other side's typing state. */
 export function useThreadRealtime(conversationId: string, onPeerTyping: (typing: boolean) => void) {
   const me = useMe();
   const queryClient = useQueryClient();
@@ -153,6 +180,9 @@ export function useThreadRealtime(conversationId: string, onPeerTyping: (typing:
         callback.current(false);
         void queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
         void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_participants", filter }, (payload) => {
         const row = payload.new as { profile_id?: string; typing_at?: string | null };

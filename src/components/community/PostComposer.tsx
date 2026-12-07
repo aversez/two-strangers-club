@@ -1,5 +1,5 @@
 import { ImagePlus, Plus, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,9 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
   const [visibility, setVisibility] = useState<PostVisibility>("members");
   const [options, setOptions] = useState(["", ""]);
   const [photo, setPhoto] = useState<File | null>(null);
+
+  const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => void (photoPreview && URL.revokeObjectURL(photoPreview)), [photoPreview]);
 
   const pollOptions = options.map((option) => option.trim()).filter(Boolean);
 
@@ -78,13 +81,13 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
         </div>
       )}
 
-      {photo && (
-        <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="min-w-0 truncate">{photo.name}</span>
-          <Button type="button" variant="ghost" size="icon" aria-label={t("community.remove_photo")} onClick={() => setPhoto(null)}>
+      {photo && photoPreview && (
+        <div className="relative mt-4 w-fit">
+          <img src={photoPreview} alt={photo.name} data-testid="post-photo-preview" className="max-h-64 rounded-2xl object-cover" />
+          <Button type="button" variant="secondary" size="icon" className="absolute right-2 top-2 size-8 rounded-full" aria-label={t("community.remove_photo")} onClick={() => setPhoto(null)}>
             <X />
           </Button>
-        </p>
+        </div>
       )}
 
       <div className="mt-5 grid gap-3 border-t pt-5 sm:grid-cols-3">
@@ -140,7 +143,7 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3">
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => {
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="post-photo-input" onChange={(event) => {
           pickPhoto(event.target.files?.[0]);
           event.target.value = "";
         }} />
@@ -148,7 +151,7 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
           <ImagePlus /> {t("community.add_photo")}
         </Button>
         <Button type="submit" className="rounded-full px-6" disabled={!body.trim() || create.isPending}>
-          {t("community.publish")}
+          {create.isPending ? t("common.loading") : t("community.publish")}
         </Button>
       </div>
     </form>

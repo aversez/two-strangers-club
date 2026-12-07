@@ -54,7 +54,9 @@ function MessagesPage() {
           <nav aria-label={t("messages.list_label")} className={cn("h-fit rounded-3xl border bg-card p-2", active && "hidden lg:block")}>
             <ul>
               {list.map((conversation) => {
-                const preview = conversation.last_message ? `${conversation.last_sender_id === me.entityId ? `${t("messages.you")}: ` : ""}${conversation.last_message}` : t("messages.first");
+                const lastText = conversation.last_message || (conversation.last_has_photo ? t("messages.photo") : null);
+                const isIncomingRequest = conversation.request_status === "pending" && !conversation.requested_by_me;
+                const preview = lastText ? `${conversation.last_sender_id === me.entityId ? `${t("messages.you")}: ` : ""}${lastText}` : t("messages.first");
                 return (
                   <li key={conversation.id}>
                     <Link
@@ -68,6 +70,7 @@ function MessagesPage() {
                         <p className="flex items-center gap-2">
                           <span className="truncate font-medium">{conversation.other_name}</span>
                           {conversation.other_is_demo && <DemoBadge />}
+                          {isIncomingRequest && <span className="shrink-0 rounded-full border border-champagne px-2 py-0.5 text-[0.65rem] font-medium">{t("messages.request_badge")}</span>}
                         </p>
                         <p className={cn("truncate text-sm", conversation.unread_count > 0 ? "text-foreground" : "text-muted-foreground")}>{preview}</p>
                       </div>

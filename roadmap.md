@@ -13,7 +13,8 @@
 
 ## Done (Phase 2 — social)
 - Community feed: posts (thought, question, story, travel plan, invitation, poll, photo), reactions, comments + replies, saved posts, 8 spaces, visibility (members / connections), daily post limit
-- Private 1:1 messages between connections: live delivery, read receipts, typing hint, per-minute limit
+- Private 1:1 messages: live delivery, read receipts, typing hint, per-minute limit, photos, reactions
+- Message requests from non-connections (one first message, accept / decline, per-member opt-out, daily limit)
 - In-app notifications with per-type preferences
 - Moderation: report posts / comments / messages, remove + restore content, moderator role, action log
 
@@ -24,7 +25,7 @@
 - Account deletion and personal data export (GDPR) — build before public launch
 - Consent history table
 - Email and push delivery of notifications (in-app only today)
-- Messaging extras: photos, voice messages, group and event chats, message requests from non-connections, message reactions
+- Messaging extras: voice messages, group and event chats
 - Community extras: video posts, mentions, follow, home-page highlights
 - Legal texts: need professional legal content
 - Phase 3: experiences, bookings, QR tickets, membership plans (admin-editable), Stripe, Stranger Points ledger, wallet

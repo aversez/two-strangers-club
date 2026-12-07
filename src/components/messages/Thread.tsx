@@ -1,23 +1,80 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Flag, SendHorizontal } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Flag, ImagePlus, SendHorizontal, SmilePlus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { toast } from "sonner";
 
 import { DemoBadge } from "@/components/common/controls";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { ReportDialog } from "@/components/members/MemberDialogs";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import type { ConversationSummary } from "@/domain/social";
-import { useMe } from "@/hooks/use-club";
-import { useMarkConversationRead, useMessages, useSendMessage, useThreadRealtime } from "@/hooks/use-social";
+import { MESSAGE_REACTION_EMOJI, MESSAGE_REACTIONS, type ChatMessage, type ConversationSummary, type MessageReactionKind } from "@/domain/social";
+import { useMe, useSettings } from "@/hooks/use-club";
+import { useChatPhotoUrl, useMarkConversationRead, useMessages, useReactToMessage, useRespondMessageRequest, useSendMessage, useThreadRealtime } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import { clockTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { isValidPhoto } from "@/services/me";
 import { setTyping } from "@/services/messages";
 
 const TYPING_SIGNAL_MS = 3000;
 const TYPING_VISIBLE_MS = 5000;
+
+function ChatPhoto({ path, alt }: { path: string; alt: string }) {
+  const url = useChatPhotoUrl(path);
+  if (!url) return <Skeleton className="mb-2 aspect-[4/3] w-56 max-w-full rounded-xl" />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="mb-2 block">
+      <img src={url} alt={alt} loading="lazy" data-testid="chat-photo" className="max-h-80 w-auto max-w-full rounded-xl object-cover" />
+    </a>
+  );
+}
+
+/** Reaction chips under a message plus the picker; choosing your current reaction again withdraws it. */
+function MessageReactions({ message, mine, entityId, onReact }: { message: ChatMessage; mine: boolean; entityId: string; onReact: (kind: MessageReactionKind | null) => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const own = message.reactions.find((reaction) => reaction.profile_id === entityId)?.kind ?? null;
+  const counts = useMemo(() => MESSAGE_REACTIONS.map((kind) => ({ kind, count: message.reactions.filter((reaction) => reaction.kind === kind).length })).filter((entry) => entry.count > 0), [message.reactions]);
+  const choose = (kind: MessageReactionKind) => {
+    setOpen(false);
+    onReact(own === kind ? null : kind);
+  };
+
+  return (
+    <div className={cn("flex items-center gap-1", mine && "flex-row-reverse")}>
+      {counts.map(({ kind, count }) => (
+        <button
+          key={kind}
+          type="button"
+          data-testid="message-reaction"
+          aria-pressed={own === kind}
+          aria-label={t("messages.reaction_count", { emoji: MESSAGE_REACTION_EMOJI[kind], count })}
+          onClick={() => choose(kind)}
+          className={cn("rounded-full border px-2 py-0.5 text-xs transition-colors hover:bg-accent", own === kind && "border-champagne bg-accent")}
+        >
+          {MESSAGE_REACTION_EMOJI[kind]} {count > 1 ? count : ""}
+        </button>
+      ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="size-7 text-muted-foreground/60 hover:text-foreground" aria-label={t("messages.react")}>
+            <SmilePlus className="size-3.5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align={mine ? "end" : "start"} className="flex w-auto gap-1 rounded-full p-1.5">
+          {MESSAGE_REACTIONS.map((kind) => (
+            <button key={kind} type="button" aria-label={MESSAGE_REACTION_EMOJI[kind]} aria-pressed={own === kind} onClick={() => choose(kind)} className={cn("size-9 rounded-full text-lg transition-colors hover:bg-accent", own === kind && "bg-accent")}>
+              {MESSAGE_REACTION_EMOJI[kind]}
+            </button>
+          ))}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
 
 export function Thread({ conversation }: { conversation: ConversationSummary }) {
   const me = useMe();
@@ -25,7 +82,13 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const messages = useMessages(conversation.id);
   const send = useSendMessage(conversation.id);
   const markRead = useMarkConversationRead(conversation.id);
+  const react = useReactToMessage(conversation.id);
+  const respond = useRespondMessageRequest(conversation.id);
+  const navigate = useNavigate();
+  const { data: settings } = useSettings();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [peerTyping, setPeerTyping] = useState(false);
   const lastTypingSignal = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
@@ -46,10 +109,26 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const lastFromOther = last ? last.sender_profile_id !== me.entityId : false;
   const { mutate: markReadNow } = markRead;
 
+  // A message request: the recipient answers first, the sender waits after the allowed first message(s).
+  const isRequest = conversation.request_status === "pending";
+  const awaitingMyAnswer = isRequest && !conversation.requested_by_me;
+  const ownCount = list.filter((message) => message.sender_profile_id === me.entityId).length;
+  const waitingForAnswer = isRequest && conversation.requested_by_me && ownCount >= (settings?.requestMessageLimit ?? 1);
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
-    if (lastAt && lastFromOther) markReadNow(lastAt);
-  }, [lastId, lastAt, lastFromOther, markReadNow, peerTyping]);
+    // Opening a request must not show "Seen" to the sender before it is accepted.
+    if (lastAt && lastFromOther && !awaitingMyAnswer) markReadNow(lastAt);
+  }, [lastId, lastAt, lastFromOther, markReadNow, peerTyping, awaitingMyAnswer]);
+
+  const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => void (photoPreview && URL.revokeObjectURL(photoPreview)), [photoPreview]);
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!isValidPhoto(file)) return void toast.error(t("error.PHOTO_INVALID"));
+    setPhoto(file);
+  };
 
   const signalTyping = () => {
     const now = Date.now();
@@ -61,9 +140,17 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const text = body.trim();
-    if (!text || send.isPending) return;
+    if ((!text && !photo) || send.isPending) return;
     lastTypingSignal.current = 0;
-    send.mutate(text, { onSuccess: () => setBody("") });
+    send.mutate(
+      { body: text, photo },
+      {
+        onSuccess: () => {
+          setBody("");
+          setPhoto(null);
+        },
+      },
+    );
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -108,7 +195,8 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
                 {newDay && <p className="py-3 text-center text-xs text-muted-foreground">{formatDate(message.created_at)}</p>}
                 <div data-testid="chat-message" className={cn("flex items-end gap-1", mine ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", mine ? "bg-foreground text-background" : "bg-accent")}>
-                    <p className="whitespace-pre-line break-words">{message.body}</p>
+                    {message.image_path && <ChatPhoto path={message.image_path} alt={t("messages.photo_alt", { name: mine ? t("messages.you") : conversation.other_name })} />}
+                    {message.body && <p className="whitespace-pre-line break-words">{message.body}</p>}
                     <p className={cn("mt-1 text-[0.65rem]", mine ? "text-background/60" : "text-muted-foreground")}>{clockTime(message.created_at, locale)}</p>
                   </div>
                   {!mine && (
@@ -123,6 +211,7 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
                     />
                   )}
                 </div>
+                {!isRequest && <MessageReactions message={message} mine={mine} entityId={me.entityId} onReact={(kind) => react.mutate({ messageId: message.id, kind })} />}
               </div>
             );
           })
@@ -132,27 +221,73 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
         <div ref={bottom} />
       </div>
 
-      <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t p-3">
-        <label htmlFor="message-body" className="sr-only">
-          {t("messages.placeholder")}
-        </label>
-        <Textarea
-          id="message-body"
-          rows={1}
-          maxLength={4000}
-          value={body}
-          placeholder={t("messages.placeholder")}
-          onChange={(event) => {
-            setBody(event.target.value);
-            if (event.target.value.trim()) signalTyping();
-          }}
-          onKeyDown={onKeyDown}
-          className="max-h-32 min-h-10 resize-none rounded-2xl"
-        />
-        <Button type="submit" size="icon" className="rounded-full" aria-label={t("common.send")} disabled={!body.trim() || send.isPending}>
-          <SendHorizontal />
-        </Button>
-      </form>
+      {awaitingMyAnswer ? (
+        <div className="border-t p-4" data-testid="message-request">
+          <p className="text-sm font-medium">{t("messages.request_title", { name: conversation.other_name })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("messages.request_text")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" className="rounded-full px-6" disabled={respond.isPending} onClick={() => respond.mutate(true)}>
+              {t("messages.request_accept")}
+            </Button>
+            <Button type="button" variant="outline" className="rounded-full px-6" disabled={respond.isPending} onClick={() => respond.mutate(false, { onSuccess: () => void navigate({ to: "/messages" }) })}>
+              {t("messages.request_decline")}
+            </Button>
+          </div>
+        </div>
+      ) : waitingForAnswer ? (
+        <p className="border-t p-4 text-sm text-muted-foreground" data-testid="message-request-waiting">
+          {t("messages.request_waiting", { name: conversation.other_name })}
+        </p>
+      ) : (
+        <form onSubmit={submit} className="border-t p-3">
+          {isRequest && <p className="mb-2 px-1 text-xs text-muted-foreground">{t("messages.request_hint", { name: conversation.other_name })}</p>}
+          {photoPreview && (
+            <div className="mb-2 flex items-center gap-2">
+              <img src={photoPreview} alt={t("messages.photo_preview")} className="size-16 rounded-xl object-cover" />
+              <Button type="button" variant="ghost" size="icon" aria-label={t("community.remove_photo")} onClick={() => setPhoto(null)}>
+                <X />
+              </Button>
+            </div>
+          )}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="chat-photo-input"
+              onChange={(event) => {
+                pickPhoto(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full", isRequest && "invisible")} disabled={isRequest} aria-label={t("messages.add_photo")} onClick={() => fileInput.current?.click()}>
+              <ImagePlus />
+            </Button>
+            <label htmlFor="message-body" className="sr-only">
+              {t("messages.placeholder")}
+            </label>
+            <Textarea
+              id="message-body"
+              rows={1}
+              maxLength={4000}
+              value={body}
+              placeholder={t("messages.placeholder")}
+              onChange={(event) => {
+                setBody(event.target.value);
+                if (event.target.value.trim() && !isRequest) signalTyping();
+              }}
+              onKeyDown={onKeyDown}
+              className="col-start-2 max-h-32 min-h-10 resize-none rounded-2xl"
+            />
+            <Button type="submit" size="icon" className="rounded-full" aria-label={t("common.send")} disabled={(!body.trim() && !photo) || send.isPending}>
+              <SendHorizontal />
+            </Button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

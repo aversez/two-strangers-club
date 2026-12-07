@@ -45,3 +45,6 @@ use the editor.
 - Notifications are created only by database triggers through `notify()`, never from the browser. Why: members cannot forge them and preferences/blocks are always applied.
 - Live updates use the hooks in `src/hooks/use-social.ts` (one filtered channel per open conversation, one inbox channel mounted in `AppShell`). Why: avoids duplicate subscriptions.
 - Moderators (role `moderator`, plus admins) act on reports only through `moderate_report`; content is hidden by `status = 'removed'`, never deleted. Why: reversible and logged in `moderation_actions`.
+- Direct conversations are opened only through `start_conversation`; between non-connections it creates a message request that the recipient answers with `respond_message_request`. Why: request limits, opt-out and blocks are enforced in one place.
+- Chat photos live in the private `chat-media` bucket under `<conversation id>/<user id>/`; access is decided by `can_access_chat_media`. Why: only participants of that conversation can open them.
+- A withdrawn message reaction is a row with `kind = null`, never a deleted row. Why: live updates cannot filter deletes per conversation.

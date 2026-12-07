@@ -11,6 +11,7 @@ import { VerificationProgress } from "@/components/members/VerificationProgress"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,6 +83,7 @@ function ProfilePage() {
   const [draft, setDraft] = useState<ProfileDraft>(() => draftFromProfile(me.profile));
   const [visibility, setVisibility] = useState<VisibilityLevel>(me.profile.visibility);
   const [fieldVisibility, setFieldVisibility] = useState<FieldVisibility>(() => (me.profile.field_visibility ?? {}) as FieldVisibility);
+  const [allowMessageRequests, setAllowMessageRequests] = useState(me.profile.allow_message_requests);
   const [coupleName, setCoupleName] = useState(me.couple?.display_name ?? "");
   const [coupleBio, setCoupleBio] = useState(me.couple?.bio ?? "");
   const patch = (changes: Partial<ProfileDraft>) => setDraft((current) => ({ ...current, ...changes }));
@@ -160,8 +162,16 @@ function ProfilePage() {
               ))}
             </ul>
           </Panel>
+          <Panel title={t("profile.contact_title")} text={t("profile.contact_text")}>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+              <Label htmlFor="allow-message-requests" className="font-normal">
+                {t("profile.allow_message_requests")}
+              </Label>
+              <Switch id="allow-message-requests" checked={allowMessageRequests} onCheckedChange={setAllowMessageRequests} />
+            </div>
+          </Panel>
           <div className="flex justify-end">
-            <Button type="button" className="h-11 rounded-full px-8" disabled={busy} onClick={() => void save(() => updateProfile(me.userId, { visibility, field_visibility: fieldVisibility }))}>
+            <Button type="button" className="h-11 rounded-full px-8" disabled={busy} onClick={() => void save(() => updateProfile(me.userId, { visibility, field_visibility: fieldVisibility, allow_message_requests: allowMessageRequests }))}>
               {t("common.save")}
             </Button>
           </div>

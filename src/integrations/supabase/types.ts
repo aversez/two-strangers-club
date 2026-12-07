@@ -345,6 +345,8 @@ export type Database = {
           id: string
           kind: string
           last_message_at: string | null
+          request_status: string
+          requested_by: string | null
           title: string | null
         }
         ComputedFields: never
@@ -354,6 +356,8 @@ export type Database = {
           id?: string
           kind?: string
           last_message_at?: string | null
+          request_status?: string
+          requested_by?: string | null
           title?: string | null
         }
         Update: {
@@ -362,9 +366,19 @@ export type Database = {
           id?: string
           kind?: string
           last_message_at?: string | null
+          request_status?: string
+          requested_by?: string | null
           title?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "conversations_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       couples: {
         Row: {
@@ -493,12 +507,60 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          conversation_id: string
+          kind: string | null
+          message_id: string
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          kind?: string | null
+          message_id: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          conversation_id?: string
+          kind?: string | null
+          message_id?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
           conversation_id: string
           created_at: string
           id: string
+          image_path: string | null
           sender_profile_id: string
           status: string
         }
@@ -508,6 +570,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           id?: string
+          image_path?: string | null
           sender_profile_id: string
           status?: string
         }
@@ -516,6 +579,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           id?: string
+          image_path?: string | null
           sender_profile_id?: string
           status?: string
         }
@@ -900,6 +964,7 @@ export type Database = {
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
+          allow_message_requests: boolean
           avatar_url: string | null
           bio: string | null
           city: string | null
@@ -928,6 +993,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
+          allow_message_requests?: boolean
           avatar_url?: string | null
           bio?: string | null
           city?: string | null
@@ -955,6 +1021,7 @@ export type Database = {
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
+          allow_message_requests?: boolean
           avatar_url?: string | null
           bio?: string | null
           city?: string | null
@@ -1224,6 +1291,7 @@ export type Database = {
       }
       are_connected: { Args: { _a: string; _b: string }; Returns: boolean }
       block_member: { Args: { _target: string }; Returns: undefined }
+      can_access_chat_media: { Args: { _name: string }; Returns: boolean }
       can_view_post: { Args: { _post_id: string }; Returns: boolean }
       card_avatar: { Args: { _profile_id: string }; Returns: string }
       complete_onboarding: {
@@ -1389,6 +1457,7 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          last_has_photo: boolean
           last_message: string
           last_message_at: string
           last_sender_id: string
@@ -1398,6 +1467,8 @@ export type Database = {
           other_last_read_at: string
           other_name: string
           other_typing_at: string
+          request_status: string
+          requested_by_me: boolean
           unread_count: number
         }[]
       }
@@ -1456,6 +1527,10 @@ export type Database = {
       respond_connection_request: {
         Args: { _action: string; _message?: string; _request_id: string }
         Returns: Database["public"]["Enums"]["connection_request_status"]
+      }
+      respond_message_request: {
+        Args: { _accept: boolean; _conversation_id: string }
+        Returns: undefined
       }
       send_connection_request: {
         Args: {
