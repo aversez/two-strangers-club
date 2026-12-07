@@ -1,19 +1,22 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Flag, ImagePlus, SendHorizontal, SmilePlus, X } from "lucide-react";
+import { ArrowLeft, Flag, ImagePlus, Mic, SendHorizontal, SmilePlus, Trash2, Users, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { DemoBadge } from "@/components/common/controls";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { ReportDialog } from "@/components/members/MemberDialogs";
+import { GroupMembersDialog } from "@/components/messages/GroupDialogs";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { MESSAGE_REACTION_EMOJI, MESSAGE_REACTIONS, type ChatMessage, type ConversationSummary, type MessageReactionKind } from "@/domain/social";
 import { useMe, useSettings } from "@/hooks/use-club";
-import { useChatPhotoUrl, useMarkConversationRead, useMessages, useReactToMessage, useRespondMessageRequest, useSendMessage, useThreadRealtime } from "@/hooks/use-social";
+import { useChatPhotoUrl, useConversationMembers, useMarkConversationRead, useMessages, useReactToMessage, useRespondMessageRequest, useSendMessage, useThreadRealtime } from "@/hooks/use-social";
+import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
 import { useI18n } from "@/i18n";
+import { formatDuration } from "@/lib/social-text";
 import { clockTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { isValidPhoto } from "@/services/me";
@@ -29,6 +32,18 @@ function ChatPhoto({ path, alt }: { path: string; alt: string }) {
     <a href={url} target="_blank" rel="noreferrer" className="mb-2 block">
       <img src={url} alt={alt} loading="lazy" data-testid="chat-photo" className="max-h-80 w-auto max-w-full rounded-xl object-cover" />
     </a>
+  );
+}
+
+/** A voice message: a private recording only the people in the conversation can play. */
+function VoiceNote({ path, seconds, label }: { path: string; seconds: number | null; label: string }) {
+  const url = useChatPhotoUrl(path);
+  if (!url) return <Skeleton className="mb-1 h-10 w-56 max-w-full rounded-full" />;
+  return (
+    <div className="mb-1 flex items-center gap-2" data-testid="voice-message">
+      <audio controls preload="metadata" src={url} aria-label={label} className="h-10 w-56 max-w-full" />
+      {seconds !== null && <span className="shrink-0 text-xs tabular-nums opacity-70">{formatDuration(seconds)}</span>}
+    </div>
   );
 }
 
@@ -93,7 +108,18 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const lastTypingSignal = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
 
+  const isGroup = conversation.kind === "group";
+  const name = isGroup ? (conversation.title ?? t("messages.group")) : (conversation.other_name ?? t("notif.someone"));
+  const members = useConversationMembers(conversation.id, isGroup);
+  const senderName = (profileId: string) => (isGroup ? (members.data?.find((member) => member.id === profileId)?.name ?? t("notif.someone")) : name);
+
   useThreadRealtime(conversation.id, setPeerTyping);
+
+  const recorder = useVoiceRecorder(
+    settings?.voiceMaxSeconds ?? 120,
+    (voice) => send.mutate({ body: "", photo: null, voice }),
+    (problem) => void toast.error(t(problem === "denied" ? "messages.voice_denied" : "messages.voice_unsupported")),
+  );
 
   // The typing hint fades on its own when no further signal arrives.
   useEffect(() => {
@@ -161,23 +187,48 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   };
 
   const lastOwn = [...list].reverse().find((message) => message.sender_profile_id === me.entityId);
-  const seen = Boolean(lastOwn && conversation.other_last_read_at && conversation.other_last_read_at >= lastOwn.created_at);
+  const seen = Boolean(!isGroup && lastOwn && conversation.other_last_read_at && conversation.other_last_read_at >= lastOwn.created_at);
 
   return (
-    <section aria-label={conversation.other_name} className="flex h-[calc(100dvh-13rem)] min-h-[24rem] flex-col rounded-3xl border bg-card lg:h-[calc(100dvh-15rem)]">
+    <section aria-label={name} className="flex h-[calc(100dvh-13rem)] min-h-[24rem] flex-col rounded-3xl border bg-card lg:h-[calc(100dvh-15rem)]">
       <header className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 border-b px-4 py-3">
         <Button asChild variant="ghost" size="icon" className="lg:hidden">
           <Link to="/messages" aria-label={t("messages.back")}>
             <ArrowLeft />
           </Link>
         </Button>
-        <MemberAvatar name={conversation.other_name} path={conversation.other_avatar} className="size-10 max-lg:col-start-2" />
-        <p className="flex min-w-0 items-center gap-2">
-          <Link to="/members/$memberId" params={{ memberId: conversation.other_id }} className="truncate font-medium hover:underline">
-            {conversation.other_name}
-          </Link>
-          {conversation.other_is_demo && <DemoBadge />}
-        </p>
+        {isGroup ? (
+          <>
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-accent text-champagne max-lg:col-start-2">
+              <Users className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-medium">{name}</p>
+              <GroupMembersDialog
+                conversation={conversation}
+                trigger={
+                  <button type="button" className="text-xs text-muted-foreground hover:text-foreground hover:underline" data-testid="group-members-button">
+                    {t("messages.group_members", { count: conversation.member_count })}
+                  </button>
+                }
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <MemberAvatar name={name} path={conversation.other_avatar} className="size-10 max-lg:col-start-2" />
+            <p className="flex min-w-0 items-center gap-2">
+              {conversation.other_id ? (
+                <Link to="/members/$memberId" params={{ memberId: conversation.other_id }} className="truncate font-medium hover:underline">
+                  {name}
+                </Link>
+              ) : (
+                <span className="truncate font-medium">{name}</span>
+              )}
+              {conversation.other_is_demo && <DemoBadge />}
+            </p>
+          </>
+        )}
       </header>
 
       <div className="flex-1 space-y-2 overflow-y-auto px-4 py-5" aria-live="polite">
@@ -195,7 +246,9 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
                 {newDay && <p className="py-3 text-center text-xs text-muted-foreground">{formatDate(message.created_at)}</p>}
                 <div data-testid="chat-message" className={cn("flex items-end gap-1", mine ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", mine ? "bg-foreground text-background" : "bg-accent")}>
-                    {message.image_path && <ChatPhoto path={message.image_path} alt={t("messages.photo_alt", { name: mine ? t("messages.you") : conversation.other_name })} />}
+                    {isGroup && !mine && <p className="mb-0.5 text-xs font-medium text-champagne">{senderName(message.sender_profile_id)}</p>}
+                    {message.image_path && <ChatPhoto path={message.image_path} alt={t("messages.photo_alt", { name: mine ? t("messages.you") : senderName(message.sender_profile_id) })} />}
+                    {message.audio_path && <VoiceNote path={message.audio_path} seconds={message.audio_seconds} label={t("messages.voice_from", { name: mine ? t("messages.you") : senderName(message.sender_profile_id) })} />}
                     {message.body && <p className="whitespace-pre-line break-words">{message.body}</p>}
                     <p className={cn("mt-1 text-[0.65rem]", mine ? "text-background/60" : "text-muted-foreground")}>{clockTime(message.created_at, locale)}</p>
                   </div>
@@ -217,13 +270,13 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
           })
         )}
         {seen && <p className="text-right text-xs text-muted-foreground">{t("messages.seen")}</p>}
-        {peerTyping && <p className="text-xs text-muted-foreground">{t("messages.typing", { name: conversation.other_name })}</p>}
+        {peerTyping && <p className="text-xs text-muted-foreground">{isGroup ? t("messages.typing_group") : t("messages.typing", { name })}</p>}
         <div ref={bottom} />
       </div>
 
       {awaitingMyAnswer ? (
         <div className="border-t p-4" data-testid="message-request">
-          <p className="text-sm font-medium">{t("messages.request_title", { name: conversation.other_name })}</p>
+          <p className="text-sm font-medium">{t("messages.request_title", { name })}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t("messages.request_text")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" className="rounded-full px-6" disabled={respond.isPending} onClick={() => respond.mutate(true)}>
@@ -236,11 +289,11 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
         </div>
       ) : waitingForAnswer ? (
         <p className="border-t p-4 text-sm text-muted-foreground" data-testid="message-request-waiting">
-          {t("messages.request_waiting", { name: conversation.other_name })}
+          {t("messages.request_waiting", { name })}
         </p>
       ) : (
         <form onSubmit={submit} className="border-t p-3">
-          {isRequest && <p className="mb-2 px-1 text-xs text-muted-foreground">{t("messages.request_hint", { name: conversation.other_name })}</p>}
+          {isRequest && <p className="mb-2 px-1 text-xs text-muted-foreground">{t("messages.request_hint", { name })}</p>}
           {photoPreview && (
             <div className="mb-2 flex items-center gap-2">
               <img src={photoPreview} alt={t("messages.photo_preview")} className="size-16 rounded-xl object-cover" />
@@ -249,6 +302,20 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
               </Button>
             </div>
           )}
+          {recorder.recording ? (
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2" data-testid="voice-recording">
+              <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={t("messages.voice_cancel")} onClick={recorder.cancel}>
+                <Trash2 />
+              </Button>
+              <p className="flex items-center gap-2 text-sm" role="status">
+                <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-destructive" />
+                {t("messages.voice_recording", { time: formatDuration(recorder.seconds), max: formatDuration(settings?.voiceMaxSeconds ?? 120) })}
+              </p>
+              <Button type="button" size="icon" className="rounded-full" aria-label={t("messages.voice_send")} disabled={recorder.seconds < 1} onClick={recorder.send}>
+                <SendHorizontal />
+              </Button>
+            </div>
+          ) : (
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2">
             <input
               ref={fileInput}
@@ -282,10 +349,17 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
               onKeyDown={onKeyDown}
               className="col-start-2 max-h-32 min-h-10 resize-none rounded-2xl"
             />
-            <Button type="submit" size="icon" className="rounded-full" aria-label={t("common.send")} disabled={(!body.trim() && !photo) || send.isPending}>
-              <SendHorizontal />
-            </Button>
+            {!body.trim() && !photo && !isRequest ? (
+              <Button type="button" size="icon" variant="outline" className="rounded-full" aria-label={t("messages.voice_record")} disabled={send.isPending} onClick={() => void recorder.start()}>
+                <Mic />
+              </Button>
+            ) : (
+              <Button type="submit" size="icon" className="rounded-full" aria-label={t("common.send")} disabled={(!body.trim() && !photo) || send.isPending}>
+                <SendHorizontal />
+              </Button>
+            )}
           </div>
+          )}
         </form>
       )}
     </section>

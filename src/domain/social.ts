@@ -6,14 +6,20 @@ export type ReactionKind = (typeof REACTION_KINDS)[number];
 
 export type PostVisibility = "members" | "connections";
 
-export const NOTIFICATION_PREFERENCE_TYPES = ["connection_request", "connection_accepted", "message", "post_reaction", "post_comment"] as const;
+export const NOTIFICATION_PREFERENCE_TYPES = ["connection_request", "connection_accepted", "message", "post_reaction", "post_comment", "mention", "follow"] as const;
 export type NotificationPreferenceType = (typeof NOTIFICATION_PREFERENCE_TYPES)[number];
 
-export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "message_request", "message_request_accepted", "post_reaction", "post_comment", "comment_reply"] as const;
+export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "message_request", "message_request_accepted", "post_reaction", "post_comment", "comment_reply", "mention", "new_follower", "group_added"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type ReportableContent = "post" | "comment" | "message";
 export type ModerationAction = "remove_content" | "restore_content" | "resolve" | "dismiss";
+
+/** A member mentioned in a post or comment, as named by the server. */
+export interface Mention {
+  id: string;
+  name: string;
+}
 
 export interface FeedPost {
   id: string;
@@ -26,6 +32,8 @@ export interface FeedPost {
   kind: PostKind;
   body: string;
   image_path: string | null;
+  video_path: string | null;
+  mentions: Mention[];
   visibility: PostVisibility;
   poll_options: string[];
   poll_counts: number[];
@@ -46,6 +54,7 @@ export interface PostComment {
   author_avatar: string | null;
   author_is_demo: boolean;
   body: string;
+  mentions: Mention[];
   created_at: string;
   is_mine: boolean;
 }
@@ -65,18 +74,38 @@ export interface NewPost {
   visibility: PostVisibility;
   pollOptions: string[];
   imagePath: string | null;
+  videoPath: string | null;
+  mentionIds: string[];
+}
+
+export type ConversationKind = "direct" | "group";
+
+export interface ConversationMember {
+  id: string;
+  name: string;
+  avatar: string | null;
+  is_demo: boolean;
+  is_owner: boolean;
 }
 
 export interface ConversationSummary {
   id: string;
-  other_id: string;
-  other_name: string;
+  kind: ConversationKind;
+  /** Group name; direct conversations have none. */
+  title: string | null;
+  member_count: number;
+  is_owner: boolean;
+  /** The other member of a direct conversation; `null` in groups. */
+  other_id: string | null;
+  other_name: string | null;
   other_avatar: string | null;
   other_is_demo: boolean;
   last_message: string | null;
   last_has_photo: boolean;
+  last_has_audio: boolean;
   last_message_at: string | null;
   last_sender_id: string | null;
+  last_sender_name: string | null;
   unread_count: number;
   other_last_read_at: string | null;
   created_at: string;
@@ -102,6 +131,8 @@ export interface ChatMessage {
   sender_profile_id: string;
   body: string;
   image_path: string | null;
+  audio_path: string | null;
+  audio_seconds: number | null;
   created_at: string;
   reactions: MessageReaction[];
 }

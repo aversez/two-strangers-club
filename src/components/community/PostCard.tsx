@@ -3,6 +3,7 @@ import { Bookmark, Heart, Lightbulb, MessageCircle, MoreHorizontal, Sparkles, Th
 import { useState, type FormEvent } from "react";
 
 import { DemoBadge } from "@/components/common/controls";
+import { MentionSuggestions, MentionText, useMentionInput } from "@/components/community/Mentions";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { ReportDialog } from "@/components/members/MemberDialogs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -75,7 +76,7 @@ function CommentRow({ comment, onReply, isReply }: { comment: PostComment; onRep
             <AuthorLink id={comment.author_id} name={comment.author_name} isMine={comment.is_mine} />
             {comment.author_is_demo && <DemoBadge />}
           </p>
-          <p className="mt-0.5 whitespace-pre-line break-words text-sm">{comment.body}</p>
+          <MentionText body={comment.body} mentions={comment.mentions} className="mt-0.5 whitespace-pre-line break-words text-sm" />
         </div>
         <div className="mt-1 flex items-center gap-3 px-2 text-xs text-muted-foreground">
           <span>{timeAgo(comment.created_at, locale)}</span>
@@ -109,6 +110,7 @@ function Comments({ post }: { post: FeedPost }) {
   const add = useAddComment();
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<PostComment | null>(null);
+  const mentions = useMentionInput(body, setBody);
   const all = comments.data ?? [];
   const roots = all.filter((comment) => comment.parent_id === null || !all.some((other) => other.id === comment.parent_id));
   const inputId = `comment-${post.id}`;
@@ -119,11 +121,12 @@ function Comments({ post }: { post: FeedPost }) {
     // Replies stay one level deep: answering a reply attaches to the same parent.
     const parentId = replyTo ? (replyTo.parent_id ?? replyTo.id) : null;
     add.mutate(
-      { postId: post.id, body, parentId },
+      { postId: post.id, body, parentId, mentionIds: mentions.mentionIds() },
       {
         onSuccess: () => {
           setBody("");
           setReplyTo(null);
+          mentions.reset();
         },
       },
     );
@@ -164,11 +167,17 @@ function Comments({ post }: { post: FeedPost }) {
           <label htmlFor={inputId} className="sr-only">
             {t("community.comment_placeholder")}
           </label>
-          <Input id={inputId} value={body} maxLength={1000} placeholder={t("community.comment_placeholder")} onChange={(event) => setBody(event.target.value)} className="rounded-full" />
+          <Input id={inputId} value={body} maxLength={1000} placeholder={t("community.comment_placeholder")} onChange={(event) => {
+              setBody(event.target.value);
+              mentions.track(event.target.value, event.target.selectionStart);
+            }}
+            className="rounded-full"
+          />
           <Button type="submit" className="rounded-full" disabled={!body.trim() || add.isPending}>
             {t("common.send")}
           </Button>
         </div>
+        <MentionSuggestions suggestions={mentions.suggestions} onPick={mentions.pick} />
       </form>
     </div>
   );
@@ -180,6 +189,7 @@ export function PostCard({ post, spaceName }: { post: FeedPost; spaceName: strin
   const save = useSavePost();
   const remove = useDeletePost();
   const photoUrl = usePostPhotoUrl(post.image_path);
+  const videoUrl = usePostPhotoUrl(post.video_path);
   const [showComments, setShowComments] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const ReactionIcon = post.my_reaction ? REACTION_ICON[post.my_reaction] : ThumbsUp;
@@ -220,12 +230,18 @@ export function PostCard({ post, spaceName }: { post: FeedPost; spaceName: strin
         )}
       </header>
 
-      <p className="mt-4 whitespace-pre-line break-words text-[0.95rem] leading-relaxed">{post.body}</p>
+      <MentionText body={post.body} mentions={post.mentions} className="mt-4 whitespace-pre-line break-words text-[0.95rem] leading-relaxed" />
       {post.image_path &&
         (photoUrl ? (
           <img src={photoUrl} alt={t("community.photo_alt", { name: post.author_name })} loading="lazy" className="mt-4 max-h-[32rem] w-full rounded-2xl object-cover" />
         ) : (
           <Skeleton className="mt-4 aspect-[4/3] w-full rounded-2xl" />
+        ))}
+      {post.video_path &&
+        (videoUrl ? (
+          <video src={videoUrl} controls playsInline preload="metadata" aria-label={t("community.video_alt", { name: post.author_name })} data-testid="post-video" className="mt-4 max-h-[32rem] w-full rounded-2xl bg-black" />
+        ) : (
+          <Skeleton className="mt-4 aspect-video w-full rounded-2xl" />
         ))}
       {post.kind === "poll" && post.poll_options.length > 0 && <Poll post={post} />}
 

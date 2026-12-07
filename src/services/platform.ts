@@ -15,6 +15,9 @@ export interface PlatformSettings {
   messageRequestsEnabled: boolean;
   dailyMessageRequestLimit: number;
   requestMessageLimit: number;
+  groupMaxMembers: number;
+  voiceMaxSeconds: number;
+  maxMentions: number;
   matchWeights: MatchWeights;
   matchMinSignals: number;
 }
@@ -29,6 +32,9 @@ export const SETTING_KEYS = {
   messageRequestsEnabled: "messages.requests_enabled",
   dailyMessageRequestLimit: "messages.daily_request_limit",
   requestMessageLimit: "messages.request_message_limit",
+  groupMaxMembers: "messages.group_max_members",
+  voiceMaxSeconds: "messages.voice_max_seconds",
+  maxMentions: "community.max_mentions",
   matchWeights: "matching.weights",
   matchMinSignals: "matching.min_signals",
 } as const;
@@ -50,6 +56,9 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     messageRequestsEnabled: map.get(SETTING_KEYS.messageRequestsEnabled) !== false,
     dailyMessageRequestLimit: asNumber(map.get(SETTING_KEYS.dailyMessageRequestLimit), 5),
     requestMessageLimit: asNumber(map.get(SETTING_KEYS.requestMessageLimit), 1),
+    groupMaxMembers: asNumber(map.get(SETTING_KEYS.groupMaxMembers), 12),
+    voiceMaxSeconds: asNumber(map.get(SETTING_KEYS.voiceMaxSeconds), 120),
+    maxMentions: asNumber(map.get(SETTING_KEYS.maxMentions), 10),
     matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
   };

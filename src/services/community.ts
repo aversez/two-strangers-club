@@ -8,10 +8,11 @@ const POST_MEDIA_BUCKET = "post-media";
 export interface FeedFilter {
   communityId: string | null;
   saved: boolean;
+  following: boolean;
 }
 
 export async function fetchFeed(filter: FeedFilter): Promise<FeedPost[]> {
-  const args = { _saved: filter.saved, ...(filter.communityId ? { _community: filter.communityId } : {}) };
+  const args = { _saved: filter.saved, _following: filter.following, ...(filter.communityId ? { _community: filter.communityId } : {}) };
   return (unwrap(await supabase.rpc("feed_posts", args)) ?? []) as unknown as FeedPost[];
 }
 
@@ -43,6 +44,27 @@ export async function uploadPostPhoto(userId: string, file: File): Promise<strin
   return path;
 }
 
+const VIDEO_EXTENSIONS: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
+export const VIDEO_TYPES = Object.keys(VIDEO_EXTENSIONS);
+export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+
+export function isValidVideo(file: File): boolean {
+  return file.type in VIDEO_EXTENSIONS && file.size > 0 && file.size <= VIDEO_MAX_BYTES;
+}
+
+export async function uploadPostVideo(userId: string, file: File): Promise<string> {
+  if (!isValidVideo(file)) throw new ServiceError("VIDEO_INVALID");
+  const path = `${userId}/${crypto.randomUUID()}.${VIDEO_EXTENSIONS[file.type]}`;
+  const upload = await supabase.storage.from(POST_MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (upload.error) throw new ServiceError(upload.error.message);
+  return path;
+}
+
+export async function removePostMedia(paths: (string | null)[]): Promise<void> {
+  const present = paths.filter((path): path is string => path !== null);
+  if (present.length > 0) await supabase.storage.from(POST_MEDIA_BUCKET).remove(present);
+}
+
 export async function signedPostPhotoUrl(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage.from(POST_MEDIA_BUCKET).createSignedUrl(path, 60 * 60);
   return error ? null : data.signedUrl;
@@ -58,13 +80,15 @@ export async function createPost(entityId: string, post: NewPost): Promise<void>
       visibility: post.visibility,
       poll_options: post.kind === "poll" ? post.pollOptions : [],
       image_path: post.imagePath,
+      video_path: post.videoPath,
+      mentioned_profile_ids: post.mentionIds,
     }),
   );
 }
 
-export async function deletePost(post: Pick<FeedPost, "id" | "image_path">): Promise<void> {
+export async function deletePost(post: Pick<FeedPost, "id" | "image_path" | "video_path">): Promise<void> {
   unwrap(await supabase.from("posts").delete().eq("id", post.id));
-  if (post.image_path) await supabase.storage.from(POST_MEDIA_BUCKET).remove([post.image_path]);
+  await removePostMedia([post.image_path, post.video_path]);
 }
 
 export async function setReaction(entityId: string, postId: string, kind: ReactionKind | null): Promise<void> {
@@ -95,10 +119,20 @@ export async function fetchComments(postId: string): Promise<PostComment[]> {
   return (unwrap(await supabase.rpc("post_comments", { _post_id: postId })) ?? []) as unknown as PostComment[];
 }
 
-export async function addComment(entityId: string, postId: string, body: string, parentId: string | null): Promise<void> {
-  unwrap(await supabase.from("comments").insert({ post_id: postId, author_profile_id: entityId, body: body.trim(), parent_id: parentId }));
+export async function addComment(entityId: string, postId: string, body: string, parentId: string | null, mentionIds: string[]): Promise<void> {
+  unwrap(await supabase.from("comments").insert({ post_id: postId, author_profile_id: entityId, body: body.trim(), parent_id: parentId, mentioned_profile_ids: mentionIds }));
 }
 
 export async function deleteComment(commentId: string): Promise<void> {
   unwrap(await supabase.from("comments").delete().eq("id", commentId));
+}
+
+/** Ids of the members the signed-in member follows. */
+export async function fetchFollowing(entityId: string): Promise<string[]> {
+  const rows = unwrap(await supabase.from("follows").select("followed_profile_id").eq("follower_profile_id", entityId)) ?? [];
+  return rows.map((row) => row.followed_profile_id);
+}
+
+export async function setFollow(targetId: string, follow: boolean): Promise<void> {
+  unwrap(await supabase.rpc("set_follow", { _target: targetId, _follow: follow }));
 }

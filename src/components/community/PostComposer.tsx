@@ -2,6 +2,7 @@ import { ImagePlus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { MentionSuggestions, useMentionInput } from "@/components/community/Mentions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { POST_KINDS, type CommunitySpace, type PostKind, type PostVisibility } from "@/domain/social";
 import { useCreatePost } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
+import { isValidVideo, VIDEO_TYPES } from "@/services/community";
 import { isValidPhoto } from "@/services/me";
 
 const NO_SPACE = "none";
@@ -25,9 +27,13 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
   const [visibility, setVisibility] = useState<PostVisibility>("members");
   const [options, setOptions] = useState(["", ""]);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [video, setVideo] = useState<File | null>(null);
+  const mentions = useMentionInput(body, setBody);
 
   const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(() => () => void (photoPreview && URL.revokeObjectURL(photoPreview)), [photoPreview]);
+  const videoPreview = useMemo(() => (video ? URL.createObjectURL(video) : null), [video]);
+  useEffect(() => () => void (videoPreview && URL.revokeObjectURL(videoPreview)), [videoPreview]);
 
   const pollOptions = options.map((option) => option.trim()).filter(Boolean);
 
@@ -36,22 +42,32 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
     if (!body.trim()) return;
     if (kind === "poll" && pollOptions.length < 2) return void toast.error(t("community.poll_needs_options"));
     create.mutate(
-      { post: { kind, body, communityId: spaceId === NO_SPACE ? null : spaceId, visibility, pollOptions }, photo },
+      { post: { kind, body, communityId: spaceId === NO_SPACE ? null : spaceId, visibility, pollOptions, mentionIds: mentions.mentionIds() }, photo, video },
       {
         onSuccess: () => {
           setBody("");
           setKind("text");
           setOptions(["", ""]);
           setPhoto(null);
+          setVideo(null);
+          mentions.reset();
         },
       },
     );
   };
 
-  const pickPhoto = (file: File | undefined) => {
+  /** One attachment per post: choosing a photo replaces a video and the other way round. */
+  const pickMedia = (file: File | undefined) => {
     if (!file) return;
+    if (file.type.startsWith("video/")) {
+      if (!isValidVideo(file)) return void toast.error(t("error.VIDEO_INVALID"));
+      setVideo(file);
+      setPhoto(null);
+      return;
+    }
     if (!isValidPhoto(file)) return void toast.error(t("error.PHOTO_INVALID"));
     setPhoto(file);
+    setVideo(null);
   };
 
   return (
@@ -59,7 +75,12 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
       <Label htmlFor="post-body" className="sr-only">
         {t("community.compose_label")}
       </Label>
-      <Textarea id="post-body" rows={3} maxLength={3000} value={body} placeholder={t("community.compose_placeholder")} onChange={(event) => setBody(event.target.value)} className="resize-none border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0" />
+      <Textarea id="post-body" rows={3} maxLength={3000} value={body} placeholder={t("community.compose_placeholder")} onChange={(event) => {
+          setBody(event.target.value);
+          mentions.track(event.target.value, event.target.selectionStart);
+        }} className="resize-none border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0" />
+
+      <MentionSuggestions suggestions={mentions.suggestions} onPick={mentions.pick} />
 
       {kind === "poll" && (
         <div className="mt-4 space-y-2">
@@ -85,6 +106,15 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
         <div className="relative mt-4 w-fit">
           <img src={photoPreview} alt={photo.name} data-testid="post-photo-preview" className="max-h-64 rounded-2xl object-cover" />
           <Button type="button" variant="secondary" size="icon" className="absolute right-2 top-2 size-8 rounded-full" aria-label={t("community.remove_photo")} onClick={() => setPhoto(null)}>
+            <X />
+          </Button>
+        </div>
+      )}
+
+      {video && videoPreview && (
+        <div className="relative mt-4 w-fit">
+          <video src={videoPreview} controls muted playsInline data-testid="post-video-preview" className="max-h-64 rounded-2xl" />
+          <Button type="button" variant="secondary" size="icon" className="absolute right-2 top-2 size-8 rounded-full" aria-label={t("community.remove_video")} onClick={() => setVideo(null)}>
             <X />
           </Button>
         </div>
@@ -143,12 +173,12 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3">
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="post-photo-input" onChange={(event) => {
-          pickPhoto(event.target.files?.[0]);
+        <input ref={fileInput} type="file" accept={["image/jpeg", "image/png", "image/webp", ...VIDEO_TYPES].join(",")} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="post-photo-input" onChange={(event) => {
+          pickMedia(event.target.files?.[0]);
           event.target.value = "";
         }} />
         <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => fileInput.current?.click()}>
-          <ImagePlus /> {t("community.add_photo")}
+          <ImagePlus /> {t("community.add_media")}
         </Button>
         <Button type="submit" className="rounded-full px-6" disabled={!body.trim() || create.isPending}>
           {create.isPending ? t("common.loading") : t("community.publish")}

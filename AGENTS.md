@@ -48,3 +48,7 @@ use the editor.
 - Direct conversations are opened only through `start_conversation`; between non-connections it creates a message request that the recipient answers with `respond_message_request`. Why: request limits, opt-out and blocks are enforced in one place.
 - Chat photos live in the private `chat-media` bucket under `<conversation id>/<user id>/`; access is decided by `can_access_chat_media`. Why: only participants of that conversation can open them.
 - A withdrawn message reaction is a row with `kind = null`, never a deleted row. Why: live updates cannot filter deletes per conversation.
+- Group conversations are created and changed only through `create_group_conversation`, `add_group_members` and `leave_conversation`; members must be connections of the group's owner. Why: size limit, blocks and ownership are enforced in one place.
+- Voice messages are files in `chat-media` (same folder rule as chat photos) referenced by `messages.audio_path` with `audio_seconds`. Why: one access rule for all chat media.
+- Mentions are stored as profile ids (`mentioned_profile_ids`) that a database trigger reduces to the author's connections; the text keeps `@Name` and `src/lib/social-text.ts` links it. Why: members cannot notify strangers.
+- Follows change only through `set_follow`; a block removes follows in both directions. Why: approval and blocks are checked server-side.

@@ -89,6 +89,7 @@ export type Database = {
           created_at: string
           id: string
           is_demo: boolean
+          mentioned_profile_ids: string[]
           parent_id: string | null
           post_id: string
           status: string
@@ -100,6 +101,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_demo?: boolean
+          mentioned_profile_ids?: string[]
           parent_id?: string | null
           post_id: string
           status?: string
@@ -110,6 +112,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_demo?: boolean
+          mentioned_profile_ids?: string[]
           parent_id?: string | null
           post_id?: string
           status?: string
@@ -345,6 +348,7 @@ export type Database = {
           id: string
           kind: string
           last_message_at: string | null
+          owner_profile_id: string | null
           request_status: string
           requested_by: string | null
           title: string | null
@@ -356,6 +360,7 @@ export type Database = {
           id?: string
           kind?: string
           last_message_at?: string | null
+          owner_profile_id?: string | null
           request_status?: string
           requested_by?: string | null
           title?: string | null
@@ -366,11 +371,19 @@ export type Database = {
           id?: string
           kind?: string
           last_message_at?: string | null
+          owner_profile_id?: string | null
           request_status?: string
           requested_by?: string | null
           title?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversations_requested_by_fkey"
             columns: ["requested_by"]
@@ -471,6 +484,40 @@ export type Database = {
           },
         ]
       }
+      follows: {
+        Row: {
+          created_at: string
+          followed_profile_id: string
+          follower_profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followed_profile_id: string
+          follower_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          followed_profile_id?: string
+          follower_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_followed_profile_id_fkey"
+            columns: ["followed_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_follower_profile_id_fkey"
+            columns: ["follower_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_status: {
         Row: {
           onboarding_completed_at: string | null
@@ -556,6 +603,8 @@ export type Database = {
       }
       messages: {
         Row: {
+          audio_path: string | null
+          audio_seconds: number | null
           body: string
           conversation_id: string
           created_at: string
@@ -566,6 +615,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_path?: string | null
+          audio_seconds?: number | null
           body: string
           conversation_id: string
           created_at?: string
@@ -575,6 +626,8 @@ export type Database = {
           status?: string
         }
         Update: {
+          audio_path?: string | null
+          audio_seconds?: number | null
           body?: string
           conversation_id?: string
           created_at?: string
@@ -834,8 +887,10 @@ export type Database = {
           image_path: string | null
           is_demo: boolean
           kind: string
+          mentioned_profile_ids: string[]
           poll_options: string[]
           status: string
+          video_path: string | null
           visibility: string
         }
         ComputedFields: never
@@ -848,8 +903,10 @@ export type Database = {
           image_path?: string | null
           is_demo?: boolean
           kind?: string
+          mentioned_profile_ids?: string[]
           poll_options?: string[]
           status?: string
+          video_path?: string | null
           visibility?: string
         }
         Update: {
@@ -861,8 +918,10 @@ export type Database = {
           image_path?: string | null
           is_demo?: boolean
           kind?: string
+          mentioned_profile_ids?: string[]
           poll_options?: string[]
           status?: string
+          video_path?: string | null
           visibility?: string
         }
         Relationships: [
@@ -1256,6 +1315,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_group_members: {
+        Args: { _conversation_id: string; _members: string[] }
+        Returns: undefined
+      }
       admin_list_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1303,6 +1366,16 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["membership_status"]
       }
+      conversation_members: {
+        Args: { _conversation_id: string }
+        Returns: {
+          avatar: string
+          id: string
+          is_demo: boolean
+          is_owner: boolean
+          name: string
+        }[]
+      }
       create_couple: {
         Args: { _display_name: string }
         Returns: {
@@ -1324,9 +1397,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_group_conversation: {
+        Args: { _members: string[]; _title: string }
+        Returns: string
+      }
       entity_name: { Args: { _profile_id: string }; Returns: string }
       feed_posts: {
-        Args: { _community?: string; _limit?: number; _saved?: boolean }
+        Args: {
+          _community?: string
+          _following?: boolean
+          _limit?: number
+          _saved?: boolean
+        }
         Returns: {
           author_avatar: string
           author_id: string
@@ -1341,12 +1423,14 @@ export type Database = {
           image_path: string
           is_mine: boolean
           kind: string
+          mentions: Json
           my_reaction: string
           my_vote: number
           poll_counts: number[]
           poll_options: string[]
           reaction_count: number
           saved: boolean
+          video_path: string
           visibility: string
         }[]
       }
@@ -1392,6 +1476,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      leave_conversation: {
+        Args: { _conversation_id: string }
+        Returns: undefined
       }
       member_cards: {
         Args: { _ids?: string[] }
@@ -1457,10 +1545,15 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          is_owner: boolean
+          kind: string
+          last_has_audio: boolean
           last_has_photo: boolean
           last_message: string
           last_message_at: string
           last_sender_id: string
+          last_sender_name: string
+          member_count: number
           other_avatar: string
           other_id: string
           other_is_demo: boolean
@@ -1469,6 +1562,7 @@ export type Database = {
           other_typing_at: string
           request_status: string
           requested_by_me: boolean
+          title: string
           unread_count: number
         }[]
       }
@@ -1511,6 +1605,7 @@ export type Database = {
           created_at: string
           id: string
           is_mine: boolean
+          mentions: Json
           parent_id: string
         }[]
       }
@@ -1540,6 +1635,10 @@ export type Database = {
           _why: string
         }
         Returns: string
+      }
+      set_follow: {
+        Args: { _follow: boolean; _target: string }
+        Returns: undefined
       }
       setting_bool: {
         Args: { _default: boolean; _key: string }

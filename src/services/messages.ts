@@ -1,10 +1,11 @@
-import { MESSAGE_REACTIONS, type ChatMessage, type ConversationSummary, type MessageReaction, type MessageReactionKind } from "@/domain/social";
+import { MESSAGE_REACTIONS, type ChatMessage, type ConversationMember, type ConversationSummary, type MessageReaction, type MessageReactionKind } from "@/domain/social";
 import { supabase } from "@/integrations/supabase/client";
 import { ServiceError, unwrap } from "@/lib/errors";
 import { isValidPhoto } from "@/services/me";
 
 const MESSAGE_PAGE = 200;
 const CHAT_MEDIA_BUCKET = "chat-media";
+const VOICE_MAX_BYTES = 8 * 1024 * 1024;
 
 export async function fetchConversations(): Promise<ConversationSummary[]> {
   return (unwrap(await supabase.rpc("my_conversations")) ?? []) as unknown as ConversationSummary[];
@@ -27,7 +28,7 @@ export async function fetchMessages(conversationId: string): Promise<ChatMessage
   const [messages, reactions] = await Promise.all([
     supabase
       .from("messages")
-      .select("id, conversation_id, sender_profile_id, body, image_path, created_at")
+      .select("id, conversation_id, sender_profile_id, body, image_path, audio_path, audio_seconds, created_at")
       .eq("conversation_id", conversationId)
       .eq("status", "visible")
       .order("created_at", { ascending: false })
@@ -57,16 +58,60 @@ export async function signedChatPhotoUrl(path: string): Promise<string | null> {
   return error ? null : data.signedUrl;
 }
 
+export interface VoiceClip {
+  blob: Blob;
+  seconds: number;
+}
+
+/** Recorders report types such as `audio/webm;codecs=opus`; storage accepts the bare type only. */
+const VOICE_EXTENSIONS: Record<string, string> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3" };
+
+async function uploadChatVoice(userId: string, conversationId: string, clip: VoiceClip): Promise<string> {
+  const contentType = clip.blob.type.split(";")[0]?.trim() ?? "";
+  const extension = VOICE_EXTENSIONS[contentType];
+  if (!extension || clip.blob.size === 0 || clip.blob.size > VOICE_MAX_BYTES || clip.seconds < 1) throw new ServiceError("VOICE_INVALID");
+  const path = `${conversationId}/${userId}/${crypto.randomUUID()}.${extension}`;
+  const upload = await supabase.storage.from(CHAT_MEDIA_BUCKET).upload(path, clip.blob, { contentType, upsert: false });
+  if (upload.error) throw new ServiceError(upload.error.message);
+  return path;
+}
+
 export interface OutgoingMessage {
   body: string;
   photo: File | null;
+  voice?: VoiceClip | null;
+}
+
+export async function createGroupConversation(title: string, memberIds: string[]): Promise<string> {
+  return unwrap(await supabase.rpc("create_group_conversation", { _title: title, _members: memberIds })) as string;
+}
+
+export async function addGroupMembers(conversationId: string, memberIds: string[]): Promise<void> {
+  unwrap(await supabase.rpc("add_group_members", { _conversation_id: conversationId, _members: memberIds }));
+}
+
+export async function leaveConversation(conversationId: string): Promise<void> {
+  unwrap(await supabase.rpc("leave_conversation", { _conversation_id: conversationId }));
+}
+
+export async function fetchConversationMembers(conversationId: string): Promise<ConversationMember[]> {
+  return (unwrap(await supabase.rpc("conversation_members", { _conversation_id: conversationId })) ?? []) as unknown as ConversationMember[];
 }
 
 export async function sendMessage(sender: { userId: string; entityId: string }, conversationId: string, message: OutgoingMessage): Promise<void> {
   const imagePath = message.photo ? await uploadChatPhoto(sender.userId, conversationId, message.photo) : null;
-  const { error } = await supabase.from("messages").insert({ conversation_id: conversationId, sender_profile_id: sender.entityId, body: message.body.trim(), image_path: imagePath });
+  const audioPath = message.voice ? await uploadChatVoice(sender.userId, conversationId, message.voice) : null;
+  const { error } = await supabase.from("messages").insert({
+    conversation_id: conversationId,
+    sender_profile_id: sender.entityId,
+    body: message.body.trim(),
+    image_path: imagePath,
+    audio_path: audioPath,
+    audio_seconds: message.voice ? Math.round(message.voice.seconds) : null,
+  });
   if (error) {
-    if (imagePath) await supabase.storage.from(CHAT_MEDIA_BUCKET).remove([imagePath]);
+    const uploaded = [imagePath, audioPath].filter((path): path is string => path !== null);
+    if (uploaded.length > 0) await supabase.storage.from(CHAT_MEDIA_BUCKET).remove(uploaded);
     throw new ServiceError(error.message);
   }
 }

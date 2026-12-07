@@ -32,6 +32,13 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
       </Link>
     );
   }
+  if (item.type === "new_follower" && item.actor_id) {
+    return (
+      <Link to="/members/$memberId" params={{ memberId: item.actor_id }} className={className} onClick={onOpen}>
+        {children}
+      </Link>
+    );
+  }
   if (item.type === "connection_request") {
     return (
       <Link to="/connections" search={{ tab: "received" }} className={className} onClick={onOpen}>

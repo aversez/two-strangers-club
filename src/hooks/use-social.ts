@@ -14,7 +14,7 @@ import * as notifications from "@/services/notifications";
 // ---------- Community ----------
 
 export function useFeed(filter: community.FeedFilter, enabled: boolean) {
-  return useQuery({ queryKey: ["feed", filter.communityId, filter.saved], queryFn: () => community.fetchFeed(filter), enabled });
+  return useQuery({ queryKey: ["feed", filter.communityId, filter.saved, filter.following], queryFn: () => community.fetchFeed(filter), enabled });
 }
 
 export function useSpaces(enabled: boolean) {
@@ -54,9 +54,15 @@ export function useCreatePost() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({
-    mutationFn: async (input: { post: Omit<NewPost, "imagePath">; photo: File | null }) => {
+    mutationFn: async (input: { post: Omit<NewPost, "imagePath" | "videoPath">; photo: File | null; video: File | null }) => {
       const imagePath = input.photo ? await community.uploadPostPhoto(me.userId, input.photo) : null;
-      await community.createPost(me.entityId, { ...input.post, imagePath });
+      const videoPath = input.video ? await community.uploadPostVideo(me.userId, input.video) : null;
+      try {
+        await community.createPost(me.entityId, { ...input.post, imagePath, videoPath });
+      } catch (error) {
+        await community.removePostMedia([imagePath, videoPath]);
+        throw error;
+      }
     },
     onSuccess: async () => {
       toast.success(t("community.published"));
@@ -101,11 +107,26 @@ export function useComments(postId: string, enabled: boolean) {
 
 export function useAddComment() {
   const me = useMe();
-  return useFeedMutation((input: { postId: string; body: string; parentId: string | null }) => community.addComment(me.entityId, input.postId, input.body, input.parentId), ["comments"]);
+  return useFeedMutation((input: { postId: string; body: string; parentId: string | null; mentionIds: string[] }) => community.addComment(me.entityId, input.postId, input.body, input.parentId, input.mentionIds), ["comments"]);
 }
 
 export function useDeleteComment() {
   return useFeedMutation(community.deleteComment, ["comments"]);
+}
+
+export function useFollowing() {
+  const me = useMe();
+  return useQuery({ queryKey: ["following", me.entityId], queryFn: () => community.fetchFollowing(me.entityId), staleTime: 60_000 });
+}
+
+export function useSetFollow() {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (input: { targetId: string; follow: boolean }) => community.setFollow(input.targetId, input.follow),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["following"] }), queryClient.invalidateQueries({ queryKey: ["feed"] })]),
+    onError,
+  });
 }
 
 // ---------- Messages ----------
@@ -118,6 +139,36 @@ export function useStartConversation() {
   const queryClient = useQueryClient();
   const onError = useErrorToast();
   return useMutation({ mutationFn: chat.startConversation, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["conversations"] }), onError });
+}
+
+export function useCreateGroup() {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (input: { title: string; memberIds: string[] }) => chat.createGroupConversation(input.title, input.memberIds),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+    onError,
+  });
+}
+
+export function useConversationMembers(conversationId: string, enabled: boolean) {
+  return useQuery({ queryKey: ["conversation-members", conversationId], queryFn: () => chat.fetchConversationMembers(conversationId), enabled });
+}
+
+export function useAddGroupMembers(conversationId: string) {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (memberIds: string[]) => chat.addGroupMembers(conversationId, memberIds),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ["conversation-members", conversationId] }), queryClient.invalidateQueries({ queryKey: ["conversations"] })]),
+    onError,
+  });
+}
+
+export function useLeaveConversation(conversationId: string) {
+  const queryClient = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({ mutationFn: () => chat.leaveConversation(conversationId), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["conversations"] }), onError });
 }
 
 export function useMessages(conversationId: string) {

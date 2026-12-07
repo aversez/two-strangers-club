@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Check, Flag, MessageCircle, MoreHorizontal, UserX } from "lucide-react";
+import { ArrowLeft, Ban, Check, Flag, MessageCircle, MoreHorizontal, UserPlus, UserX } from "lucide-react";
 
 import { DemoBadge, EmptyState, Tag } from "@/components/common/controls";
 import { matchFor, MatchReasons } from "@/components/members/match";
@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from "@/components/ui/skeleton";
 import type { OptionGroup } from "@/domain/catalog";
 import { useMe, useMemberCard, useSettings } from "@/hooks/use-club";
-import { useStartConversation } from "@/hooks/use-social";
+import { useFollowing, useSetFollow, useStartConversation } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 
@@ -28,6 +28,9 @@ function MemberPage() {
   const { data: settings } = useSettings();
   const { data: card, isPending } = useMemberCard(memberId);
   const startConversation = useStartConversation();
+  const following = useFollowing();
+  const setFollow = useSetFollow();
+  const isFollowing = (following.data ?? []).includes(memberId);
 
   if (isPending) {
     return (
@@ -111,6 +114,9 @@ function MemberPage() {
                 <MessageCircle /> {card.connection_state === "connected" ? t("member.message") : t("member.message_request")}
               </Button>
             )}
+            <Button variant={isFollowing ? "secondary" : "outline"} className="h-11 rounded-full px-6" aria-pressed={isFollowing} disabled={following.isPending || setFollow.isPending} onClick={() => setFollow.mutate({ targetId: card.id, follow: !isFollowing })}>
+              {isFollowing ? <Check /> : <UserPlus />} {t(isFollowing ? "member.following" : "member.follow")}
+            </Button>
             <MemberActions card={card} onHidden={() => void navigate({ to: "/discover" })} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

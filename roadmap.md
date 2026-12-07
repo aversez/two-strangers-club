@@ -17,6 +17,8 @@
 - Message requests from non-connections (one first message, accept / decline, per-member opt-out, daily limit)
 - In-app notifications with per-type preferences
 - Moderation: report posts / comments / messages, remove + restore content, moderator role, action log
+- Voice messages; group chats between connections (create, add members, leave)
+- Video posts, mentions of connections in posts and comments, follow + Following feed filter
 
 ## Open
 - Phone sign-in / phone verification: needs an SMS provider decision
@@ -24,9 +26,10 @@
 - Identity + photo verification: needs an external provider choice
 - Account deletion and personal data export (GDPR) — build before public launch
 - Consent history table
-- Email and push delivery of notifications (in-app only today)
-- Messaging extras: voice messages, group and event chats
-- Community extras: video posts, mentions, follow, home-page highlights
+- Email delivery of notifications: waits for the owner's email domain (question open)
+- Push notifications: needs the offline/app-install worker; build after the email decision
+- Event chats: build with Experiences (Phase 3), reusing group conversations
+- Community extras: home-page highlights
 - Legal texts: need professional legal content
 - Phase 3: experiences, bookings, QR tickets, membership plans (admin-editable), Stripe, Stranger Points ledger, wallet
 - Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/_app/community")({
   component: CommunityPage,
 });
 
-type Filter = { kind: "all" } | { kind: "saved" } | { kind: "space"; id: string };
+type Filter = { kind: "all" } | { kind: "saved" } | { kind: "following" } | { kind: "space"; id: string };
 
 function CommunityPage() {
   const me = useMe();
@@ -27,7 +27,7 @@ function CommunityPage() {
   const approved = me.status === "approved";
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
   const spaces = useSpaces(approved);
-  const feed = useFeed({ communityId: filter.kind === "space" ? filter.id : null, saved: filter.kind === "saved" }, approved);
+  const feed = useFeed({ communityId: filter.kind === "space" ? filter.id : null, saved: filter.kind === "saved", following: filter.kind === "following" }, approved);
   const toggleSpace = useToggleSpace();
 
   /** Built-in spaces are translated; spaces added later show the name stored with them. */
@@ -62,6 +62,9 @@ function CommunityPage() {
             <button type="button" aria-pressed={filter.kind === "saved"} className={chip(filter.kind === "saved")} onClick={() => setFilter({ kind: "saved" })}>
               {t("community.filter_saved")}
             </button>
+            <button type="button" aria-pressed={filter.kind === "following"} className={chip(filter.kind === "following")} onClick={() => setFilter({ kind: "following" })}>
+              {t("community.filter_following")}
+            </button>
             {allSpaces.map((space) => {
               const active = filter.kind === "space" && filter.id === space.id;
               return (
@@ -80,7 +83,7 @@ function CommunityPage() {
           ) : feed.isError ? (
             <EmptyState title={t("common.error")} action={<Button onClick={() => void feed.refetch()}>{t("common.retry")}</Button>} />
           ) : feed.data.length === 0 ? (
-            <EmptyState icon={<UsersRound />} title={t("community.empty_title")} text={t("community.empty_text")} />
+            <EmptyState icon={<UsersRound />} title={t("community.empty_title")} text={t(filter.kind === "following" ? "community.empty_following" : "community.empty_text")} />
           ) : (
             feed.data.map((post) => {
               const space = allSpaces.find((item) => item.id === post.community_id);

@@ -328,6 +328,15 @@ function AdminPage() {
               <SettingRow id="set-msg-request-messages" title={t("admin.set_request_message_limit")}>
                 <NumberSetting id="set-msg-request-messages" value={settings.data.requestMessageLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.requestMessageLimit, value })} />
               </SettingRow>
+              <SettingRow id="set-group-size" title={t("admin.set_group_size")}>
+                <NumberSetting id="set-group-size" value={settings.data.groupMaxMembers} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.groupMaxMembers, value })} />
+              </SettingRow>
+              <SettingRow id="set-voice-seconds" title={t("admin.set_voice_seconds")}>
+                <NumberSetting id="set-voice-seconds" value={settings.data.voiceMaxSeconds} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.voiceMaxSeconds, value })} />
+              </SettingRow>
+              <SettingRow id="set-mentions" title={t("admin.set_max_mentions")}>
+                <NumberSetting id="set-mentions" value={settings.data.maxMentions} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.maxMentions, value })} />
+              </SettingRow>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_weights")}</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
