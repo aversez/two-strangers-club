@@ -12,6 +12,7 @@ import type { AdminMember } from "@/domain/types";
 import { useAdminMemberships, usePlans } from "@/hooks/use-membership";
 import { useI18n } from "@/i18n";
 import { formatPrice } from "@/lib/events";
+import { planGaps, planState } from "@/lib/membership";
 
 type Open = { kind: "new" } | { kind: "edit"; id: string } | { kind: "grant"; memberId: string } | null;
 
@@ -66,10 +67,23 @@ export function AdminMemberships({ members, membersPending }: { members: AdminMe
                   <TableRow key={plan.id}>
                     <TableCell className="font-medium whitespace-nowrap">{plan.name}</TableCell>
                     <TableCell>{t(plan.audience === "couple" ? "onb.couple" : "onb.individual")}</TableCell>
-                    <TableCell className="text-right tabular-nums">{plan.price_monthly_cents === 0 ? t("mem.free") : formatPrice(plan.price_monthly_cents, locale)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{plan.price_yearly_cents === 0 ? t("mem.free") : formatPrice(plan.price_yearly_cents, locale)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{plan.monthly_points}</TableCell>
-                    <TableCell className={plan.is_active ? undefined : "text-muted-foreground"}>{t(plan.is_active ? "madm.active_yes" : "madm.active_no")}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {plan.tier_rank === 0 ? t("mem.free") : plan.price_monthly_cents === 0 ? <span className="text-destructive">{t("madm.not_set")}</span> : formatPrice(plan.price_monthly_cents, locale)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {plan.tier_rank === 0 ? "—" : plan.price_yearly_cents === 0 ? t("madm.not_offered") : <span className="text-foreground">{formatPrice(plan.price_yearly_cents, locale)}</span>}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{plan.monthly_points === 0 ? "—" : plan.monthly_points}</TableCell>
+                    <TableCell data-testid={`plan-state-${plan.slug}`} className={planState(plan) === "offered" ? undefined : "text-muted-foreground"}>
+                      {t(`madm.state.${planState(plan)}`)}
+                      {planGaps(plan).length > 0 && (
+                        <span className="block text-xs text-destructive">
+                          {planGaps(plan)
+                            .map((gap) => t(`madm.gap.${gap}`))
+                            .join(" · ")}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
                       <Button type="button" size="sm" variant="ghost" aria-label={`${t("madm.edit")}: ${plan.name}`} onClick={() => setOpen({ kind: "edit", id: plan.id })}>
                         {t("madm.edit")}
@@ -120,7 +134,12 @@ export function AdminMemberships({ members, membersPending }: { members: AdminMe
                       <TableCell>{t(member.account_type === "couple" ? "onb.couple" : "onb.individual")}</TableCell>
                       <TableCell>
                         <span className="whitespace-nowrap">{held?.plan_name ?? basePlan(member)?.name ?? "—"}</span>
-                        {held && <span className="block text-xs text-muted-foreground">{t(held.source === "payment" ? "madm.source_payment" : "madm.source_staff")}</span>}
+                        {held && (
+                          <span className="block text-xs text-muted-foreground">
+                            {t(held.source === "payment" ? "madm.source_payment" : "madm.source_staff")}
+                            {held.cancel_at_period_end && ` · ${t("madm.not_continuing")}`}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">{held ? (held.current_period_end ? formatDate(held.current_period_end) : t("madm.no_end")) : "—"}</TableCell>
                       <TableCell className="text-right">

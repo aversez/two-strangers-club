@@ -10,11 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { MembershipPlan, PlanInput } from "@/domain/membership";
+import { PLAN_LIMIT_KEYS, type MembershipPlan, type PlanInput, type PlanLimitKey, type PlanLimits } from "@/domain/membership";
 import type { AccountType } from "@/domain/types";
 import { useSavePlan } from "@/hooks/use-membership";
 import { LOCALE_NAMES, LOCALES, useI18n, type Locale } from "@/i18n";
-import { parseBenefitLines } from "@/lib/membership";
+import { parseBenefitLines, planGaps } from "@/lib/membership";
 
 /** Numbers stay as the text the inputs hold; benefits are one line each. Converted on save. */
 interface PlanForm {
@@ -26,6 +26,8 @@ interface PlanForm {
   yearly: string;
   points: string;
   is_active: boolean;
+  /** Empty text means "use the club-wide setting". */
+  limits: Record<PlanLimitKey, string>;
   tagline: Record<Locale, string>;
   benefits: Record<Locale, string>;
 }
@@ -49,7 +51,12 @@ function initialForm(plan: MembershipPlan | null): PlanForm {
     monthly: plan ? String(plan.price_monthly_cents / 100) : "0",
     yearly: plan ? String(plan.price_yearly_cents / 100) : "0",
     points: plan ? String(plan.monthly_points) : "0",
-    is_active: plan?.is_active ?? true,
+    // A new plan starts as a draft; it is offered once it is complete.
+    is_active: plan?.is_active ?? false,
+    limits: {
+      "connections.daily_request_limit": plan?.limits["connections.daily_request_limit"]?.toString() ?? "",
+      "messages.daily_request_limit": plan?.limits["messages.daily_request_limit"]?.toString() ?? "",
+    },
     tagline: perLocale((locale) => plan?.tagline[locale] ?? ""),
     benefits: perLocale((locale) => (plan?.benefits[locale] ?? []).join("\n")),
   };
@@ -74,13 +81,31 @@ export function PlanEditorDialog({ plan, onClose }: { plan: MembershipPlan | nul
       toast.error(t("error.PLAN_INVALID"));
       return;
     }
+    const limits: PlanLimits = {};
+    for (const key of PLAN_LIMIT_KEYS) {
+      const raw = form.limits[key].trim();
+      if (raw === "") continue;
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value < 0 || value > 1000) {
+        toast.error(t("error.PLAN_INVALID"));
+        return;
+      }
+      limits[key] = value;
+    }
+    const benefits = { en: parseBenefitLines(form.benefits.en), de: parseBenefitLines(form.benefits.de), ro: parseBenefitLines(form.benefits.ro) };
+    const rank = plan?.tier_rank ?? parsed.data.rank;
+    if (form.is_active && planGaps({ tier_rank: rank, price_monthly_cents: Math.round(parsed.data.monthly * 100), benefits }).length > 0) {
+      toast.error(t("error.PLAN_INCOMPLETE"));
+      return;
+    }
     const input: PlanInput = {
       slug: parsed.data.slug,
       audience: form.audience,
       tier_rank: parsed.data.rank,
       name: parsed.data.name,
       tagline: { en: form.tagline.en.trim(), de: form.tagline.de.trim(), ro: form.tagline.ro.trim() },
-      benefits: { en: parseBenefitLines(form.benefits.en), de: parseBenefitLines(form.benefits.de), ro: parseBenefitLines(form.benefits.ro) },
+      benefits,
+      limits,
       price_monthly_cents: Math.round(parsed.data.monthly * 100),
       price_yearly_cents: Math.round(parsed.data.yearly * 100),
       monthly_points: parsed.data.points,
@@ -142,6 +167,23 @@ export function PlanEditorDialog({ plan, onClose }: { plan: MembershipPlan | nul
             <Label htmlFor="plan-active">{t("madm.field_active")}</Label>
             <Switch id="plan-active" checked={form.is_active} disabled={isBase} onCheckedChange={(checked) => set("is_active", checked)} />
           </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{t("madm.price_hint")}</p>
+          {PLAN_LIMIT_KEYS.map((key) => (
+            <div key={key} className="space-y-1.5">
+              <Label htmlFor={`plan-limit-${key}`}>{t(`mem.limit.${key}`)}</Label>
+              <Input
+                id={`plan-limit-${key}`}
+                type="number"
+                min={0}
+                max={1000}
+                inputMode="numeric"
+                placeholder={t("madm.limit_default")}
+                value={form.limits[key]}
+                onChange={(changeEvent) => set("limits", { ...form.limits, [key]: changeEvent.target.value })}
+              />
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground sm:col-span-2">{t("madm.limits_hint")}</p>
         </div>
 
         <Tabs defaultValue="en" className="mt-2">

@@ -92,6 +92,13 @@
       "when": 1796665270933,
       "tag": "0012_admin_memberships_include_partner",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796666168814,
+      "tag": "0013_membership_rules_payments_consent_gdpr",
+      "breakpoints": true
     }
   ]
 }

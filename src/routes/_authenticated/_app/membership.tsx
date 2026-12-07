@@ -3,13 +3,18 @@ import { Crown, Info } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common/controls";
+import { PaymentStatusBadge } from "@/components/membership/PaymentStatusBadge";
 import { PlanCard } from "@/components/membership/PlanCard";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ONLINE_PAYMENT_AVAILABLE, type BillingInterval } from "@/domain/membership";
-import { useMyMembership, usePlans } from "@/hooks/use-membership";
+import { ONLINE_PAYMENT_AVAILABLE, PLAN_LIMIT_KEYS, type BillingInterval, type PlanLimitKey } from "@/domain/membership";
+import { useSettings } from "@/hooks/use-club";
+import { useCancelMembership, useMyMembership, useMyPayments, usePlans, useResumeMembership } from "@/hooks/use-membership";
 import { useI18n } from "@/i18n";
-import { planRelation, plansFor } from "@/lib/membership";
+import { formatPrice } from "@/lib/events";
+import { effectiveLimit, offersYearly, planRelation, plansFor } from "@/lib/membership";
 
 export const Route = createFileRoute("/_authenticated/_app/membership")({
   head: () => ({ meta: [{ title: "Membership — TWO STRANGERS" }, { name: "robots", content: "noindex" }] }),
@@ -17,9 +22,13 @@ export const Route = createFileRoute("/_authenticated/_app/membership")({
 });
 
 function MembershipPage() {
-  const { t, formatDate } = useI18n();
+  const { t, locale, formatDate } = useI18n();
   const plans = usePlans();
   const mine = useMyMembership();
+  const payments = useMyPayments();
+  const settings = useSettings();
+  const cancel = useCancelMembership();
+  const resume = useResumeMembership();
   const [interval, setInterval] = useState<BillingInterval>("month");
 
   if (plans.isPending || mine.isPending) {
@@ -47,11 +56,19 @@ function MembershipPage() {
   }
 
   const offered = plansFor(plans.data, current.audience, current.plan_id);
+  const currentPlan = plans.data.find((plan) => plan.id === current.plan_id);
+  const anyYearly = offered.some(offersYearly);
+  const hasPaidPlan = current.source !== null;
+  const endDate = current.current_period_end ? formatDate(current.current_period_end) : null;
   const details = [
-    current.source === null ? t("mem.current_free") : current.source === "staff" ? t("mem.current_complimentary") : null,
-    current.current_period_end ? t("mem.current_until", { date: formatDate(current.current_period_end) }) : null,
+    current.source === null ? t("mem.current_free") : current.source === "staff" ? t("mem.current_complimentary") : t("mem.current_paid"),
+    endDate ? t(current.cancel_at_period_end ? "mem.current_ends" : "mem.current_until", { date: endDate }) : null,
     current.audience === "couple" ? t("mem.current_couple") : null,
   ].filter((line): line is string => line !== null);
+  const clubDefaults: Record<PlanLimitKey, number | undefined> = {
+    "connections.daily_request_limit": settings.data?.dailyRequestLimit,
+    "messages.daily_request_limit": settings.data?.dailyMessageRequestLimit,
+  };
 
   return (
     <div>
@@ -66,7 +83,53 @@ function MembershipPage() {
           {current.name}
         </p>
         <p className="mt-4 text-sm opacity-70">{details.join(" · ")}</p>
+        {hasPaidPlan && (
+          <div className="mt-6">
+            {current.cancel_at_period_end ? (
+              <Button type="button" variant="secondary" className="rounded-full" disabled={resume.isPending} onClick={() => resume.mutate(undefined)}>
+                {t("mem.resume")}
+              </Button>
+            ) : (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button type="button" variant="secondary" className="rounded-full" disabled={cancel.isPending}>
+                    {t("mem.cancel")}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t("mem.cancel_title", { plan: current.name })}</AlertDialogTitle>
+                    <AlertDialogDescription>{endDate ? t("mem.cancel_text_later", { date: endDate }) : t("mem.cancel_text_now")}</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{t("mem.cancel_keep")}</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => cancel.mutate(undefined)}>{t("mem.cancel_confirm")}</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+          </div>
+        )}
       </section>
+
+      {currentPlan && settings.data && (
+        <section aria-labelledby="plan-limits" className="mt-6 rounded-3xl border bg-card p-6">
+          <h2 id="plan-limits" className="text-xl">
+            {t("mem.limits_title")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("mem.limits_text")}</p>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            {PLAN_LIMIT_KEYS.map((key) => (
+              <div key={key} className="rounded-2xl bg-accent/50 px-4 py-3">
+                <dt className="text-sm text-muted-foreground">{t(`mem.limit.${key}`)}</dt>
+                <dd className="mt-1 font-display text-3xl tabular-nums" data-testid={`limit-${key}`}>
+                  {effectiveLimit(currentPlan, key, clubDefaults[key] ?? 0)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {!ONLINE_PAYMENT_AVAILABLE && (
         <aside className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-champagne/50 bg-accent px-5 py-4">
@@ -80,24 +143,52 @@ function MembershipPage() {
 
       <div className="mt-10 mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl">{t("mem.plans_title")}</h2>
-        <Tabs value={interval} onValueChange={(value) => setInterval(value === "year" ? "year" : "month")}>
-          <TabsList aria-label={t("mem.interval_label")} className="h-auto rounded-full p-1">
-            <TabsTrigger value="month" className="rounded-full px-4 py-1.5">
-              {t("mem.interval_month")}
-            </TabsTrigger>
-            <TabsTrigger value="year" className="rounded-full px-4 py-1.5">
-              {t("mem.interval_year")}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {anyYearly && (
+          <Tabs value={interval} onValueChange={(value) => setInterval(value === "year" ? "year" : "month")}>
+            <TabsList aria-label={t("mem.interval_label")} className="h-auto rounded-full p-1">
+              <TabsTrigger value="month" className="rounded-full px-4 py-1.5">
+                {t("mem.interval_month")}
+              </TabsTrigger>
+              <TabsTrigger value="year" className="rounded-full px-4 py-1.5">
+                {t("mem.interval_year")}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {offered.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} interval={interval} relation={planRelation(current.tier_rank, plan)} />
+          <PlanCard key={plan.id} plan={plan} interval={anyYearly ? interval : "month"} relation={planRelation(current.tier_rank, plan)} />
         ))}
       </div>
+      {offered.length <= 1 && <p className="mt-6 rounded-2xl border border-dashed px-5 py-4 text-sm text-muted-foreground">{t("mem.more_plans_soon")}</p>}
       <p className="mt-6 text-sm text-muted-foreground">{t("mem.benefits_note")}</p>
+
+      {(payments.data ?? []).length > 0 && (
+        <section aria-labelledby="my-payments" className="mt-12">
+          <h2 id="my-payments" className="text-2xl">
+            {t("pay.mine_title")}
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">{t("pay.mine_text")}</p>
+          <ul className="divide-y rounded-3xl border bg-card px-5">
+            {(payments.data ?? []).map((payment) => (
+              <li key={payment.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{payment.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(`pay.purpose.${payment.purpose}`)} · {formatDate(payment.created_at)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="tabular-nums">{formatPrice(payment.amount_cents, locale)}</p>
+                  <PaymentStatusBadge status={payment.status} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

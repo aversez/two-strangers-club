@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import type { MembershipGrant, PlanInput } from "@/domain/membership";
+import type { MembershipGrant, PaymentAction, PlanInput, PlanPaymentInput } from "@/domain/membership";
+import type { TranslationKey } from "@/i18n/en";
 import { useErrorToast } from "@/hooks/use-club";
 import { useI18n } from "@/i18n";
 import * as membership from "@/services/membership";
@@ -20,7 +21,15 @@ export function useAdminMemberships(enabled: boolean) {
   return useQuery({ queryKey: [...KEY, "admin"], queryFn: membership.fetchAdminMemberships, enabled });
 }
 
-function useMembershipMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>, successKey: "madm.plan_saved" | "madm.granted") {
+export function useMyPayments() {
+  return useQuery({ queryKey: [...KEY, "payments", "mine"], queryFn: membership.fetchMyPayments });
+}
+
+export function useAdminPayments(enabled: boolean) {
+  return useQuery({ queryKey: [...KEY, "payments", "admin"], queryFn: membership.fetchAdminPayments, enabled });
+}
+
+function useMembershipMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>, successKey: TranslationKey) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const onError = useErrorToast();
@@ -28,7 +37,7 @@ function useMembershipMutation<TInput>(mutationFn: (input: TInput) => Promise<un
     mutationFn,
     onSuccess: async () => {
       toast.success(t(successKey));
-      await Promise.all([queryClient.invalidateQueries({ queryKey: KEY }), queryClient.invalidateQueries({ queryKey: ["admin", "audit"] })]);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: KEY }), queryClient.invalidateQueries({ queryKey: ["admin", "audit"] }), queryClient.invalidateQueries({ queryKey: ["events"] })]);
     },
     onError,
   });
@@ -40,4 +49,20 @@ export function useSavePlan() {
 
 export function useSetMembership() {
   return useMembershipMutation((grant: MembershipGrant) => membership.setMembership(grant), "madm.granted");
+}
+
+export function useCancelMembership() {
+  return useMembershipMutation(() => membership.cancelMyMembership(), "mem.cancelled");
+}
+
+export function useResumeMembership() {
+  return useMembershipMutation(() => membership.resumeMyMembership(), "mem.resumed");
+}
+
+export function useStartPlanPayment() {
+  return useMembershipMutation((input: PlanPaymentInput) => membership.startPlanPayment(input), "pay.started");
+}
+
+export function useSettlePayment() {
+  return useMembershipMutation((input: { paymentId: string; action: PaymentAction }) => membership.settlePayment(input.paymentId, input.action), "pay.updated");
 }

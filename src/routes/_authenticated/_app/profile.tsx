@@ -1,3 +1,4 @@
+import { DataPanel } from "@/components/account/DataPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Camera } from "lucide-react";
@@ -216,9 +217,9 @@ function ProfilePage() {
                 <dd className="mt-1 font-medium">{opt("status", me.status)}</dd>
               </div>
             </dl>
-            <p className="mt-6 border-t pt-5 text-sm text-muted-foreground">{t("profile.account_data_note")}</p>
           </Panel>
           <VerificationProgress me={me} />
+          <DataPanel />
         </TabsContent>
       </Tabs>
     </div>

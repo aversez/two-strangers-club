@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
 import { AdminMemberships } from "@/components/membership/AdminMemberships";
+import { AdminPayments } from "@/components/membership/AdminPayments";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CONSENT_DOCUMENTS } from "@/domain/account";
 import { APP_ROLES, MEMBERSHIP_STATUSES, type AppRole, type MembershipStatus } from "@/domain/catalog";
 import type { AdminMember } from "@/domain/types";
 import { settingsQuery, useMe } from "@/hooks/use-club";
@@ -87,13 +89,19 @@ function NumberSetting({ id, value, onSave }: { id: string; value: number; onSav
   return <Input id={id} type="number" min={0} className="w-24" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => Number(draft) !== value && draft !== "" && onSave(Number(draft))} />;
 }
 
+function TextSetting({ id, value, onSave }: { id: string; value: string; onSave: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const clean = draft.trim();
+  return <Input id={id} maxLength={40} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => clean !== value && clean !== "" && onSave(clean)} />;
+}
+
 function AdminPage() {
   const me = useMe();
   const { t, opt, formatDate } = useI18n();
   const [search, setSearch] = useState("");
 
   // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
-  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "payments", "reports", "settings", "audit"] as const) : (["reports"] as const);
   const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
   const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
   const reports = useModerationReports(me.isModerator);
@@ -254,6 +262,12 @@ function AdminPage() {
           </TabsContent>
         )}
 
+        {me.isStaff && (
+          <TabsContent value="payments" className="mt-6">
+            <AdminPayments members={all} />
+          </TabsContent>
+        )}
+
         <TabsContent value="reports" className="mt-6 space-y-3">
           {reports.isPending ? (
             <Skeleton className="h-40 rounded-3xl" />
@@ -344,6 +358,24 @@ function AdminPage() {
               <SettingRow id="set-mentions" title={t("admin.set_max_mentions")}>
                 <NumberSetting id="set-mentions" value={settings.data.maxMentions} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.maxMentions, value })} />
               </SettingRow>
+              <div className="py-4">
+                <p className="text-base font-medium">{t("admin.set_legal_versions")}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">{t("admin.set_legal_versions_text")}</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  {CONSENT_DOCUMENTS.map((document) => (
+                    <div key={document} className="space-y-1.5">
+                      <Label htmlFor={`legal-${document}`} className="text-xs text-muted-foreground">
+                        {t(`legal.${document}`)}
+                      </Label>
+                      <TextSetting
+                        id={`legal-${document}`}
+                        value={settings.data.legalVersions[document]}
+                        onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.legalVersions, value: { ...settings.data.legalVersions, [document]: value } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_weights")}</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">

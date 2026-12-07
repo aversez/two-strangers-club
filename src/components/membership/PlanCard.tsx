@@ -5,14 +5,17 @@ import type { BillingInterval, MembershipPlan } from "@/domain/membership";
 import { ONLINE_PAYMENT_AVAILABLE } from "@/domain/membership";
 import { useI18n } from "@/i18n";
 import { formatPrice } from "@/lib/events";
-import { localized, planPrice, yearlySavingPercent, type PlanRelation } from "@/lib/membership";
+import { localized, planPrice, shownInterval, yearlySavingPercent, type PlanRelation } from "@/lib/membership";
 import { cn } from "@/lib/utils";
 
 /** One plan with its price for the chosen period and its benefits. */
 export function PlanCard({ plan, interval, relation }: { plan: MembershipPlan; interval: BillingInterval; relation: PlanRelation }) {
   const { t, locale } = useI18n();
-  const price = planPrice(plan, interval);
-  const saving = interval === "year" ? yearlySavingPercent(plan) : 0;
+  // A plan without a yearly price keeps showing its monthly price.
+  const period = shownInterval(plan, interval);
+  const price = planPrice(plan, period);
+  const saving = period === "year" ? yearlySavingPercent(plan) : 0;
+  const monthlyOnly = interval === "year" && period === "month" && price > 0;
   const benefits = localized(plan.benefits, locale, []);
   const tagline = localized(plan.tagline, locale, "");
   const isCurrent = relation === "current";
@@ -30,9 +33,9 @@ export function PlanCard({ plan, interval, relation }: { plan: MembershipPlan; i
 
       <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
         <span className="font-display text-4xl tabular-nums">{price === 0 ? t("mem.free") : formatPrice(price, locale)}</span>
-        {price > 0 && <span className="text-sm text-muted-foreground">{t(interval === "year" ? "mem.per_year" : "mem.per_month")}</span>}
+        {price > 0 && <span className="text-sm text-muted-foreground">{t(period === "year" ? "mem.per_year" : "mem.per_month")}</span>}
       </p>
-      <p className="mt-1 min-h-5 text-xs font-medium text-champagne">{saving > 0 ? t("mem.save_percent", { percent: saving }) : ""}</p>
+      <p className="mt-1 min-h-5 text-xs font-medium text-champagne">{saving > 0 ? t("mem.save_percent", { percent: saving }) : monthlyOnly ? t("mem.monthly_only") : ""}</p>
 
       <ul className="mt-5 flex-1 space-y-2.5 text-sm">
         {benefits.map((benefit) => (

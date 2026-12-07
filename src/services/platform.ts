@@ -3,6 +3,8 @@ import type { AdminMember, AuditLogRow, VerificationRequestRow } from "@/domain/
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap } from "@/lib/errors";
+import type { LegalVersions } from "@/domain/account";
+import { parseLegalVersions } from "@/lib/account";
 import { parseMatchWeights, type MatchWeights } from "@/lib/matching";
 
 export interface PlatformSettings {
@@ -20,6 +22,7 @@ export interface PlatformSettings {
   maxMentions: number;
   matchWeights: MatchWeights;
   matchMinSignals: number;
+  legalVersions: LegalVersions;
 }
 
 export const SETTING_KEYS = {
@@ -37,6 +40,7 @@ export const SETTING_KEYS = {
   maxMentions: "community.max_mentions",
   matchWeights: "matching.weights",
   matchMinSignals: "matching.min_signals",
+  legalVersions: "legal.versions",
 } as const;
 
 function asNumber(value: unknown, fallback: number): number {
@@ -61,6 +65,7 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     maxMentions: asNumber(map.get(SETTING_KEYS.maxMentions), 10),
     matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
+    legalVersions: parseLegalVersions(map.get(SETTING_KEYS.legalVersions)),
   };
 }
 

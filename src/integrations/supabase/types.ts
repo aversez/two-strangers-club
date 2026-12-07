@@ -301,6 +301,42 @@ export type Database = {
           },
         ]
       }
+      consent_records: {
+        Row: {
+          action: string
+          created_at: string
+          document: string
+          id: string
+          profile_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string
+          created_at?: string
+          document: string
+          id?: string
+          profile_id: string
+          version: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          document?: string
+          id?: string
+          profile_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_records_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -734,6 +770,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          limits: NonNullable<Json>
           monthly_points: number
           name: string
           price_monthly_cents: number
@@ -750,6 +787,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          limits?: NonNullable<Json>
           monthly_points?: number
           name: string
           price_monthly_cents?: number
@@ -765,6 +803,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          limits?: NonNullable<Json>
           monthly_points?: number
           name?: string
           price_monthly_cents?: number
@@ -999,6 +1038,141 @@ export type Database = {
           },
           {
             foreignKeyName: "notifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_ref: string | null
+          from_status: string | null
+          id: string
+          payment_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_ref?: string | null
+          from_status?: string | null
+          id?: string
+          payment_id: string
+          to_status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_ref?: string | null
+          from_status?: string | null
+          id?: string
+          payment_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_cents: number
+          billing_interval: string | null
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string
+          event_id: string | null
+          id: string
+          idempotency_key: string
+          is_demo: boolean
+          plan_id: string | null
+          profile_id: string | null
+          provider: string
+          provider_ref: string | null
+          purpose: string
+          settled_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          billing_interval?: string | null
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description: string
+          event_id?: string | null
+          id?: string
+          idempotency_key: string
+          is_demo?: boolean
+          plan_id?: string | null
+          profile_id?: string | null
+          provider?: string
+          provider_ref?: string | null
+          purpose: string
+          settled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          billing_interval?: string | null
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string
+          event_id?: string | null
+          id?: string
+          idempotency_key?: string
+          is_demo?: boolean
+          plan_id?: string | null
+          profile_id?: string | null
+          provider?: string
+          provider_ref?: string | null
+          purpose?: string
+          settled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "event_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1517,6 +1691,7 @@ export type Database = {
           granted_by: string | null
           id: string
           note: string | null
+          payment_id: string | null
           plan_id: string
           profile_id: string
           source: string
@@ -1534,6 +1709,7 @@ export type Database = {
           granted_by?: string | null
           id?: string
           note?: string | null
+          payment_id?: string | null
           plan_id: string
           profile_id: string
           source?: string
@@ -1550,6 +1726,7 @@ export type Database = {
           granted_by?: string | null
           id?: string
           note?: string | null
+          payment_id?: string | null
           plan_id?: string
           profile_id?: string
           source?: string
@@ -1558,6 +1735,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "subscriptions_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "subscriptions_plan_id_fkey"
             columns: ["plan_id"]
@@ -1643,6 +1827,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_documents: { Args: { _documents: string[] }; Returns: number }
       add_group_members: {
         Args: { _conversation_id: string; _members: string[] }
         Returns: undefined
@@ -1730,11 +1915,29 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           billing_interval: string
+          cancel_at_period_end: boolean
           current_period_end: string
           plan_id: string
           plan_name: string
           profile_id: string
           source: string
+        }[]
+      }
+      admin_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_cents: number
+          billing_interval: string
+          created_at: string
+          description: string
+          id: string
+          is_demo: boolean
+          member_name: string
+          profile_id: string
+          provider: string
+          purpose: string
+          settled_at: string
+          status: string
         }[]
       }
       admin_save_event: { Args: { _data: Json; _id: string }; Returns: string }
@@ -1764,6 +1967,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_settle_payment: {
+        Args: { _action: string; _payment_id: string }
+        Returns: string
+      }
+      admin_start_plan_payment: {
+        Args: {
+          _idempotency_key: string
+          _interval: string
+          _plan_id: string
+          _profile_id: string
+        }
+        Returns: string
+      }
       are_connected: { Args: { _a: string; _b: string }; Returns: boolean }
       block_member: { Args: { _target: string }; Returns: undefined }
       book_event: {
@@ -1773,6 +1989,10 @@ export type Database = {
       can_access_chat_media: { Args: { _name: string }; Returns: boolean }
       can_view_post: { Args: { _post_id: string }; Returns: boolean }
       cancel_booking: { Args: { _booking_id: string }; Returns: undefined }
+      cancel_my_membership: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       card_avatar: { Args: { _profile_id: string }; Returns: string }
       complete_onboarding: {
         Args: {
@@ -1819,6 +2039,7 @@ export type Database = {
         Returns: string
       }
       entity_name: { Args: { _profile_id: string }; Returns: string }
+      entity_plan_id: { Args: { _entity: string }; Returns: string }
       event_detail: {
         Args: { _event_id: string }
         Returns: {
@@ -1880,6 +2101,7 @@ export type Database = {
           title: string
         }[]
       }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       feed_posts: {
         Args: {
           _community?: string
@@ -1960,6 +2182,7 @@ export type Database = {
         Args: { _conversation_id: string }
         Returns: undefined
       }
+      legal_version: { Args: { _document: string }; Returns: string }
       member_cards: {
         Args: { _ids?: string[] }
         Returns: {
@@ -2079,6 +2302,20 @@ export type Database = {
           tier_rank: number
         }[]
       }
+      my_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_cents: number
+          billing_interval: string
+          created_at: string
+          description: string
+          id: string
+          is_demo: boolean
+          purpose: string
+          settled_at: string
+          status: string
+        }[]
+      }
       new_ticket_code: { Args: Record<PropertyKey, never>; Returns: string }
       notifications_feed: {
         Args: { _limit?: number }
@@ -2107,6 +2344,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      payment_transition: {
+        Args: { _event_ref?: string; _payment_id: string; _to: string }
+        Returns: string
+      }
+      plan_limit: { Args: { _default: number; _key: string }; Returns: number }
       post_comments: {
         Args: { _post_id: string }
         Returns: {
@@ -2121,6 +2363,10 @@ export type Database = {
           mentions: Json
           parent_id: string
         }[]
+      }
+      prepare_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       promote_waitlist: { Args: { _event_id: string }; Returns: undefined }
       register_push_token: { Args: { _token: string }; Returns: undefined }
@@ -2141,6 +2387,10 @@ export type Database = {
       }
       respond_message_request: {
         Args: { _accept: boolean; _conversation_id: string }
+        Returns: undefined
+      }
+      resume_my_membership: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       send_connection_request: {

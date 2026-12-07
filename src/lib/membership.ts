@@ -1,10 +1,52 @@
-import type { BillingInterval, Localized, MembershipPlan } from "@/domain/membership";
+import type { BillingInterval, Localized, MembershipPlan, PaymentAction, PaymentProvider, PaymentStatus, PlanLimitKey } from "@/domain/membership";
 import type { Locale } from "@/i18n";
 
 type Priced = Pick<MembershipPlan, "price_monthly_cents" | "price_yearly_cents">;
 
+/** Yearly billing exists for a plan only when a yearly price was entered. */
+export function offersYearly(plan: Pick<MembershipPlan, "price_yearly_cents">): boolean {
+  return plan.price_yearly_cents > 0;
+}
+
+/** The period a plan is shown with: yearly only where the plan offers it. */
+export function shownInterval(plan: Pick<MembershipPlan, "price_yearly_cents">, wanted: BillingInterval): BillingInterval {
+  return wanted === "year" && offersYearly(plan) ? "year" : "month";
+}
+
 export function planPrice(plan: Priced, interval: BillingInterval): number {
   return interval === "year" ? plan.price_yearly_cents : plan.price_monthly_cents;
+}
+
+export type PlanGap = "price" | "benefits";
+
+/** What a paid plan still needs before it can be offered to members. Mirrors `admin_save_plan`. */
+export function planGaps(plan: Pick<MembershipPlan, "tier_rank" | "price_monthly_cents" | "benefits">): PlanGap[] {
+  if (plan.tier_rank === 0) return [];
+  const gaps: PlanGap[] = [];
+  if (plan.price_monthly_cents <= 0) gaps.push("price");
+  if ((plan.benefits.en ?? []).length === 0) gaps.push("benefits");
+  return gaps;
+}
+
+export type PlanState = "offered" | "draft" | "hidden";
+
+/** Offered to members, complete but switched off, or a draft that cannot be offered yet. */
+export function planState(plan: Pick<MembershipPlan, "tier_rank" | "price_monthly_cents" | "benefits" | "is_active">): PlanState {
+  if (planGaps(plan).length > 0) return "draft";
+  return plan.is_active ? "offered" : "hidden";
+}
+
+/** A daily limit for a member: the plan's own value when it has one, otherwise the club-wide setting. Mirrors `plan_limit`. */
+export function effectiveLimit(plan: Pick<MembershipPlan, "limits"> | undefined, key: PlanLimitKey, clubDefault: number): number {
+  return plan?.limits[key] ?? clubDefault;
+}
+
+/** What the club team may do with a payment in this state. Mirrors `payment_transition` and `admin_settle_payment`. */
+export function paymentActions(status: PaymentStatus, provider: PaymentProvider): PaymentAction[] {
+  if (provider !== "manual") return [];
+  if (status === "initiated") return ["paid", "failed", "cancel"];
+  if (status === "succeeded") return ["refund"];
+  return [];
 }
 
 /** Whole percent saved by paying yearly instead of twelve monthly payments; 0 when yearly is not cheaper. */

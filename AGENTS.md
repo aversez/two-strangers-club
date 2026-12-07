@@ -38,7 +38,7 @@ use the editor.
 - Privileged or rule-bearing writes (status, roles, connection requests, onboarding completion, couples) go through SECURITY DEFINER database functions that raise UPPER_SNAKE error codes; `src/lib/errors.ts` maps codes to `error.<CODE>` translations. Why: rules cannot be bypassed from the browser.
 - Social actions use `my_entity_id()` (a couple acts as its primary profile). Why: one shared identity per couple.
 - Business rules and limits live in `platform_settings`, editable in the Command Center; never hardcode them in components. Why: owner requirement.
-- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts` and `use-membership.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
+- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts`, `use-membership.ts` and `use-account.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
 - Demo rows carry `is_demo = true` and are hidden by the `demo.enabled` setting. Never mix demo and real data without the flag.
 - Signed-in pages live under `src/routes/_authenticated/`; member pages under `_authenticated/_app/` (requires finished onboarding). Unbuilt modules route to `/soon/$section`, never to dead links.
 - Feed, comment, conversation and notification lists are read through SECURITY DEFINER database functions (`feed_posts`, `post_comments`, `my_conversations`, `notifications_feed`); other members' photos in them come from `card_avatar`. Why: one place enforces approval, blocks, demo flag and photo visibility.
@@ -58,3 +58,9 @@ use the editor.
 - `src/lib/events.ts` `bookingOption` mirrors `book_event`; change both together. Why: the page must offer the action the database will take.
 - Membership plans (prices, benefits, points, per-language texts) live in `membership_plans` and change only through `admin_save_plan`; a member's current plan is read through `my_membership` (free base plan = `tier_rank` 0 when no running subscription) and `subscriptions` rows change only through database functions. Why: plans are owner-editable and a member can never set their own plan.
 - `ONLINE_PAYMENT_AVAILABLE` in `src/domain/membership.ts` gates every buy button; keep it false until checkout is connected and tested. Why: no control may pretend to charge.
+- A paid plan with monthly price 0 is an unofferable draft (`PLAN_INCOMPLETE`).
+- Plan limits: `membership_plans.limits` via `plan_limit()`.
+- Payments change state only in `payment_transition`.
+- Consent rows (`consent_records`) are immutable and versioned by `legal.versions`.
+- Accounts are deleted only by `deleteMyAccount`; `payments` rows stay.
+- Add new member-data tables to `export_my_data`.

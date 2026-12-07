@@ -1,4 +1,4 @@
-import type { AdminMembership, MembershipGrant, MembershipPlan, MyMembership, PlanInput } from "@/domain/membership";
+import type { AdminMembership, AdminPayment, MemberPayment, MembershipGrant, MembershipPlan, MyMembership, PaymentAction, PlanInput, PlanPaymentInput } from "@/domain/membership";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { unwrap } from "@/lib/errors";
@@ -13,7 +13,32 @@ export async function fetchMyMembership(): Promise<MyMembership | null> {
   return rows[0] ?? null;
 }
 
+/** Stops the plan: "ended" at once when it had no end date, otherwise "ends_later" (it does not continue after its end date). */
+export async function cancelMyMembership(): Promise<"ended" | "ends_later"> {
+  return unwrap(await supabase.rpc("cancel_my_membership")) as "ended" | "ends_later";
+}
+
+export async function resumeMyMembership(): Promise<void> {
+  unwrap(await supabase.rpc("resume_my_membership"));
+}
+
+export async function fetchMyPayments(): Promise<MemberPayment[]> {
+  return (unwrap(await supabase.rpc("my_payments")) ?? []) as unknown as MemberPayment[];
+}
+
 // ---------- Administrators ----------
+
+export async function fetchAdminPayments(): Promise<AdminPayment[]> {
+  return (unwrap(await supabase.rpc("admin_payments")) ?? []) as unknown as AdminPayment[];
+}
+
+export async function startPlanPayment(input: PlanPaymentInput): Promise<string> {
+  return unwrap(await supabase.rpc("admin_start_plan_payment", { _profile_id: input.profileId, _plan_id: input.planId, _interval: input.interval, _idempotency_key: input.idempotencyKey })) as string;
+}
+
+export async function settlePayment(paymentId: string, action: PaymentAction): Promise<void> {
+  unwrap(await supabase.rpc("admin_settle_payment", { _payment_id: paymentId, _action: action }));
+}
 
 export async function fetchAdminMemberships(): Promise<AdminMembership[]> {
   return (unwrap(await supabase.rpc("admin_memberships")) ?? []) as unknown as AdminMembership[];

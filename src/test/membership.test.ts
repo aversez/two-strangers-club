@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { MembershipPlan } from "@/domain/membership";
-import { localized, parseBenefitLines, planPrice, planRelation, plansFor, yearlySavingPercent } from "@/lib/membership";
+import { localized, parseBenefitLines, planPrice, planRelation, plansFor, yearlySavingPercent, effectiveLimit, paymentActions, planGaps, planState, shownInterval } from "@/lib/membership";
 
 function plan(overrides: Partial<MembershipPlan>): MembershipPlan {
-  return { id: "p", slug: "plus", name: "Plus", audience: "individual", tier_rank: 1, tagline: {}, benefits: {}, price_monthly_cents: 1990, price_yearly_cents: 19900, monthly_points: 0, is_active: true, ...overrides };
+  return { id: "p", slug: "plus", name: "Plus", audience: "individual", tier_rank: 1, tagline: {}, benefits: {}, price_monthly_cents: 1990, price_yearly_cents: 19900, monthly_points: 0, limits: {}, is_active: true, ...overrides };
 }
 
 describe("membership plans", () => {
@@ -40,5 +40,52 @@ describe("membership plans", () => {
 
   it("reads one benefit per line and ignores empty lines", () => {
     expect(parseBenefitLines(" Priority booking \n\n  Private memories\n")).toEqual(["Priority booking", "Private memories"]);
+  });
+});
+
+describe("plan completeness", () => {
+  const benefits = { en: ["Extended discovery"] };
+
+  it("keeps a paid plan without a monthly price as a draft, even when switched on", () => {
+    expect(planGaps({ tier_rank: 1, price_monthly_cents: 0, benefits })).toEqual(["price"]);
+    expect(planState({ tier_rank: 1, price_monthly_cents: 0, benefits, is_active: true })).toBe("draft");
+  });
+
+  it("needs at least one benefit in English", () => {
+    expect(planGaps({ tier_rank: 2, price_monthly_cents: 4990, benefits: { de: ["Vorteil"] } })).toEqual(["benefits"]);
+  });
+
+  it("offers a complete paid plan and never asks the free base plan for a price", () => {
+    expect(planState({ tier_rank: 1, price_monthly_cents: 1990, benefits, is_active: true })).toBe("offered");
+    expect(planState({ tier_rank: 1, price_monthly_cents: 1990, benefits, is_active: false })).toBe("hidden");
+    expect(planGaps({ tier_rank: 0, price_monthly_cents: 0, benefits: {} })).toEqual([]);
+  });
+
+  it("shows the monthly price when a plan has no yearly price", () => {
+    expect(shownInterval({ price_yearly_cents: 0 }, "year")).toBe("month");
+    expect(shownInterval({ price_yearly_cents: 19900 }, "year")).toBe("year");
+  });
+});
+
+describe("plan limits", () => {
+  it("uses the plan's own limit when it has one, otherwise the club default", () => {
+    expect(effectiveLimit({ limits: { "connections.daily_request_limit": 15 } }, "connections.daily_request_limit", 5)).toBe(15);
+    expect(effectiveLimit({ limits: {} }, "connections.daily_request_limit", 5)).toBe(5);
+    expect(effectiveLimit(undefined, "messages.daily_request_limit", 5)).toBe(5);
+  });
+});
+
+describe("payment states", () => {
+  it("lets the team settle an open payment once and refund only a paid one", () => {
+    expect(paymentActions("initiated", "manual")).toEqual(["paid", "failed", "cancel"]);
+    expect(paymentActions("succeeded", "manual")).toEqual(["refund"]);
+    expect(paymentActions("failed", "manual")).toEqual([]);
+    expect(paymentActions("cancelled", "manual")).toEqual([]);
+    expect(paymentActions("refunded", "manual")).toEqual([]);
+  });
+
+  it("never lets the team settle a payment run by the payment provider", () => {
+    expect(paymentActions("initiated", "stripe")).toEqual([]);
+    expect(paymentActions("succeeded", "stripe")).toEqual([]);
   });
 });
