@@ -12,7 +12,7 @@
 - 24 flagged demo members
 
 ## Open
-- First Super Admin: waits on the owner's email address (then add it to staff_invites or grant the role)
+- (done) First Super Admin granted to the owner
 - Phone sign-in / phone verification: needs an SMS provider decision
 - Apple sign-in: needs the owner's Apple Developer credentials
 - Identity + photo verification: needs an external provider choice
