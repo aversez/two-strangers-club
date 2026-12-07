@@ -35,6 +35,15 @@ export interface EventSummary {
   is_demo: boolean;
   my_status: BookingStatus | null;
   my_booking_id: string | null;
+  /** Discount for members whose plan includes event discounts; 0 = none set for this experience. */
+  member_discount_percent: number;
+  /** Price of one place for the signed-in member, discount applied where their plan has it. */
+  my_price_cents: number;
+  /** Until this moment only members with early access can book; null = no early-access period. */
+  early_access_until: string | null;
+  is_exclusive: boolean;
+  /** Why this member's plan cannot book it right now; null when the plan does not stand in the way. */
+  plan_lock: "exclusive" | "early_access" | null;
 }
 
 /** Full page of an experience. Address and arrival notes are null until the member's place is confirmed. */
@@ -49,6 +58,9 @@ export interface EventDetail extends EventSummary {
   checked_in_at: string | null;
   address: string | null;
   arrival_notes: string | null;
+  /** Self check-in window; both null when the experience has no arrival code or the place is not confirmed. */
+  checkin_opens_at: string | null;
+  checkin_closes_at: string | null;
 }
 
 export interface MyBooking {
@@ -69,7 +81,7 @@ export interface MyBooking {
 }
 
 /** An experience as the events team sees it, private details and counts included. */
-export interface AdminEvent extends Omit<EventSummary, "my_status" | "my_booking_id"> {
+export interface AdminEvent extends Omit<EventSummary, "my_status" | "my_booking_id" | "my_price_cents" | "plan_lock"> {
   description: string;
   requirements: string | null;
   includes: string | null;
@@ -77,6 +89,10 @@ export interface AdminEvent extends Omit<EventSummary, "my_status" | "my_booking
   organizer_name: string;
   address: string | null;
   arrival_notes: string | null;
+  /** Code guests enter (or scan) on arrival; null = self check-in is off. */
+  checkin_code: string | null;
+  self_checkin_before_minutes: number;
+  self_checkin_after_minutes: number;
   applied_count: number;
   waitlist_count: number;
   checked_in_count: number;
@@ -121,6 +137,13 @@ export interface EventInput {
   address: string;
   arrival_notes: string;
   status: EventStatus;
+  member_discount_percent: number;
+  /** ISO date-time or "" for none. */
+  early_access_until: string;
+  is_exclusive: boolean;
+  self_checkin: boolean;
+  self_checkin_before_minutes: number;
+  self_checkin_after_minutes: number;
 }
 
 export interface CheckInResult {

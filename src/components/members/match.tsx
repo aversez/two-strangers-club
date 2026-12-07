@@ -1,8 +1,12 @@
-import { Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Lock, Sparkles } from "lucide-react";
 
 import type { MemberCard, Me } from "@/domain/types";
 import { useI18n } from "@/i18n";
-import { computeMatch, type MatchProfile, type MatchReason, type MatchResult } from "@/lib/matching";
+import { useMyEntitlements } from "@/hooks/use-membership";
+import type { TranslationKey } from "@/i18n/en";
+import { computeMatch, type MatchCategory, type MatchProfile, type MatchReason, type MatchResult } from "@/lib/matching";
+import { hasRight } from "@/lib/membership";
 import type { PlatformSettings } from "@/services/platform";
 
 export function toMatchProfile(source: Pick<MemberCard, "intentions" | "interests" | "personal_values" | "travel_styles" | "lifestyle" | "languages" | "city" | "country">): MatchProfile {
@@ -60,5 +64,55 @@ export function MatchReasons({ reasons, limit }: { reasons: MatchReason[]; limit
         </li>
       ))}
     </ul>
+  );
+}
+
+const CATEGORY_LABEL: Record<MatchCategory, TranslationKey> = {
+  intentions: "onb.intentions_title",
+  interests: "onb.interests_label",
+  values: "onb.values_label",
+  travel: "onb.travel_label",
+  lifestyle: "onb.lifestyle_label",
+  languages: "onb.languages",
+  location: "opt.field.location",
+};
+
+/**
+ * Compatibility insights: how each compared area contributes to the match. Shown to plans with the insights right;
+ * other plans see what it is and where to find it. Uses only fields the other member made visible.
+ */
+export function MatchInsights({ match }: { match: MatchResult }) {
+  const { t } = useI18n();
+  const rights = useMyEntitlements();
+  if (rights.isPending || match.breakdown.length === 0) return null;
+  if (!hasRight(rights.data, "matching.insights")) {
+    return (
+      <p className="mt-5 flex items-start gap-2 border-t pt-4 text-sm text-muted-foreground" data-testid="insights-locked">
+        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          {t("insights.locked")}{" "}
+          <Link to="/membership" className="underline underline-offset-4 hover:text-foreground">
+            {t("nav.membership")}
+          </Link>
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className="mt-5 border-t pt-4" data-testid="insights">
+      <h3 className="text-sm font-medium">{t("insights.title")}</h3>
+      <dl className="mt-3 space-y-2.5">
+        {match.breakdown.map(({ category, percent }) => (
+          <div key={category} className="grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3 text-sm">
+            <dt className="truncate text-muted-foreground">{t(CATEGORY_LABEL[category])}</dt>
+            <dd className="h-1.5 overflow-hidden rounded-full bg-accent">
+              <span className="block h-full rounded-full bg-champagne" style={{ width: `${percent}%` }} />
+            </dd>
+            <dd className="text-right tabular-nums">{percent}%</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-muted-foreground">{t("insights.note")}</p>
+    </div>
   );
 }

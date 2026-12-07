@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { DemoBadge, EmptyState } from "@/components/common/controls";
 import { BookingPanel } from "@/components/events/BookingPanel";
-import { SignatureBadge } from "@/components/events/EventCard";
+import { ExclusiveBadge, SignatureBadge } from "@/components/events/EventCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEvent } from "@/hooks/use-events";
@@ -12,6 +12,11 @@ import { useI18n } from "@/i18n";
 import { eventDateTime } from "@/lib/events";
 
 export const Route = createFileRoute("/_authenticated/_app/experiences/$eventId")({
+  // "arrive" carries the venue's arrival code when a guest scans it; it only pre-fills the check-in field.
+  validateSearch: (search: Record<string, unknown>): { arrive?: string } => {
+    const arrive = search["arrive"];
+    return typeof arrive === "string" && /^[A-Za-z0-9]{4,12}$/.test(arrive) ? { arrive } : {};
+  },
   head: () => ({ meta: [{ title: "Experience — TWO STRANGERS" }, { name: "robots", content: "noindex" }] }),
   component: ExperiencePage,
 });
@@ -37,6 +42,7 @@ function TextBlock({ title, text }: { title: string; text: string | null }) {
 
 function ExperiencePage() {
   const { eventId } = Route.useParams();
+  const { arrive } = Route.useSearch();
   const { t, opt, locale } = useI18n();
   const event = useEvent(eventId);
   const back = (
@@ -80,6 +86,7 @@ function ExperiencePage() {
         {data.cover_image && <img src={data.cover_image} alt="" width={1200} height={800} fetchPriority="high" className="size-full object-cover" />}
         <div className="absolute left-4 top-4 flex gap-1.5">
           {data.is_signature && <SignatureBadge />}
+          {data.is_exclusive && <ExclusiveBadge />}
           {data.is_demo && <DemoBadge />}
         </div>
       </div>
@@ -124,7 +131,7 @@ function ExperiencePage() {
           <TextBlock title={t("exp.cancellation")} text={data.cancellation_policy} />
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <BookingPanel event={data} />
+          <BookingPanel event={data} scannedCode={arrive} />
         </div>
       </div>
     </article>

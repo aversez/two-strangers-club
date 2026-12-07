@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Ban, Check, Flag, MessageCircle, MoreHorizontal, UserPlus, UserX } from "lucide-react";
 
 import { DemoBadge, EmptyState, Tag } from "@/components/common/controls";
-import { matchFor, MatchReasons } from "@/components/members/match";
+import { matchFor, MatchInsights, MatchReasons } from "@/components/members/match";
 import { MemberPhoto } from "@/components/members/MemberAvatar";
 import { BlockDialog, IntroDialog, ReportDialog } from "@/components/members/MemberDialogs";
 import { MemberActions, memberSubtitle } from "@/components/members/MemberTile";
@@ -151,6 +151,7 @@ function MemberPage() {
             <div className="mt-4">
               <MatchReasons reasons={match.reasons} />
             </div>
+            <MatchInsights match={match} />
           </section>
 
           {card.bio && (

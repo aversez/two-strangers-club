@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, Sparkles, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, MapPin, Menu, MessageCircle, Plane, ShieldCheck, Sparkles, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -27,6 +27,7 @@ const LIVE = [
   { to: "/connections", label: "nav.connections", icon: Users },
   { to: "/community", label: "nav.community", icon: UsersRound },
   { to: "/experiences", label: "nav.experiences", icon: CalendarHeart },
+  { to: "/nearby", label: "nav.nearby", icon: MapPin },
   { to: "/messages", label: "nav.messages", icon: MessageCircle },
   { to: "/notifications", label: "nav.notifications", icon: Bell },
   { to: "/membership", label: "nav.membership", icon: Crown },

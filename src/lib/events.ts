@@ -1,8 +1,8 @@
-import type { EventSummary } from "@/domain/events";
+import type { EventDetail, EventSummary } from "@/domain/events";
 
-export type BookingOption = "book" | "apply" | "waitlist" | "closed" | "cancelled" | "couples_only" | "individuals_only";
+export type BookingOption = "book" | "apply" | "waitlist" | "closed" | "cancelled" | "couples_only" | "individuals_only" | "plan_exclusive" | "early_access";
 
-type BookableEvent = Pick<EventSummary, "status" | "starts_at" | "registration_deadline" | "audience" | "booking_mode" | "capacity" | "seats_taken">;
+type BookableEvent = Pick<EventSummary, "status" | "starts_at" | "registration_deadline" | "audience" | "booking_mode" | "capacity" | "seats_taken" | "plan_lock">;
 
 export function placesLeft(event: Pick<EventSummary, "capacity" | "seats_taken">): number {
   return Math.max(0, event.capacity - event.seats_taken);
@@ -16,6 +16,8 @@ export function bookingOption(event: BookableEvent, accountType: "individual" | 
   if (event.status !== "published") return "cancelled";
   if (new Date(event.starts_at).getTime() <= now) return "closed";
   if (event.registration_deadline && new Date(event.registration_deadline).getTime() < now) return "closed";
+  if (event.plan_lock === "exclusive") return "plan_exclusive";
+  if (event.plan_lock === "early_access") return "early_access";
   if (event.audience === "couples" && accountType !== "couple") return "couples_only";
   if (event.audience === "individuals" && accountType !== "individual") return "individuals_only";
   if (event.booking_mode === "approval") return "apply";
@@ -41,4 +43,23 @@ export function toLocalInput(iso: string | null): string {
 
 export function fromLocalInput(value: string): string {
   return value ? new Date(value).toISOString() : "";
+}
+
+export type SelfCheckInState = "unavailable" | "not_open" | "open" | "closed" | "done";
+
+/**
+ * Whether a guest can check themselves in now. Mirrors `self_check_in`: a confirmed place, an arrival code
+ * on the experience (the window is only sent then) and the current time inside the window.
+ */
+export function selfCheckInState(event: Pick<EventDetail, "my_status" | "checked_in_at" | "checkin_opens_at" | "checkin_closes_at">, now: number = Date.now()): SelfCheckInState {
+  if (event.my_status !== "confirmed") return "unavailable";
+  if (event.checked_in_at) return "done";
+  if (!event.checkin_opens_at || !event.checkin_closes_at) return "unavailable";
+  if (now < new Date(event.checkin_opens_at).getTime()) return "not_open";
+  if (now > new Date(event.checkin_closes_at).getTime()) return "closed";
+  return "open";
+}
+
+export function formatTime(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }

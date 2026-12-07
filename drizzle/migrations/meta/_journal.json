@@ -127,6 +127,20 @@
       "when": 1796669218632,
       "tag": "0017_ai_recommendation_daily_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796670090576,
+      "tag": "0018_plan_rights_checkin_presence_concierge",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796670113703,
+      "tag": "0019_export_keeps_ai_request_history",
+      "breakpoints": true
     }
   ]
 }

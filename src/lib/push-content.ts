@@ -30,7 +30,8 @@ export function pushContent(notification: { type: string; actor_profile_id: stri
   let path = "/community";
   if (CONVERSATION_TYPES.includes(notification.type)) path = notification.entity_id && UUID.test(notification.entity_id) ? `/messages?c=${notification.entity_id}` : "/messages";
   else if (EVENT_TYPES.includes(notification.type)) path = notification.entity_id && UUID.test(notification.entity_id) ? `/experiences/${notification.entity_id}` : "/experiences";
-  else if (notification.type === "membership_changed") path = "/membership";
+  else if (notification.type === "membership_changed" || notification.type === "concierge_update") path = "/membership";
+  else if (notification.type === "presence_invite" || notification.type === "presence_invite_accepted") path = "/nearby";
   else if (notification.type === "payment_refunded") path = "/notifications";
   else if (tab) path = `/connections?tab=${tab}`;
   else if (notification.type === "new_follower") path = notification.actor_profile_id && UUID.test(notification.actor_profile_id) ? `/members/${notification.actor_profile_id}` : "/notifications";

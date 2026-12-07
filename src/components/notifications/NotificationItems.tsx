@@ -37,6 +37,13 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
       </Link>
     );
   }
+  if (item.entity_type === "presence") {
+    return (
+      <Link to="/nearby" className={className} data-unread={item.read_at === null} onClick={onOpen}>
+        {children}
+      </Link>
+    );
+  }
   if (item.entity_type === "membership") {
     return (
       <Link to="/membership" className={className} data-unread={item.read_at === null} onClick={onOpen}>

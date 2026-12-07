@@ -22,6 +22,13 @@ export interface PlatformSettings {
   maxMentions: number;
   aiRecommendationsEnabled: boolean;
   aiDailyRecommendationLimit: number;
+  /** Members the base plan sees in Discover; 0 = not set (no limit, extended discovery has no effect). */
+  discoveryBaseLimit: number;
+  presenceEnabled: boolean;
+  presenceDurationMinutes: number;
+  presenceDailyCheckinLimit: number;
+  presenceDailyInviteLimit: number;
+  conciergeMaxOpen: number;
   matchWeights: MatchWeights;
   matchMinSignals: number;
   legalVersions: LegalVersions;
@@ -42,6 +49,12 @@ export const SETTING_KEYS = {
   maxMentions: "community.max_mentions",
   aiRecommendationsEnabled: "ai.recommendations_enabled",
   aiDailyRecommendationLimit: "ai.daily_recommendation_limit",
+  discoveryBaseLimit: "discovery.base_result_limit",
+  presenceEnabled: "presence.enabled",
+  presenceDurationMinutes: "presence.duration_minutes",
+  presenceDailyCheckinLimit: "presence.daily_checkin_limit",
+  presenceDailyInviteLimit: "presence.daily_invite_limit",
+  conciergeMaxOpen: "concierge.max_open_requests",
   matchWeights: "matching.weights",
   matchMinSignals: "matching.min_signals",
   legalVersions: "legal.versions",
@@ -69,6 +82,12 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     maxMentions: asNumber(map.get(SETTING_KEYS.maxMentions), 10),
     aiRecommendationsEnabled: map.get(SETTING_KEYS.aiRecommendationsEnabled) === true,
     aiDailyRecommendationLimit: asNumber(map.get(SETTING_KEYS.aiDailyRecommendationLimit), 1),
+    discoveryBaseLimit: asNumber(map.get(SETTING_KEYS.discoveryBaseLimit), 0),
+    presenceEnabled: map.get(SETTING_KEYS.presenceEnabled) === true,
+    presenceDurationMinutes: asNumber(map.get(SETTING_KEYS.presenceDurationMinutes), 120),
+    presenceDailyCheckinLimit: asNumber(map.get(SETTING_KEYS.presenceDailyCheckinLimit), 20),
+    presenceDailyInviteLimit: asNumber(map.get(SETTING_KEYS.presenceDailyInviteLimit), 10),
+    conciergeMaxOpen: asNumber(map.get(SETTING_KEYS.conciergeMaxOpen), 3),
     matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
     legalVersions: parseLegalVersions(map.get(SETTING_KEYS.legalVersions)),

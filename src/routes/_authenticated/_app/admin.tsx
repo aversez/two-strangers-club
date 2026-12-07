@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
+import { AdminConcierge } from "@/components/membership/AdminConcierge";
 import { AdminMemberships } from "@/components/membership/AdminMemberships";
 import { AdminPayments } from "@/components/membership/AdminPayments";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ function AdminPage() {
   const [search, setSearch] = useState("");
 
   // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
-  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "payments", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "payments", "concierge", "reports", "settings", "audit"] as const) : (["reports"] as const);
   const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
   const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
   const reports = useModerationReports(me.isModerator);
@@ -269,6 +270,12 @@ function AdminPage() {
           </TabsContent>
         )}
 
+        {me.isStaff && (
+          <TabsContent value="concierge" className="mt-6">
+            <AdminConcierge />
+          </TabsContent>
+        )}
+
         <TabsContent value="reports" className="mt-6 space-y-3">
           {reports.isPending ? (
             <Skeleton className="h-40 rounded-3xl" />
@@ -369,6 +376,24 @@ function AdminPage() {
               </SettingRow>
               <SettingRow id="set-ai-limit" title={t("admin.set_ai_limit")} text={t("admin.set_ai_limit_text")}>
                 <NumberSetting id="set-ai-limit" value={settings.data.aiDailyRecommendationLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.aiDailyRecommendationLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-presence" title={t("admin.set_presence")} text={t("admin.set_presence_text")}>
+                <Switch id="set-presence" checked={settings.data.presenceEnabled} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.presenceEnabled, value })} />
+              </SettingRow>
+              <SettingRow id="set-discovery" title={t("admin.set_discovery_limit")} text={t("admin.set_discovery_limit_text")}>
+                <NumberSetting id="set-discovery" value={settings.data.discoveryBaseLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.discoveryBaseLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-presence-minutes" title={t("admin.set_presence_minutes")} text={t("admin.set_presence_minutes_text")}>
+                <NumberSetting id="set-presence-minutes" value={settings.data.presenceDurationMinutes} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.presenceDurationMinutes, value })} />
+              </SettingRow>
+              <SettingRow id="set-presence-checkins" title={t("admin.set_presence_checkins")}>
+                <NumberSetting id="set-presence-checkins" value={settings.data.presenceDailyCheckinLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.presenceDailyCheckinLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-presence-invites" title={t("admin.set_presence_invites")}>
+                <NumberSetting id="set-presence-invites" value={settings.data.presenceDailyInviteLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.presenceDailyInviteLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-concierge-open" title={t("admin.set_concierge_open")}>
+                <NumberSetting id="set-concierge-open" value={settings.data.conciergeMaxOpen} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.conciergeMaxOpen, value })} />
               </SettingRow>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_legal_versions")}</p>

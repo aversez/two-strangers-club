@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { PLAN_LIMIT_KEYS, type MembershipPlan, type PlanInput, type PlanLimitKey, type PlanLimits } from "@/domain/membership";
+import { ENTITLEMENT_KEYS, PLAN_LIMIT_KEYS, type EntitlementKey, type Entitlements, type MembershipPlan, type PlanInput, type PlanLimitKey, type PlanLimits } from "@/domain/membership";
 import type { AccountType } from "@/domain/types";
 import { useSavePlan } from "@/hooks/use-membership";
 import { LOCALE_NAMES, LOCALES, useI18n, type Locale } from "@/i18n";
@@ -28,6 +28,7 @@ interface PlanForm {
   is_active: boolean;
   /** Empty text means "use the club-wide setting". */
   limits: Record<PlanLimitKey, string>;
+  rights: Record<EntitlementKey, boolean>;
   tagline: Record<Locale, string>;
   benefits: Record<Locale, string>;
 }
@@ -58,6 +59,7 @@ function initialForm(plan: MembershipPlan | null): PlanForm {
       "messages.daily_request_limit": plan?.limits["messages.daily_request_limit"]?.toString() ?? "",
       "ai.daily_recommendation_limit": plan?.limits["ai.daily_recommendation_limit"]?.toString() ?? "",
     },
+    rights: Object.fromEntries(ENTITLEMENT_KEYS.map((key) => [key, plan?.entitlements[key] === true])) as Record<EntitlementKey, boolean>,
     tagline: perLocale((locale) => plan?.tagline[locale] ?? ""),
     benefits: perLocale((locale) => (plan?.benefits[locale] ?? []).join("\n")),
   };
@@ -93,6 +95,8 @@ export function PlanEditorDialog({ plan, onClose }: { plan: MembershipPlan | nul
       }
       limits[key] = value;
     }
+    const entitlements: Entitlements = {};
+    for (const key of ENTITLEMENT_KEYS) if (form.rights[key]) entitlements[key] = true;
     const benefits = { en: parseBenefitLines(form.benefits.en), de: parseBenefitLines(form.benefits.de), ro: parseBenefitLines(form.benefits.ro) };
     const rank = plan?.tier_rank ?? parsed.data.rank;
     if (form.is_active && planGaps({ tier_rank: rank, price_monthly_cents: Math.round(parsed.data.monthly * 100), benefits }).length > 0) {
@@ -107,6 +111,7 @@ export function PlanEditorDialog({ plan, onClose }: { plan: MembershipPlan | nul
       tagline: { en: form.tagline.en.trim(), de: form.tagline.de.trim(), ro: form.tagline.ro.trim() },
       benefits,
       limits,
+      entitlements,
       price_monthly_cents: Math.round(parsed.data.monthly * 100),
       price_yearly_cents: Math.round(parsed.data.yearly * 100),
       monthly_points: parsed.data.points,
@@ -185,6 +190,20 @@ export function PlanEditorDialog({ plan, onClose }: { plan: MembershipPlan | nul
             </div>
           ))}
           <p className="text-xs text-muted-foreground sm:col-span-2">{t("madm.limits_hint")}</p>
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="text-sm font-medium">{t("madm.rights_title")}</legend>
+            <p className="text-xs text-muted-foreground">{t("madm.rights_hint")}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {ENTITLEMENT_KEYS.map((key) => (
+                <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-4 py-2.5">
+                  <Label htmlFor={`plan-right-${key}`} className="font-normal">
+                    {t(`right.${key}`)}
+                  </Label>
+                  <Switch id={`plan-right-${key}`} checked={form.rights[key]} onCheckedChange={(checked) => set("rights", { ...form.rights, [key]: checked })} />
+                </div>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
         <Tabs defaultValue="en" className="mt-2">

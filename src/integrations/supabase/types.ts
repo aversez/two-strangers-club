@@ -230,6 +230,51 @@ export type Database = {
           },
         ]
       }
+      concierge_requests: {
+        Row: {
+          created_at: string
+          details: string
+          handled_by: string | null
+          id: string
+          profile_id: string
+          staff_reply: string | null
+          status: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details: string
+          handled_by?: string | null
+          id?: string
+          profile_id: string
+          staff_reply?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          handled_by?: string | null
+          id?: string
+          profile_id?: string
+          staff_reply?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concierge_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       connection_requests: {
         Row: {
           created_at: string
@@ -612,17 +657,20 @@ export type Database = {
         Row: {
           address: string | null
           arrival_notes: string | null
+          checkin_code: string | null
           event_id: string
         }
         ComputedFields: never
         Insert: {
           address?: string | null
           arrival_notes?: string | null
+          checkin_code?: string | null
           event_id: string
         }
         Update: {
           address?: string | null
           arrival_notes?: string | null
+          checkin_code?: string | null
           event_id?: string
         }
         Relationships: [
@@ -648,15 +696,20 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
+          early_access_until: string | null
           ends_at: string | null
           id: string
           includes: string | null
           is_demo: boolean
+          is_exclusive: boolean
           is_signature: boolean
+          member_discount_percent: number
           organizer_name: string
           price_cents: number
           registration_deadline: string | null
           requirements: string | null
+          self_checkin_after_minutes: number
+          self_checkin_before_minutes: number
           starts_at: string
           status: string
           summary: string
@@ -676,15 +729,20 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          early_access_until?: string | null
           ends_at?: string | null
           id?: string
           includes?: string | null
           is_demo?: boolean
+          is_exclusive?: boolean
           is_signature?: boolean
+          member_discount_percent?: number
           organizer_name?: string
           price_cents?: number
           registration_deadline?: string | null
           requirements?: string | null
+          self_checkin_after_minutes?: number
+          self_checkin_before_minutes?: number
           starts_at: string
           status?: string
           summary?: string
@@ -703,15 +761,20 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          early_access_until?: string | null
           ends_at?: string | null
           id?: string
           includes?: string | null
           is_demo?: boolean
+          is_exclusive?: boolean
           is_signature?: boolean
+          member_discount_percent?: number
           organizer_name?: string
           price_cents?: number
           registration_deadline?: string | null
           requirements?: string | null
+          self_checkin_after_minutes?: number
+          self_checkin_before_minutes?: number
           starts_at?: string
           status?: string
           summary?: string
@@ -795,6 +858,7 @@ export type Database = {
           audience: Database["public"]["Enums"]["account_type"]
           benefits: NonNullable<Json>
           created_at: string
+          entitlements: NonNullable<Json>
           id: string
           is_active: boolean
           limits: NonNullable<Json>
@@ -812,6 +876,7 @@ export type Database = {
           audience: Database["public"]["Enums"]["account_type"]
           benefits?: NonNullable<Json>
           created_at?: string
+          entitlements?: NonNullable<Json>
           id?: string
           is_active?: boolean
           limits?: NonNullable<Json>
@@ -828,6 +893,7 @@ export type Database = {
           audience?: Database["public"]["Enums"]["account_type"]
           benefits?: NonNullable<Json>
           created_at?: string
+          entitlements?: NonNullable<Json>
           id?: string
           is_active?: boolean
           limits?: NonNullable<Json>
@@ -1367,6 +1433,123 @@ export type Database = {
           },
         ]
       }
+      presence_checkins: {
+        Row: {
+          audience: string
+          city: string
+          created_at: string
+          ended_at: string | null
+          event_id: string | null
+          expires_at: string
+          id: string
+          open_to_meet: boolean
+          place_kind: string
+          place_name: string
+          profile_id: string
+          show_place: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          city: string
+          created_at?: string
+          ended_at?: string | null
+          event_id?: string | null
+          expires_at: string
+          id?: string
+          open_to_meet?: boolean
+          place_kind: string
+          place_name: string
+          profile_id: string
+          show_place?: boolean
+        }
+        Update: {
+          audience?: string
+          city?: string
+          created_at?: string
+          ended_at?: string | null
+          event_id?: string | null
+          expires_at?: string
+          id?: string
+          open_to_meet?: boolean
+          place_kind?: string
+          place_name?: string
+          profile_id?: string
+          show_place?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presence_checkins_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presence_checkins_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      presence_invites: {
+        Row: {
+          created_at: string
+          from_profile_id: string
+          id: string
+          message: string | null
+          presence_id: string
+          responded_at: string | null
+          status: string
+          to_profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_profile_id: string
+          id?: string
+          message?: string | null
+          presence_id: string
+          responded_at?: string | null
+          status?: string
+          to_profile_id: string
+        }
+        Update: {
+          created_at?: string
+          from_profile_id?: string
+          id?: string
+          message?: string | null
+          presence_id?: string
+          responded_at?: string | null
+          status?: string
+          to_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presence_invites_from_profile_id_fkey"
+            columns: ["from_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presence_invites_presence_id_fkey"
+            columns: ["presence_id"]
+            isOneToOne: false
+            referencedRelation: "presence_checkins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presence_invites_to_profile_id_fkey"
+            columns: ["to_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_interactions: {
         Row: {
           actor_profile_id: string
@@ -1898,12 +2081,30 @@ export type Database = {
         Args: { _conversation_id: string; _members: string[] }
         Returns: undefined
       }
+      admin_answer_concierge: {
+        Args: { _id: string; _reply: string; _status: string }
+        Returns: undefined
+      }
       admin_check_in: {
         Args: { _event_id: string; _ticket_code: string; _undo?: boolean }
         Returns: {
           already: boolean
           name: string
           seats: number
+        }[]
+      }
+      admin_concierge_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          details: string
+          id: string
+          member_name: string
+          profile_id: string
+          staff_reply: string
+          status: string
+          subject: string
+          updated_at: string
         }[]
       }
       admin_decide_booking: {
@@ -1940,19 +2141,25 @@ export type Database = {
           capacity: number
           category: string
           checked_in_count: number
+          checkin_code: string
           city: string
           cover_image: string
           description: string
+          early_access_until: string
           ends_at: string
           id: string
           includes: string
           is_demo: boolean
+          is_exclusive: boolean
           is_signature: boolean
+          member_discount_percent: number
           organizer_name: string
           price_cents: number
           registration_deadline: string
           requirements: string
           seats_taken: number
+          self_checkin_after_minutes: number
+          self_checkin_before_minutes: number
           starts_at: string
           status: string
           summary: string
@@ -1989,6 +2196,7 @@ export type Database = {
           source: string
         }[]
       }
+      admin_new_checkin_code: { Args: { _event_id: string }; Returns: string }
       admin_payments: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2052,6 +2260,10 @@ export type Database = {
         Args: { _event_id: string; _note?: string }
         Returns: string
       }
+      booking_unit_price: {
+        Args: { _entity: string; _event_id: string }
+        Returns: number
+      }
       can_access_chat_media: { Args: { _name: string }; Returns: boolean }
       can_view_post: { Args: { _post_id: string }; Returns: boolean }
       cancel_booking: { Args: { _booking_id: string }; Returns: undefined }
@@ -2109,6 +2321,14 @@ export type Database = {
         Returns: string
       }
       demo_visible: { Args: Record<PropertyKey, never>; Returns: boolean }
+      discovery_pref_allows: {
+        Args: { _target: string; _viewer: string }
+        Returns: boolean
+      }
+      entity_has_entitlement: {
+        Args: { _entity: string; _key: string }
+        Returns: boolean
+      }
       entity_name: { Args: { _profile_id: string }; Returns: string }
       entity_plan_id: { Args: { _entity: string }; Returns: string }
       event_detail: {
@@ -2123,18 +2343,25 @@ export type Database = {
           capacity: number
           category: string
           checked_in_at: string
+          checkin_closes_at: string
+          checkin_opens_at: string
           city: string
           cover_image: string
           description: string
+          early_access_until: string
           ends_at: string
           id: string
           includes: string
           is_demo: boolean
+          is_exclusive: boolean
           is_signature: boolean
+          member_discount_percent: number
           my_booking_id: string
+          my_price_cents: number
           my_seats: number
           my_status: string
           organizer_name: string
+          plan_lock: string
           price_cents: number
           registration_deadline: string
           requirements: string
@@ -2157,12 +2384,17 @@ export type Database = {
           category: string
           city: string
           cover_image: string
+          early_access_until: string
           ends_at: string
           id: string
           is_demo: boolean
+          is_exclusive: boolean
           is_signature: boolean
+          member_discount_percent: number
           my_booking_id: string
+          my_price_cents: number
           my_status: string
+          plan_lock: string
           price_cents: number
           registration_deadline: string
           seats_taken: number
@@ -2214,6 +2446,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_entitlement: { Args: { _key: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2367,6 +2600,7 @@ export type Database = {
           unread_count: number
         }[]
       }
+      my_entitlements: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_entity_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_membership: {
         Args: Record<PropertyKey, never>
@@ -2396,6 +2630,31 @@ export type Database = {
           status: string
         }[]
       }
+      my_presence_invites: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          created_at: string
+          direction: string
+          id: string
+          message: string
+          other_profile_id: string
+          place_name: string
+          status: string
+        }[]
+      }
+      nearby_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          expires_at: string
+          place_kind: string
+          place_name: string
+          profile_id: string
+          same_event: boolean
+        }[]
+      }
+      new_checkin_code: { Args: Record<PropertyKey, never>; Returns: string }
       new_ticket_code: { Args: Record<PropertyKey, never>; Returns: string }
       notifications_feed: {
         Args: { _limit?: number }
@@ -2448,6 +2707,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      presence_peers: {
+        Args: { _me: string }
+        Returns: {
+          my_presence_id: string
+          presence_id: string
+          profile_id: string
+        }[]
+      }
       promote_waitlist: { Args: { _event_id: string }; Returns: undefined }
       register_push_token: { Args: { _token: string }; Returns: undefined }
       remove_connection: { Args: { _other: string }; Returns: undefined }
@@ -2470,9 +2737,17 @@ export type Database = {
         Args: { _accept: boolean; _conversation_id: string }
         Returns: undefined
       }
+      respond_presence_invite: {
+        Args: { _accept: boolean; _invite_id: string }
+        Returns: undefined
+      }
       resume_my_membership: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      self_check_in: {
+        Args: { _code: string; _event_id: string }
+        Returns: string
       }
       send_connection_request: {
         Args: {
@@ -2483,8 +2758,16 @@ export type Database = {
         }
         Returns: string
       }
+      send_presence_invite: {
+        Args: { _message?: string; _to: string }
+        Returns: string
+      }
       set_follow: {
         Args: { _follow: boolean; _target: string }
+        Returns: undefined
+      }
+      set_presence_sharing: {
+        Args: { _audience: string; _open: boolean; _show_place: boolean }
         Returns: undefined
       }
       setting_bool: {
@@ -2493,6 +2776,23 @@ export type Database = {
       }
       setting_int: { Args: { _default: number; _key: string }; Returns: number }
       start_conversation: { Args: { _other: string }; Returns: string }
+      start_presence: {
+        Args: {
+          _audience?: string
+          _city: string
+          _event_id?: string
+          _open?: boolean
+          _place_kind: string
+          _place_name: string
+          _show_place?: boolean
+        }
+        Returns: string
+      }
+      stop_presence: { Args: Record<PropertyKey, never>; Returns: undefined }
+      submit_concierge_request: {
+        Args: { _details: string; _subject: string }
+        Returns: string
+      }
     }
     Enums: {
       account_type: "individual" | "couple"

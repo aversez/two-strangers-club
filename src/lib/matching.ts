@@ -38,6 +38,8 @@ export interface MatchResult {
   /** null when too little comparable information exists to show an honest percentage */
   percent: number | null;
   reasons: MatchReason[];
+  /** Score per category that could be compared (0-100), strongest weight first. Shown as compatibility insights. */
+  breakdown: { category: MatchCategory; percent: number }[];
 }
 
 function shared(a: string[], b: string[]): string[] {
@@ -95,7 +97,14 @@ export function computeMatch(me: MatchProfile, other: MatchProfile, weights: Mat
   const languages = shared(me.languages, other.languages);
   if (languages.length) reasons.push({ kind: "shared_languages", items: languages });
 
-  return { percent, reasons };
+  const breakdown = (Object.keys(scores) as MatchCategory[])
+    .flatMap((category) => {
+      const score = scores[category];
+      return score === null ? [] : [{ category, percent: Math.round(score * 100) }];
+    })
+    .sort((a, b) => weights[b.category] - weights[a.category]);
+
+  return { percent, reasons, breakdown };
 }
 
 export function parseMatchWeights(value: unknown): MatchWeights {

@@ -13,6 +13,23 @@ export const PLAN_LIMIT_KEYS = ["connections.daily_request_limit", "messages.dai
 export type PlanLimitKey = (typeof PLAN_LIMIT_KEYS)[number];
 export type PlanLimits = Partial<Record<PlanLimitKey, number>>;
 
+/**
+ * Rights a plan can switch on. Safety, privacy, blocking and reporting are never among them:
+ * they are the same on every plan.
+ */
+export const ENTITLEMENT_KEYS = [
+  "discovery.extended",
+  "discovery.advanced_filters",
+  "matching.insights",
+  "events.priority_booking",
+  "events.discounts",
+  "events.early_access",
+  "events.exclusive",
+  "concierge.requests",
+] as const;
+export type EntitlementKey = (typeof ENTITLEMENT_KEYS)[number];
+export type Entitlements = Partial<Record<EntitlementKey, boolean>>;
+
 /** Online checkout is not connected yet; paid plans are shown but cannot be bought. */
 export const ONLINE_PAYMENT_AVAILABLE = false;
 
@@ -31,6 +48,7 @@ export interface MembershipPlan {
   price_yearly_cents: number;
   monthly_points: number;
   limits: PlanLimits;
+  entitlements: Entitlements;
   is_active: boolean;
 }
 
@@ -69,6 +87,7 @@ export interface PlanInput {
   price_yearly_cents: number;
   monthly_points: number;
   limits: PlanLimits;
+  entitlements: Entitlements;
   is_active: boolean;
 }
 
@@ -113,4 +132,23 @@ export interface PlanPaymentInput {
   interval: BillingInterval;
   /** Created once per form; sending it twice opens one payment only. */
   idempotencyKey: string;
+}
+
+export const CONCIERGE_STATUSES = ["open", "in_progress", "answered", "closed"] as const;
+export type ConciergeStatus = (typeof CONCIERGE_STATUSES)[number];
+
+/** A request a member sent to the club's concierge team. */
+export interface ConciergeRequest {
+  id: string;
+  subject: string;
+  details: string;
+  status: ConciergeStatus;
+  staff_reply: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminConciergeRequest extends ConciergeRequest {
+  profile_id: string;
+  member_name: string | null;
 }

@@ -1,4 +1,4 @@
-import type { BillingInterval, Localized, MembershipPlan, PaymentAction, PaymentProvider, PaymentStatus, PlanLimitKey } from "@/domain/membership";
+import { ENTITLEMENT_KEYS, type BillingInterval, type EntitlementKey, type Localized, type MembershipPlan, type PaymentAction, type PaymentProvider, type PaymentStatus, type PlanLimitKey } from "@/domain/membership";
 import type { Locale } from "@/i18n";
 
 type Priced = Pick<MembershipPlan, "price_monthly_cents" | "price_yearly_cents">;
@@ -80,4 +80,28 @@ export function parseBenefitLines(text: string): string[] {
 /** Plans a member of this account type can be shown, lowest first. A hidden plan is kept only while the member still holds it. */
 export function plansFor(plans: readonly MembershipPlan[], audience: MembershipPlan["audience"], currentPlanId: string | null): MembershipPlan[] {
   return plans.filter((plan) => plan.audience === audience && (plan.is_active || plan.id === currentPlanId)).sort((a, b) => a.tier_rank - b.tier_rank);
+}
+
+/** The rights a plan switches on, in display order. */
+export function planRights(plan: Pick<MembershipPlan, "entitlements">): EntitlementKey[] {
+  return ENTITLEMENT_KEYS.filter((key) => plan.entitlements[key] === true);
+}
+
+export function hasRight(rights: readonly string[] | undefined, key: EntitlementKey): boolean {
+  return rights?.includes(key) ?? false;
+}
+
+export type RightState = "working" | "needs_setup";
+
+/**
+ * Whether a right does something today. Extended discovery only has an effect once the club has set
+ * how many members the base plan sees (0 = not set); every other right works as soon as it is switched on.
+ */
+export function rightState(key: EntitlementKey, config: { discoveryBaseLimit: number }): RightState {
+  return key === "discovery.extended" && config.discoveryBaseLimit <= 0 ? "needs_setup" : "working";
+}
+
+/** Rights of a plan that can honestly be shown as available now. */
+export function workingRights(plan: Pick<MembershipPlan, "entitlements">, config: { discoveryBaseLimit: number }): EntitlementKey[] {
+  return planRights(plan).filter((key) => rightState(key, config) === "working");
 }

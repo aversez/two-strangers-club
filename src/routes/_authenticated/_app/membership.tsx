@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common/controls";
 import { PaymentStatusBadge } from "@/components/membership/PaymentStatusBadge";
+import { ConciergePanel } from "@/components/membership/ConciergePanel";
 import { PlanCard } from "@/components/membership/PlanCard";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ONLINE_PAYMENT_AVAILABLE, PLAN_LIMIT_KEYS, type BillingInterval, type PlanLimitKey } from "@/domain/membership";
 import { useSettings } from "@/hooks/use-club";
-import { useCancelMembership, useMyMembership, useMyPayments, usePlans, useResumeMembership } from "@/hooks/use-membership";
+import { useCancelMembership, useMyEntitlements, useMyMembership, useMyPayments, usePlans, useResumeMembership } from "@/hooks/use-membership";
 import { useI18n } from "@/i18n";
 import { formatPrice } from "@/lib/events";
-import { effectiveLimit, offersYearly, planRelation, plansFor } from "@/lib/membership";
+import { effectiveLimit, hasRight, offersYearly, planRelation, planRights, plansFor, rightState } from "@/lib/membership";
 
 export const Route = createFileRoute("/_authenticated/_app/membership")({
   head: () => ({ meta: [{ title: "Membership — TWO STRANGERS" }, { name: "robots", content: "noindex" }] }),
@@ -27,6 +28,7 @@ function MembershipPage() {
   const mine = useMyMembership();
   const payments = useMyPayments();
   const settings = useSettings();
+  const myRights = useMyEntitlements();
   const cancel = useCancelMembership();
   const resume = useResumeMembership();
   const [interval, setInterval] = useState<BillingInterval>("month");
@@ -129,8 +131,24 @@ function MembershipPage() {
               </div>
             ))}
           </dl>
+          <h3 className="mt-6 text-sm font-medium">{t("mem.rights_title")}</h3>
+          {planRights(currentPlan).length === 0 ? (
+            <p className="mt-1 text-sm text-muted-foreground">{t("mem.rights_none")}</p>
+          ) : (
+            <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-2" data-testid="my-rights">
+              {planRights(currentPlan).map((key) => (
+                <li key={key} className="rounded-2xl border px-4 py-2.5">
+                  {t(`right.${key}`)}
+                  {rightState(key, { discoveryBaseLimit: settings.data.discoveryBaseLimit }) === "needs_setup" && <span className="text-muted-foreground"> — {t("mem.right_needs_setup")}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 text-xs text-muted-foreground">{t("mem.safety_note")}</p>
         </section>
       )}
+
+      {hasRight(myRights.data, "concierge.requests") && settings.data && <ConciergePanel maxOpen={settings.data.conciergeMaxOpen} />}
 
       {!ONLINE_PAYMENT_AVAILABLE && (
         <aside className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-champagne/50 bg-accent px-5 py-4">
@@ -160,7 +178,7 @@ function MembershipPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {offered.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} interval={anyYearly ? interval : "month"} relation={planRelation(current.tier_rank, plan)} />
+          <PlanCard key={plan.id} plan={plan} interval={anyYearly ? interval : "month"} relation={planRelation(current.tier_rank, plan)} discoveryBaseLimit={settings.data?.discoveryBaseLimit ?? 0} />
         ))}
       </div>
       {offered.length <= 1 && <p className="mt-6 rounded-2xl border border-dashed px-5 py-4 text-sm text-muted-foreground">{t("mem.more_plans_soon")}</p>}

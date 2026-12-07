@@ -51,3 +51,13 @@ export async function checkIn(eventId: string, ticketCode: string, undo: boolean
   if (!result) throw new Error("TICKET_NOT_FOUND");
   return result;
 }
+
+/** Regenerates the arrival code of an experience; printed codes with the old value stop working. */
+export async function renewCheckinCode(eventId: string): Promise<string> {
+  return unwrap(await supabase.rpc("admin_new_checkin_code", { _event_id: eventId })) as string;
+}
+
+/** A confirmed guest checks in with the code shown at the venue. */
+export async function selfCheckIn(eventId: string, code: string): Promise<"checked_in" | "already"> {
+  return unwrap(await supabase.rpc("self_check_in", { _event_id: eventId, _code: code })) as "checked_in" | "already";
+}

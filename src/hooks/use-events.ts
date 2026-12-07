@@ -81,3 +81,16 @@ export function useCheckIn(eventId: string) {
     },
   );
 }
+
+export function useRenewCheckinCode() {
+  const { t } = useI18n();
+  return useEventsMutation(events.renewCheckinCode, () => toast.success(t("desk.code_renewed")));
+}
+
+export function useSelfCheckIn(eventId: string) {
+  const { t } = useI18n();
+  return useEventsMutation(
+    (code: string) => events.selfCheckIn(eventId, code),
+    (result) => toast.success(t(result === "already" ? "exp.checkin.already" : "exp.checkin.done")),
+  );
+}

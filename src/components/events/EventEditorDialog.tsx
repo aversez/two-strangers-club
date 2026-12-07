@@ -16,7 +16,13 @@ import type { OptionGroup } from "@/domain/catalog";
 import { fromLocalInput, toLocalInput } from "@/lib/events";
 
 /** The form keeps numbers and dates as the text the inputs hold; they are converted on save. */
-type EventForm = Omit<EventInput, "capacity" | "price_cents"> & { capacity: string; price: string };
+type EventForm = Omit<EventInput, "capacity" | "price_cents" | "member_discount_percent" | "self_checkin_before_minutes" | "self_checkin_after_minutes"> & {
+  capacity: string;
+  price: string;
+  discount: string;
+  checkin_before: string;
+  checkin_after: string;
+};
 
 const formSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -24,6 +30,9 @@ const formSchema = z.object({
   starts_at: z.string().min(1),
   capacity: z.coerce.number().int().min(1).max(5000),
   price: z.coerce.number().min(0).max(100000),
+  discount: z.coerce.number().int().min(0).max(90),
+  checkin_before: z.coerce.number().int().min(0).max(1440),
+  checkin_after: z.coerce.number().int().min(0).max(1440),
 });
 
 function initialForm(event: AdminEvent | null): EventForm {
@@ -50,6 +59,12 @@ function initialForm(event: AdminEvent | null): EventForm {
     address: event?.address ?? "",
     arrival_notes: event?.arrival_notes ?? "",
     status: event?.status ?? "draft",
+    discount: event ? String(event.member_discount_percent) : "0",
+    early_access_until: toLocalInput(event?.early_access_until ?? null),
+    is_exclusive: event?.is_exclusive ?? false,
+    self_checkin: event ? event.checkin_code !== null : false,
+    checkin_before: event ? String(event.self_checkin_before_minutes) : "60",
+    checkin_after: event ? String(event.self_checkin_after_minutes) : "180",
   };
 }
 
@@ -86,7 +101,7 @@ export function EventEditorDialog({ event, onClose }: { event: AdminEvent | null
   const [form, setForm] = useState<EventForm>(() => initialForm(event));
   const save = useSaveEvent();
   const set = <K extends keyof EventForm>(key: K, value: EventForm[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const text = (key: "title" | "summary" | "cover_image" | "city" | "area" | "organizer_name" | "capacity" | "price" | "starts_at" | "ends_at" | "registration_deadline") => ({
+  const text = (key: "title" | "summary" | "cover_image" | "city" | "area" | "organizer_name" | "capacity" | "price" | "starts_at" | "ends_at" | "registration_deadline" | "discount" | "early_access_until" | "checkin_before" | "checkin_after") => ({
     id: `event-${key}`,
     value: form[key],
     onChange: (changeEvent: { target: { value: string } }) => set(key, changeEvent.target.value),
@@ -103,7 +118,7 @@ export function EventEditorDialog({ event, onClose }: { event: AdminEvent | null
       toast.error(t("error.EVENT_INVALID"));
       return;
     }
-    const { capacity: _capacity, price: _price, ...rest } = form;
+    const { capacity: _capacity, price: _price, discount: _discount, checkin_before: _before, checkin_after: _after, ...rest } = form;
     const input: EventInput = {
       ...rest,
       capacity: parsed.data.capacity,
@@ -111,6 +126,10 @@ export function EventEditorDialog({ event, onClose }: { event: AdminEvent | null
       starts_at: fromLocalInput(form.starts_at),
       ends_at: fromLocalInput(form.ends_at),
       registration_deadline: fromLocalInput(form.registration_deadline),
+      early_access_until: fromLocalInput(form.early_access_until),
+      member_discount_percent: parsed.data.discount,
+      self_checkin_before_minutes: parsed.data.checkin_before,
+      self_checkin_after_minutes: parsed.data.checkin_after,
     };
     save.mutate({ eventId: event?.id ?? null, event: input }, { onSuccess: onClose });
   };
@@ -193,6 +212,31 @@ export function EventEditorDialog({ event, onClose }: { event: AdminEvent | null
             <Label htmlFor="event-signature">{t("desk.form.signature")}</Label>
             <Switch id="event-signature" checked={form.is_signature} onCheckedChange={(checked) => set("is_signature", checked)} />
           </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <Label htmlFor="event-exclusive">{t("desk.form.exclusive")}</Label>
+            <Switch id="event-exclusive" checked={form.is_exclusive} onCheckedChange={(checked) => set("is_exclusive", checked)} />
+          </div>
+          <Field id="event-discount" label={t("desk.form.discount")}>
+            <Input {...text("discount")} type="number" min={0} max={90} inputMode="numeric" />
+          </Field>
+          <Field id="event-early_access_until" label={t("desk.form.early_access")}>
+            <Input {...text("early_access_until")} type="datetime-local" />
+          </Field>
+          <p className="text-xs text-muted-foreground sm:col-span-2">{t("desk.form.plan_hint")}</p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:col-span-2">
+            <Label htmlFor="event-self-checkin">{t("desk.form.self_checkin")}</Label>
+            <Switch id="event-self-checkin" checked={form.self_checkin} onCheckedChange={(checked) => set("self_checkin", checked)} />
+          </div>
+          {form.self_checkin && (
+            <>
+              <Field id="event-checkin_before" label={t("desk.form.checkin_before")}>
+                <Input {...text("checkin_before")} type="number" min={0} max={1440} inputMode="numeric" />
+              </Field>
+              <Field id="event-checkin_after" label={t("desk.form.checkin_after")}>
+                <Input {...text("checkin_after")} type="number" min={0} max={1440} inputMode="numeric" />
+              </Field>
+            </>
+          )}
           <Field id="event-status" label={t("desk.form.status")}>
             <OptionSelect<EventStatus> id="event-status" group="event_status" options={EVENT_STATUSES} value={form.status} onChange={(value) => set("status", value)} />
           </Field>
