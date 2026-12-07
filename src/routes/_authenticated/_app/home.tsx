@@ -9,6 +9,7 @@ import { VerificationProgress } from "@/components/members/VerificationProgress"
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDiscoverCards, useMe, useRequests, useSettings } from "@/hooks/use-club";
+import { useMyMembership } from "@/hooks/use-membership";
 import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/_authenticated/_app/home")({
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/_app/home")({
 
 function HomePage() {
   const me = useMe();
+  const membership = useMyMembership();
   const { t } = useI18n();
   const approved = me.status === "approved";
   const { data: settings } = useSettings();
@@ -82,8 +84,11 @@ function HomePage() {
           <h2 id="membership-title" className="mt-4 text-sm uppercase tracking-[0.2em] opacity-70">
             {t("home.membership_title")}
           </h2>
-          <p className="mt-1 font-display text-5xl">{t("home.membership_essential")}</p>
+          {membership.isPending ? <Skeleton className="mt-2 h-12 w-40 bg-primary-foreground/15" /> : <p className="mt-1 font-display text-5xl">{membership.data?.name ?? "—"}</p>}
           <p className="mt-auto pt-6 text-sm opacity-70">{t("home.membership_note")}</p>
+          <Link to="/membership" className="mt-3 text-sm font-medium text-champagne underline-offset-4 hover:underline">
+            {t("home.membership_view")}
+          </Link>
         </section>
       </div>
 

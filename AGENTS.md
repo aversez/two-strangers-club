@@ -38,7 +38,7 @@ use the editor.
 - Privileged or rule-bearing writes (status, roles, connection requests, onboarding completion, couples) go through SECURITY DEFINER database functions that raise UPPER_SNAKE error codes; `src/lib/errors.ts` maps codes to `error.<CODE>` translations. Why: rules cannot be bypassed from the browser.
 - Social actions use `my_entity_id()` (a couple acts as its primary profile). Why: one shared identity per couple.
 - Business rules and limits live in `platform_settings`, editable in the Command Center; never hardcode them in components. Why: owner requirement.
-- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts` and `use-events.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
+- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts` and `use-membership.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
 - Demo rows carry `is_demo = true` and are hidden by the `demo.enabled` setting. Never mix demo and real data without the flag.
 - Signed-in pages live under `src/routes/_authenticated/`; member pages under `_authenticated/_app/` (requires finished onboarding). Unbuilt modules route to `/soon/$section`, never to dead links.
 - Feed, comment, conversation and notification lists are read through SECURITY DEFINER database functions (`feed_posts`, `post_comments`, `my_conversations`, `notifications_feed`); other members' photos in them come from `card_avatar`. Why: one place enforces approval, blocks, demo flag and photo visibility.
@@ -56,3 +56,5 @@ use the editor.
 - Push payloads are data-only and built by `src/lib/push-content.ts` (no message or post text, in-app path only); `public/firebase-messaging-sw.js` shows them and must never cache app files. Why: privacy on lock screens and no stale-app risk.
 - Experiences are read and changed only through database functions (`events_list`, `event_detail`, `book_event`, `cancel_booking`, `admin_*`); `events` and `event_private` have no browser access. Why: address, capacity, waiting list and approval rules are enforced in one place.
 - `src/lib/events.ts` `bookingOption` mirrors `book_event`; change both together. Why: the page must offer the action the database will take.
+- Membership plans (prices, benefits, points, per-language texts) live in `membership_plans` and change only through `admin_save_plan`; a member's current plan is read through `my_membership` (free base plan = `tier_rank` 0 when no running subscription) and `subscriptions` rows change only through database functions. Why: plans are owner-editable and a member can never set their own plan.
+- `ONLINE_PAYMENT_AVAILABLE` in `src/domain/membership.ts` gates every buy button; keep it false until checkout is connected and tested. Why: no control may pretend to charge.

@@ -78,6 +78,20 @@
       "when": 1796663736250,
       "tag": "0010_experiences_events_bookings_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796665227824,
+      "tag": "0011_membership_plans_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796665270933,
+      "tag": "0012_admin_memberships_include_partner",
+      "breakpoints": true
     }
   ]
 }

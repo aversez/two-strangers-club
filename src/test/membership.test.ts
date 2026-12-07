@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+
+import type { MembershipPlan } from "@/domain/membership";
+import { localized, parseBenefitLines, planPrice, planRelation, plansFor, yearlySavingPercent } from "@/lib/membership";
+
+function plan(overrides: Partial<MembershipPlan>): MembershipPlan {
+  return { id: "p", slug: "plus", name: "Plus", audience: "individual", tier_rank: 1, tagline: {}, benefits: {}, price_monthly_cents: 1990, price_yearly_cents: 19900, monthly_points: 0, is_active: true, ...overrides };
+}
+
+describe("membership plans", () => {
+  it("charges the monthly or the yearly price depending on the chosen period", () => {
+    expect(planPrice(plan({}), "month")).toBe(1990);
+    expect(planPrice(plan({}), "year")).toBe(19900);
+  });
+
+  it("shows a yearly saving only when a year costs less than twelve months", () => {
+    expect(yearlySavingPercent(plan({}))).toBe(17);
+    expect(yearlySavingPercent(plan({ price_yearly_cents: 1990 * 12 }))).toBe(0);
+    expect(yearlySavingPercent(plan({ price_monthly_cents: 0, price_yearly_cents: 0 }))).toBe(0);
+  });
+
+  it("treats a higher plan as an upgrade and a lower one as a downgrade", () => {
+    expect(planRelation(1, plan({ tier_rank: 3 }))).toBe("upgrade");
+    expect(planRelation(2, plan({ tier_rank: 0 }))).toBe("downgrade");
+    expect(planRelation(1, plan({ tier_rank: 1 }))).toBe("current");
+  });
+
+  it("offers individuals and couples only their own plans, and a hidden plan only to its holder", () => {
+    const plans = [plan({ id: "black", tier_rank: 3 }), plan({ id: "plus" }), plan({ id: "couple", audience: "couple" }), plan({ id: "old", tier_rank: 2, is_active: false })];
+    expect(plansFor(plans, "individual", null).map((p) => p.id)).toEqual(["plus", "black"]);
+    expect(plansFor(plans, "individual", "old").map((p) => p.id)).toEqual(["plus", "old", "black"]);
+    expect(plansFor(plans, "couple", null).map((p) => p.id)).toEqual(["couple"]);
+  });
+
+  it("falls back to English when a text is missing in the member's language", () => {
+    expect(localized({ en: "Hello", de: "Hallo" }, "de", "")).toBe("Hallo");
+    expect(localized({ en: "Hello" }, "ro", "")).toBe("Hello");
+    expect(localized({}, "ro", "")).toBe("");
+  });
+
+  it("reads one benefit per line and ignores empty lines", () => {
+    expect(parseBenefitLines(" Priority booking \n\n  Private memories\n")).toEqual(["Priority booking", "Private memories"]);
+  });
+});

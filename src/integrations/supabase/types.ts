@@ -727,6 +727,55 @@ export type Database = {
           },
         ]
       }
+      membership_plans: {
+        Row: {
+          audience: Database["public"]["Enums"]["account_type"]
+          benefits: NonNullable<Json>
+          created_at: string
+          id: string
+          is_active: boolean
+          monthly_points: number
+          name: string
+          price_monthly_cents: number
+          price_yearly_cents: number
+          slug: string
+          tagline: NonNullable<Json>
+          tier_rank: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: Database["public"]["Enums"]["account_type"]
+          benefits?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          monthly_points?: number
+          name: string
+          price_monthly_cents?: number
+          price_yearly_cents?: number
+          slug: string
+          tagline?: NonNullable<Json>
+          tier_rank: number
+          updated_at?: string
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["account_type"]
+          benefits?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          monthly_points?: number
+          name?: string
+          price_monthly_cents?: number
+          price_yearly_cents?: number
+          slug?: string
+          tagline?: NonNullable<Json>
+          tier_rank?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       message_reactions: {
         Row: {
           conversation_id: string
@@ -1458,6 +1507,73 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          billing_interval: string
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          ended_at: string | null
+          granted_by: string | null
+          id: string
+          note: string | null
+          plan_id: string
+          profile_id: string
+          source: string
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          ended_at?: string | null
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id: string
+          profile_id: string
+          source?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          ended_at?: string | null
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          plan_id?: string
+          profile_id?: string
+          source?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1610,12 +1726,33 @@ export type Database = {
           status: Database["public"]["Enums"]["membership_status"]
         }[]
       }
+      admin_memberships: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          billing_interval: string
+          current_period_end: string
+          plan_id: string
+          plan_name: string
+          profile_id: string
+          source: string
+        }[]
+      }
       admin_save_event: { Args: { _data: Json; _id: string }; Returns: string }
+      admin_save_plan: { Args: { _data: Json; _id: string }; Returns: string }
       admin_set_member_status: {
         Args: {
           _note?: string
           _profile_id: string
           _status: Database["public"]["Enums"]["membership_status"]
+        }
+        Returns: undefined
+      }
+      admin_set_membership: {
+        Args: {
+          _note: string
+          _plan_id: string
+          _profile_id: string
+          _until: string
         }
         Returns: undefined
       }
@@ -1928,6 +2065,20 @@ export type Database = {
         }[]
       }
       my_entity_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_membership: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          audience: Database["public"]["Enums"]["account_type"]
+          billing_interval: string
+          cancel_at_period_end: boolean
+          current_period_end: string
+          name: string
+          plan_id: string
+          slug: string
+          source: string
+          tier_rank: number
+        }[]
+      }
       new_ticket_code: { Args: Record<PropertyKey, never>; Returns: string }
       notifications_feed: {
         Args: { _limit?: number }

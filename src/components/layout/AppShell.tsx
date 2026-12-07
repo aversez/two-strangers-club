@@ -28,6 +28,7 @@ const LIVE = [
   { to: "/experiences", label: "nav.experiences", icon: CalendarHeart },
   { to: "/messages", label: "nav.messages", icon: MessageCircle },
   { to: "/notifications", label: "nav.notifications", icon: Bell },
+  { to: "/membership", label: "nav.membership", icon: Crown },
   { to: "/profile", label: "nav.profile", icon: UserRound },
 ] as const;
 
@@ -51,7 +52,6 @@ export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: 
   { section: "memories", label: "nav.memories", icon: BookHeart },
   { section: "privileges", label: "nav.privileges", icon: Gem },
   { section: "wallet", label: "nav.wallet", icon: Wallet },
-  { section: "membership", label: "nav.membership", icon: Crown },
 ];
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {

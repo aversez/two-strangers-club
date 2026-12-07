@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
+import { AdminMemberships } from "@/components/membership/AdminMemberships";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -92,7 +93,7 @@ function AdminPage() {
   const [search, setSearch] = useState("");
 
   // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
-  const tabs = me.isStaff ? (["overview", "members", "verification", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "reports", "settings", "audit"] as const) : (["reports"] as const);
   const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
   const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
   const reports = useModerationReports(me.isModerator);
@@ -246,6 +247,12 @@ function AdminPage() {
             ))
           )}
         </TabsContent>
+
+        {me.isStaff && (
+          <TabsContent value="memberships" className="mt-6">
+            <AdminMemberships members={all} membersPending={members.isPending} />
+          </TabsContent>
+        )}
 
         <TabsContent value="reports" className="mt-6 space-y-3">
           {reports.isPending ? (

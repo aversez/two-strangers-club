@@ -14,7 +14,7 @@ export const VISIBILITY_FIELDS = ["age", "location", "profession", "bio", "relat
 export const REPORT_REASONS = ["fake_profile", "harassment", "inappropriate_content", "spam", "underage", "other"] as const;
 export const MEMBERSHIP_STATUSES = ["application_submitted", "verification_pending", "under_review", "approved", "rejected", "suspended"] as const;
 export const APP_ROLES = ["super_admin", "admin", "moderator", "event_manager", "partner", "support_agent", "member"] as const;
-export const UPCOMING_SECTIONS = ["journeys", "memories", "privileges", "wallet", "membership"] as const;
+export const UPCOMING_SECTIONS = ["journeys", "memories", "privileges", "wallet"] as const;
 
 export type VisibilityLevel = (typeof VISIBILITY_LEVELS)[number];
 export type VisibilityField = (typeof VISIBILITY_FIELDS)[number];
