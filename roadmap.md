@@ -31,7 +31,7 @@
 
 ## Done (launch preparation, 7 Dec 2026)
 Shown and checked read-only in the browser on desktop and phone (all 15 signed-in pages open, no errors):
-- Plans show only confirmed values: Essential, Plus €19.90, Premium €49.90, Black €99.90 per month. The three paid couple plans are drafts ("monthly price missing") and cannot be offered; no yearly prices, no monthly points
+- Plans show the initial proposals from the owner's brief, editable in the Command Center and not final: Essential free, Plus €19.90, Premium €49.90, Black €99.90 per month. No other price exists: the three paid couple plans are drafts ("monthly price missing") and cannot be offered; no yearly prices, no monthly points
 - Membership page: current plan, the limits the plan sets today, payment history, "further plans in preparation" note for couples
 - Command Center: plan states (offered / draft / hidden), per-plan daily limits, Payments tab with the remaining steps for online payment, versions of the legal texts
 - Profile > Account: consent history with versions, "Prepare my data", "Delete my account" dialog
@@ -43,12 +43,16 @@ Built, covered by automated tests of the rules (42 pass), but NOT exercised end 
 - Personal data export file, account deletion (files, sign-in account, bookings, plan; payment records kept without the name), acceptance of a new version of a legal text
 - One partial run before the stop confirmed in the browser: a draft plan cannot be switched to "offered" without a price, and a complete new plan can be created (the test plan was removed again)
 
+## Done (launch safety, 7 Dec 2026, later)
+Checked read-only as the owner (no rows changed; the one database change replaced rules, not data):
+- Demo content: members, posts, comments, events, introductions, connections, conversations and alerts flagged as demo are shown only when the "Demo content" switch is on AND the app is opened in the development preview. Published site, custom domain and requests without a browser address (future phone apps, server code) never get them; a missing switch counts as off. Verified with the same signed-in account from four addresses: preview 12 demo events / 18 demo members / 12 demo posts, every other address 0. Command Center > Settings states whether demo content is shown at the current address. Team lists in the Command Center keep demo rows, labelled
+- "Delete my account" on the application page (before onboarding is finished), same typed confirmation as on Profile > Account. Verified by showing the application page to the owner account with the "finished" answer stubbed in the browser: the dialog opens and the final button stays disabled until the word is typed. The deletion itself was not run (it would change live data); the database rule behind it does not ask for a finished application
+
 ## Open
 - Isolated test copy of the app (a draft with its own database) to run the data-changing checks listed above; owner rule: such checks never run against live data
-- Online payment: Stripe must be switched on from the Lovable editor chat (starts in test mode); then connect checkout to the existing payment records, test purchase / failure / refund in test mode, billing portal, invoices, promo codes. Live mode only on the owner's instruction
-- Owner decisions: prices of the couple plans; yearly prices; monthly Stranger Points per plan; how points are earned and spent (wallet and paying with points wait for this); whether a plan change mid-period is charged in part; who refunds and when
+- Online payment (real payments stay blocked until Stripe is set up and the owner says so): Stripe must be switched on from the Lovable editor chat (starts in test mode); then connect checkout to the existing payment records, test purchase / failure / refund in test mode, billing portal, invoices, promo codes. Live mode only on the owner's instruction
+- Owner decisions: final confirmation of the four proposed individual prices; prices of the couple plans; yearly prices; monthly Stranger Points per plan; how points are earned and spent (wallet and paying with points wait for this); whether a plan change mid-period is charged in part; who refunds and when
 - Plan benefits not tied to permissions yet: event access by plan, priority booking, event discounts, extended discovery, exclusive spaces (each needs the owner's rule)
-- Members who have not finished their application cannot reach "Delete my account" yet
 - A new version of a legal text is offered for acceptance on Profile > Account but does not block the app
 - Code formatting: the format check reports line-length differences across the whole codebase (no real code errors); one formatting pass in a separate change
 - Phone sign-in / phone verification: needs an SMS provider decision
@@ -57,6 +61,7 @@ Built, covered by automated tests of the rules (42 pass), but NOT exercised end 
 - Email delivery of notifications: waits until the owner has a domain (none yet, answered 7 Dec 2026)
 - Push notifications: built, switched off until the owner connects a Firebase project (declined on 7 Dec 2026), never tested end to end
 - Community extras: home-page highlights
+- Before publishing: decide whether the "Demo content" switch stays on for the development preview (the published site hides demo content either way); the owner account still has 2 demo connections and 2 demo conversations, visible only in the preview
 - Legal texts: drafts; need professional legal content before launch
 - Experiences extras: event group chats, reviews after attending, cover image upload, camera scanning of ticket QR codes, invitation-only events, public preview on the landing page
 - Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics

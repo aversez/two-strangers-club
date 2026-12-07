@@ -7,7 +7,7 @@ import type { TranslationKey } from "@/i18n/en";
 import { errorKey } from "@/lib/errors";
 import { fetchMe, signedPhotoUrl } from "@/services/me";
 import * as members from "@/services/members";
-import { fetchSettings } from "@/services/platform";
+import { fetchDemoVisible, fetchSettings } from "@/services/platform";
 
 export const meQuery = queryOptions({ queryKey: ["me"], queryFn: fetchMe, staleTime: 30_000 });
 export const settingsQuery = queryOptions({ queryKey: ["settings"], queryFn: fetchSettings, staleTime: 60_000 });
@@ -21,6 +21,11 @@ export function useMe(): Me {
 
 export function useSettings() {
   return useQuery(settingsQuery);
+}
+
+/** Whether demo content is shown where the app is opened right now. Refetched with the settings (key starts with "settings"). */
+export function useDemoVisible() {
+  return useQuery({ queryKey: ["settings", "demo-visible"], queryFn: fetchDemoVisible, staleTime: 60_000 });
 }
 
 export function useDiscoverCards(enabled: boolean) {

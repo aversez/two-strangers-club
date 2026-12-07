@@ -1,15 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Download, FileCheck2, Trash2, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { Download, FileCheck2, TriangleAlert } from "lucide-react";
 
+import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CONSENT_DOCUMENTS, DELETE_CONFIRMATION } from "@/domain/account";
-import { useAcceptDocuments, useConsentHistory, useDeleteAccount, usePrepareExport } from "@/hooks/use-account";
-import { useMe, useSettings } from "@/hooks/use-club";
+import { CONSENT_DOCUMENTS } from "@/domain/account";
+import { useAcceptDocuments, useConsentHistory, usePrepareExport } from "@/hooks/use-account";
+import { useSettings } from "@/hooks/use-club";
 import { useI18n } from "@/i18n";
 import { latestConsents, outdatedConsents } from "@/lib/account";
 import { deliverFile } from "@/services/account";
@@ -92,51 +89,10 @@ function ExportSection() {
 }
 
 function DeleteSection() {
-  const me = useMe();
   const { t } = useI18n();
-  const remove = useDeleteAccount();
-  const [open, setOpen] = useState(false);
-  const [typed, setTyped] = useState("");
-  const ownsCouple = me.couple !== null && me.couple.primary_profile_id === me.userId;
-
   return (
     <Section id="data-delete" title={t("data.delete_title")} text={t("data.delete_text")}>
-      <Button type="button" variant="destructive" className="rounded-full" onClick={() => setOpen(true)}>
-        <Trash2 /> {t("data.delete_button")}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (remove.isPending) return;
-          setOpen(next);
-          setTyped("");
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("data.delete_confirm_title")}</DialogTitle>
-            <DialogDescription>{t("data.delete_confirm_text")}</DialogDescription>
-          </DialogHeader>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-            <li>{t("data.delete_point_content")}</li>
-            <li>{t("data.delete_point_bookings")}</li>
-            <li>{t("data.delete_point_payments")}</li>
-            {ownsCouple && <li className="text-destructive">{t("data.delete_point_couple")}</li>}
-          </ul>
-          <div className="space-y-1.5">
-            <Label htmlFor="delete-confirm">{t("data.delete_type", { word: DELETE_CONFIRMATION })}</Label>
-            <Input id="delete-confirm" autoComplete="off" autoCapitalize="characters" value={typed} onChange={(changeEvent) => setTyped(changeEvent.target.value)} />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="ghost" disabled={remove.isPending} onClick={() => setOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="button" variant="destructive" className="rounded-full" disabled={typed.trim() !== DELETE_CONFIRMATION || remove.isPending} onClick={() => remove.mutate()}>
-              {t("data.delete_confirm_button")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteAccountButton />
     </Section>
   );
 }

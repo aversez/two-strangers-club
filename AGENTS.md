@@ -39,7 +39,7 @@ use the editor.
 - Social actions use `my_entity_id()` (a couple acts as its primary profile). Why: one shared identity per couple.
 - Business rules and limits live in `platform_settings`, editable in the Command Center; never hardcode them in components. Why: owner requirement.
 - Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts`, `use-membership.ts` and `use-account.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
-- Demo rows carry `is_demo = true` and are hidden by the `demo.enabled` setting. Never mix demo and real data without the flag.
+- Demo rows carry `is_demo = true`; member-facing reads filter them only with `demo_visible()` (setting on AND preview host), never the setting alone. Why: demo never reaches the published site.
 - Signed-in pages live under `src/routes/_authenticated/`; member pages under `_authenticated/_app/` (requires finished onboarding). Unbuilt modules route to `/soon/$section`, never to dead links.
 - Feed, comment, conversation and notification lists are read through SECURITY DEFINER database functions (`feed_posts`, `post_comments`, `my_conversations`, `notifications_feed`); other members' photos in them come from `card_avatar`. Why: one place enforces approval, blocks, demo flag and photo visibility.
 - Notifications are created only by database triggers through `notify()`, never from the browser. Why: members cannot forge them and preferences/blocks are always applied.

@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CONSENT_DOCUMENTS } from "@/domain/account";
 import { APP_ROLES, MEMBERSHIP_STATUSES, type AppRole, type MembershipStatus } from "@/domain/catalog";
 import type { AdminMember } from "@/domain/types";
-import { settingsQuery, useMe } from "@/hooks/use-club";
+import { settingsQuery, useDemoVisible, useMe } from "@/hooks/use-club";
 import { useModerateReport, useModerationReports } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
@@ -108,6 +108,7 @@ function AdminPage() {
   const moderate = useModerateReport();
   const audit = useQuery({ queryKey: ["admin", "audit"], queryFn: platform.fetchAuditLog, enabled: me.isStaff });
   const settings = useQuery(settingsQuery);
+  const demoVisible = useDemoVisible();
 
   const setStatus = useAdminAction((input: { id: string; status: MembershipStatus }) => platform.setMemberStatus(input.id, input.status), "admin.status_updated");
   const setRole = useAdminAction((input: { userId: string; role: AppRole; grant: boolean }) => platform.setMemberRole(input.userId, input.role, input.grant), "admin.role_updated");
@@ -328,6 +329,11 @@ function AdminPage() {
               <SettingRow id="set-demo" title={t("admin.set_demo")} text={t("admin.set_demo_text")}>
                 <Switch id="set-demo" checked={settings.data.demoEnabled} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.demoEnabled, value })} />
               </SettingRow>
+              {demoVisible.data !== undefined && (
+                <p data-testid="demo-state" className="pb-4 text-sm text-muted-foreground">
+                  {t(demoVisible.data ? "admin.demo_state_shown" : settings.data.demoEnabled ? "admin.demo_state_hidden_here" : "admin.demo_state_off")}
+                </p>
+              )}
               <SettingRow id="set-limit" title={t("admin.set_daily_limit")}>
                 <NumberSetting id="set-limit" value={settings.data.dailyRequestLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.dailyRequestLimit, value })} />
               </SettingRow>

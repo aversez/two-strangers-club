@@ -4,6 +4,7 @@ import { Check, Copy, User, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { LanguageSwitcher } from "@/components/common/controls";
 import { AboutFields, draftFromProfile, draftToUpdate, IntentionsField, PreferenceFields, StoryField, type ProfileDraft } from "@/components/members/ProfileFields";
@@ -244,6 +245,10 @@ function OnboardingPage() {
             {step === TOTAL_STEPS ? t("onb.finish") : step === 1 && accountType === "couple" && !couple ? t(coupleMode === "new" ? "onb.couple_create" : "onb.couple_join_btn") : t("common.continue")}
           </Button>
         </div>
+        <section aria-label={t("data.delete_title")} className="mt-16 grid gap-3 border-t pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <p className="text-sm text-muted-foreground">{t("onb.leave_text")}</p>
+          <DeleteAccountButton variant="outline" />
+        </section>
       </main>
     </div>
   );

@@ -52,7 +52,7 @@ export async function fetchSettings(): Promise<PlatformSettings> {
   const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
   return {
     manualApproval: map.get(SETTING_KEYS.manualApproval) === true,
-    demoEnabled: map.get(SETTING_KEYS.demoEnabled) !== false,
+    demoEnabled: map.get(SETTING_KEYS.demoEnabled) === true,
     dailyRequestLimit: asNumber(map.get(SETTING_KEYS.dailyRequestLimit), 5),
     introMinLength: asNumber(map.get(SETTING_KEYS.introMinLength), 20),
     dailyPostLimit: asNumber(map.get(SETTING_KEYS.dailyPostLimit), 20),
@@ -67,6 +67,11 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
     legalVersions: parseLegalVersions(map.get(SETTING_KEYS.legalVersions)),
   };
+}
+
+/** Whether demo rows are shown to this visitor: switched on and opened in a development preview. Decided by the database. */
+export async function fetchDemoVisible(): Promise<boolean> {
+  return unwrap(await supabase.rpc("demo_visible")) === true;
 }
 
 export async function updateSetting(key: string, value: NonNullable<Json>): Promise<void> {

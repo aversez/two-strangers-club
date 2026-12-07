@@ -2038,6 +2038,7 @@ export type Database = {
         Args: { _members: string[]; _title: string }
         Returns: string
       }
+      demo_visible: { Args: Record<PropertyKey, never>; Returns: boolean }
       entity_name: { Args: { _profile_id: string }; Returns: string }
       entity_plan_id: { Args: { _entity: string }; Returns: string }
       event_detail: {
@@ -2152,10 +2153,12 @@ export type Database = {
       }
       is_approved: { Args: { _profile_id: string }; Returns: boolean }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
+      is_demo_profile: { Args: { _profile_id: string }; Returns: boolean }
       is_event_manager: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
       is_my_partner: { Args: { _profile_id: string }; Returns: boolean }
       is_participant: { Args: { _conversation_id: string }; Returns: boolean }
+      is_preview_host: { Args: { _host: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       join_couple: {
         Args: { _invite_code: string }
@@ -2381,6 +2384,7 @@ export type Database = {
         }
         Returns: string
       }
+      request_is_preview: { Args: Record<PropertyKey, never>; Returns: boolean }
       respond_connection_request: {
         Args: { _action: string; _message?: string; _request_id: string }
         Returns: Database["public"]["Enums"]["connection_request_status"]
