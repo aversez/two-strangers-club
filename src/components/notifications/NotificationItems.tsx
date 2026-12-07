@@ -20,14 +20,14 @@ export function isKnownNotification(item: NotificationItem): boolean {
 function NotificationLink({ item, className, onOpen, children }: { item: NotificationItem; className: string; onOpen: () => void; children: ReactNode }) {
   if (item.entity_type === "conversation" && item.entity_id) {
     return (
-      <Link to="/messages" search={{ c: item.entity_id }} className={className} onClick={onOpen}>
+      <Link to="/messages" search={{ c: item.entity_id }} className={className} data-unread={item.read_at === null} onClick={onOpen}>
         {children}
       </Link>
     );
   }
   if (item.type === "new_follower" && item.actor_id) {
     return (
-      <Link to="/members/$memberId" params={{ memberId: item.actor_id }} className={className} onClick={onOpen}>
+      <Link to="/members/$memberId" params={{ memberId: item.actor_id }} className={className} data-unread={item.read_at === null} onClick={onOpen}>
         {children}
       </Link>
     );
@@ -35,13 +35,13 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
   const tab = item.type === "connection_request" ? "received" : item.type === "connection_question" ? "sent" : item.type === "connection_accepted" ? "connected" : null;
   if (tab) {
     return (
-      <Link to="/connections" search={{ tab }} className={className} onClick={onOpen}>
+      <Link to="/connections" search={{ tab }} className={className} data-unread={item.read_at === null} onClick={onOpen}>
         {children}
       </Link>
     );
   }
   return (
-    <Link to="/community" className={className} onClick={onOpen}>
+    <Link to="/community" className={className} data-unread={item.read_at === null} onClick={onOpen}>
       {children}
     </Link>
   );
@@ -53,12 +53,15 @@ export function NotificationRow({ item, onOpen, className }: { item: Notificatio
   const name = item.actor_name ?? t("notif.someone");
   const isNew = item.read_at === null;
   return (
-    <NotificationLink item={item} onOpen={onOpen} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 transition-colors hover:bg-accent/60", className)}>
+    <NotificationLink item={item} onOpen={onOpen} className={cn("relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 transition-colors hover:bg-accent/60", isNew && "bg-accent/40", className)}>
+      {isNew && <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-r-full bg-champagne" />}
       <MemberAvatar name={name} path={item.actor_avatar} className="size-10" />
       <div className="min-w-0">
         <p className={cn("text-sm", isNew && "font-medium")}>{isKnownType(item.type) ? t(`notif.type.${item.type}`, { name }) : null}</p>
         {item.preview && <p className="truncate text-sm text-muted-foreground">{item.preview}</p>}
-        <p className="mt-0.5 text-xs text-muted-foreground">{timeAgo(item.created_at, locale)}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          <time dateTime={item.created_at}>{timeAgo(item.created_at, locale)}</time>
+        </p>
       </div>
       {isNew && <span className="rounded-full bg-champagne px-2 py-0.5 text-[0.65rem] font-semibold text-background">{t("notif.new")}</span>}
     </NotificationLink>
