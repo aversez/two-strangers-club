@@ -41,7 +41,7 @@ Remove or correct plan copy that promises points, photos, videos, travel deals o
 
 ### Release blockers
 - Finish and verify the structured recommendation flows and AI Gateway integration.
-- Align plan descriptions, prices, limits and entitlements; keep paid checkout disabled until Stripe test-mode setup and isolated payment-flow tests are complete. Never enable live payments without the owner's instruction.
+- Align plan descriptions, prices, limits and entitlements. The Lovable workspace's Stripe connector is enabled, but the app still has `ONLINE_PAYMENT_AVAILABLE = false`; no member checkout is available yet. Keep checkout disabled until test-mode integration and isolated payment-flow tests are complete. Never enable live payments without the owner's instruction.
 - Extend the internal Command Center to cover members/couples, partners/businesses, events, reservations, check-ins, subscriptions/payments, content and relevant actions, with search, filters, role-based access and an audit log. Minimize sensitive data and log access to sensitive records.
 - Update the partner marketplace roadmap as a separate non-adult scope: travel, restaurants, bars/venues, menus, reservations/orders and hospitality host/hostess services.
 - Define media infrastructure before promising profile Shorts or live video. Future flow: select/share or record from phone, preview, then draft, short/feed/profile post or explicit live start/stop. Drive and first-party hosting are later phases.
