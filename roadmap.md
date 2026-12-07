@@ -15,7 +15,7 @@
 - Community feed: posts (thought, question, story, travel plan, invitation, poll, photo), reactions, comments + replies, saved posts, 8 spaces, visibility (members / connections), daily post limit
 - Private 1:1 messages: live delivery, read receipts, typing hint, per-minute limit, photos, reactions
 - Message requests from non-connections (one first message, accept / decline, per-member opt-out, daily limit)
-- In-app notifications with per-type preferences
+- In-app notifications with per-type preferences, bell with recent-alerts panel on every page
 - Moderation: report posts / comments / messages, remove + restore content, moderator role, action log
 - Voice messages; group chats between connections (create, add members, leave)
 - Video posts, mentions of connections in posts and comments, follow + Following feed filter

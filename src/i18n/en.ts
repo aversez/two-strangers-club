@@ -781,6 +781,8 @@ export const en = {
   "push.enable": "Turn on for this device",
   "push.disable": "Turn off for this device",
   "push.failed": "Push notifications could not be switched on. Please try again.",
+  "notif.bell_unread": "Notifications, {count} unread",
+  "notif.see_all": "See all notifications",
 } as const;
 
 export type TranslationKey = keyof typeof en;

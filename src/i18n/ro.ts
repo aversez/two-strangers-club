@@ -783,4 +783,6 @@ export const ro: Dictionary = {
   "push.enable": "Activează pe acest dispozitiv",
   "push.disable": "Dezactivează pe acest dispozitiv",
   "push.failed": "Notificările push nu au putut fi activate. Te rugăm să încerci din nou.",
+  "notif.bell_unread": "Notificări, {count} necitite",
+  "notif.see_all": "Vezi toate notificările",
 };

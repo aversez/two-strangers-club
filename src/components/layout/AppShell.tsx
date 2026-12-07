@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
 import { LanguageSwitcher, ThemeToggle } from "@/components/common/controls";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { UpcomingSection } from "@/domain/catalog";
@@ -144,12 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
-            <Button asChild variant="ghost" size="icon" className="relative">
-              <Link to="/notifications" aria-label={t("nav.notifications")}>
-                <Bell />
-                <CountBadge count={unread.notifications} className="absolute right-0 top-0" />
-              </Link>
-            </Button>
+            <NotificationBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={t("nav.more")}>
@@ -169,6 +165,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
           </div>
         </header>
+
+        <div className="sticky top-0 z-30 hidden justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
+          <NotificationBell />
+        </div>
 
         {banner && (
           <div role="status" className="border-b border-champagne/40 bg-accent px-5 py-3 text-center text-sm">

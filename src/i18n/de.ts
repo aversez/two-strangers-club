@@ -783,4 +783,6 @@ export const de: Dictionary = {
   "push.enable": "Auf diesem Gerät aktivieren",
   "push.disable": "Auf diesem Gerät deaktivieren",
   "push.failed": "Push-Benachrichtigungen konnten nicht aktiviert werden. Bitte versuche es erneut.",
+  "notif.bell_unread": "Benachrichtigungen, {count} ungelesen",
+  "notif.see_all": "Alle Benachrichtigungen ansehen",
 };
