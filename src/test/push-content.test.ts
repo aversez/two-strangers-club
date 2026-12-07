@@ -21,6 +21,10 @@ describe("push notification content", () => {
     expect(pushContent({ type: "message", actor_profile_id: "a", entity_id: "https://evil.example" }, "Anna", "en")?.path).toBe("/messages");
   });
 
+  it("leads booking news to the experience without naming it", () => {
+    expect(pushContent({ type: "booking_confirmed", actor_profile_id: null, entity_id: conversation }, null, "en")).toEqual({ title: "TWO STRANGERS", body: "Your place is confirmed", path: `/experiences/${conversation}` });
+  });
+
   it("sends nothing for unknown notification types", () => {
     expect(pushContent({ type: "something_else", actor_profile_id: null, entity_id: null }, null, "en")).toBeNull();
   });

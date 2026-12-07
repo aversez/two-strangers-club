@@ -72,6 +72,8 @@ export interface Me {
   isStaff: boolean;
   /** May review reports and remove content: moderators and administrators. */
   isModerator: boolean;
+  /** May create experiences, decide on bookings and check guests in: event managers and administrators. */
+  isEventManager: boolean;
   isSuperAdmin: boolean;
 }
 

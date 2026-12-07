@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -25,6 +25,7 @@ const LIVE = [
   { to: "/discover", label: "nav.discover", icon: Compass },
   { to: "/connections", label: "nav.connections", icon: Users },
   { to: "/community", label: "nav.community", icon: UsersRound },
+  { to: "/experiences", label: "nav.experiences", icon: CalendarHeart },
   { to: "/messages", label: "nav.messages", icon: MessageCircle },
   { to: "/notifications", label: "nav.notifications", icon: Bell },
   { to: "/profile", label: "nav.profile", icon: UserRound },
@@ -46,7 +47,6 @@ function CountBadge({ count, className }: { count: number; className?: string })
 }
 
 export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
-  { section: "experiences", label: "nav.experiences", icon: CalendarHeart },
   { section: "journeys", label: "nav.journeys", icon: Plane },
   { section: "memories", label: "nav.memories", icon: BookHeart },
   { section: "privileges", label: "nav.privileges", icon: Gem },
@@ -72,8 +72,13 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <Icon /> {t(label)}
         </Link>
       ))}
+      {me.isEventManager && (
+        <Link to="/events-desk" className={cn(itemClass, "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+          <Ticket /> {t("nav.events_desk")}
+        </Link>
+      )}
       {(me.isStaff || me.isModerator) && (
-        <Link to="/admin" className={cn(itemClass, "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+        <Link to="/admin" className={cn(itemClass, !me.isEventManager && "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
           <ShieldCheck /> {t("nav.admin")}
         </Link>
       )}
@@ -113,7 +118,7 @@ function ShellFooter() {
 const BOTTOM = [
   { to: "/home", label: "nav.home", icon: Home },
   { to: "/discover", label: "nav.discover", icon: Compass },
-  { to: "/soon/$section", params: { section: "experiences" }, label: "nav.experiences", icon: CalendarHeart },
+  { to: "/experiences", label: "nav.experiences", icon: CalendarHeart },
   { to: "/messages", label: "nav.messages", icon: MessageCircle },
   { to: "/profile", label: "nav.profile", icon: UserRound },
 ] as const;
@@ -182,11 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {BOTTOM.map((item) => {
           const Icon = item.icon;
           const className = "flex flex-col items-center gap-1 py-2.5 text-[0.625rem] font-medium text-muted-foreground [&.active]:text-foreground [&_svg]:size-5 [&.active_svg]:text-champagne";
-          return "params" in item ? (
-            <Link key={item.label} to={item.to} params={item.params} className={className} activeProps={{ className: "active" }}>
-              <Icon /> {t(item.label)}
-            </Link>
-          ) : (
+          return (
             <Link key={item.label} to={item.to} className={cn(className, "relative")} activeProps={{ className: "active" }}>
               <Icon /> {t(item.label)}
               {item.to === "/messages" && <CountBadge count={unread.messages} className="absolute right-[calc(50%-1.5rem)] top-1.5" />}

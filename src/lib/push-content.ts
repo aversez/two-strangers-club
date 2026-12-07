@@ -9,6 +9,7 @@ export interface PushContent {
 }
 
 const CONVERSATION_TYPES: readonly NotificationType[] = ["message", "message_request", "message_request_accepted", "group_added"];
+const EVENT_TYPES: readonly NotificationType[] = ["booking_confirmed", "booking_awaiting_payment", "booking_declined", "event_cancelled"];
 const CONNECTION_TABS: Partial<Record<NotificationType, string>> = { connection_request: "received", connection_question: "sent", connection_accepted: "connected" };
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -28,6 +29,7 @@ export function pushContent(notification: { type: string; actor_profile_id: stri
   const tab = CONNECTION_TABS[notification.type];
   let path = "/community";
   if (CONVERSATION_TYPES.includes(notification.type)) path = notification.entity_id && UUID.test(notification.entity_id) ? `/messages?c=${notification.entity_id}` : "/messages";
+  else if (EVENT_TYPES.includes(notification.type)) path = notification.entity_id && UUID.test(notification.entity_id) ? `/experiences/${notification.entity_id}` : "/experiences";
   else if (tab) path = `/connections?tab=${tab}`;
   else if (notification.type === "new_follower") path = notification.actor_profile_id && UUID.test(notification.actor_profile_id) ? `/members/${notification.actor_profile_id}` : "/notifications";
   return { title: "TWO STRANGERS", body, path };

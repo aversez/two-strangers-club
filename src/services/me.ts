@@ -48,6 +48,7 @@ export async function fetchMe(): Promise<Me | null> {
     verification: unwrap(verification) ?? [],
     isStaff: roleList.includes("admin") || roleList.includes("super_admin"),
     isModerator: roleList.includes("admin") || roleList.includes("super_admin") || roleList.includes("moderator"),
+    isEventManager: roleList.includes("admin") || roleList.includes("super_admin") || roleList.includes("event_manager"),
     isSuperAdmin: roleList.includes("super_admin"),
   };
 }

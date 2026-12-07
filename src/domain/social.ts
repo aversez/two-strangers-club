@@ -6,10 +6,10 @@ export type ReactionKind = (typeof REACTION_KINDS)[number];
 
 export type PostVisibility = "members" | "connections";
 
-export const NOTIFICATION_PREFERENCE_TYPES = ["connection_request", "connection_accepted", "message", "post_reaction", "post_comment", "mention", "follow"] as const;
+export const NOTIFICATION_PREFERENCE_TYPES = ["connection_request", "connection_accepted", "message", "post_reaction", "post_comment", "mention", "follow", "event"] as const;
 export type NotificationPreferenceType = (typeof NOTIFICATION_PREFERENCE_TYPES)[number];
 
-export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "message_request", "message_request_accepted", "post_reaction", "post_comment", "comment_reply", "mention", "new_follower", "group_added"] as const;
+export const NOTIFICATION_TYPES = ["connection_request", "connection_accepted", "connection_question", "message", "message_request", "message_request_accepted", "post_reaction", "post_comment", "comment_reply", "mention", "new_follower", "group_added", "booking_confirmed", "booking_awaiting_payment", "booking_declined", "event_cancelled"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type ReportableContent = "post" | "comment" | "message";

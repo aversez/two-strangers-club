@@ -20,10 +20,13 @@ import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppCommunityRouteImport } from './routes/_authenticated/_app/community'
 import { Route as AuthenticatedAppConnectionsRouteImport } from './routes/_authenticated/_app/connections'
 import { Route as AuthenticatedAppDiscoverRouteImport } from './routes/_authenticated/_app/discover'
+import { Route as AuthenticatedAppEventsDeskRouteImport } from './routes/_authenticated/_app/events-desk'
 import { Route as AuthenticatedAppHomeRouteImport } from './routes/_authenticated/_app/home'
 import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenticated/_app/messages'
 import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/_app/notifications'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/_app/profile'
+import { Route as AuthenticatedAppExperiencesIndexRouteImport } from './routes/_authenticated/_app/experiences.index'
+import { Route as AuthenticatedAppExperiencesEventIdRouteImport } from './routes/_authenticated/_app/experiences.$eventId'
 import { Route as AuthenticatedAppMembersMemberIdRouteImport } from './routes/_authenticated/_app/members.$memberId'
 import { Route as AuthenticatedAppSoonSectionRouteImport } from './routes/_authenticated/_app/soon.$section'
 
@@ -83,6 +86,12 @@ const AuthenticatedAppDiscoverRoute =
     path: '/discover',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppEventsDeskRoute =
+  AuthenticatedAppEventsDeskRouteImport.update({
+    id: '/events-desk',
+    path: '/events-desk',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppHomeRoute = AuthenticatedAppHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -105,6 +114,18 @@ const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppExperiencesIndexRoute =
+  AuthenticatedAppExperiencesIndexRouteImport.update({
+    id: '/experiences/',
+    path: '/experiences/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppExperiencesEventIdRoute =
+  AuthenticatedAppExperiencesEventIdRouteImport.update({
+    id: '/experiences/$eventId',
+    path: '/experiences/$eventId',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppMembersMemberIdRoute =
   AuthenticatedAppMembersMemberIdRouteImport.update({
     id: '/members/$memberId',
@@ -128,12 +149,15 @@ export interface FileRoutesByFullPath {
   '/community': typeof AuthenticatedAppCommunityRoute
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
+  '/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/home': typeof AuthenticatedAppHomeRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
   '/notifications': typeof AuthenticatedAppNotificationsRoute
   '/profile': typeof AuthenticatedAppProfileRoute
+  '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/experiences/': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -145,12 +169,15 @@ export interface FileRoutesByTo {
   '/community': typeof AuthenticatedAppCommunityRoute
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
+  '/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/home': typeof AuthenticatedAppHomeRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
   '/notifications': typeof AuthenticatedAppNotificationsRoute
   '/profile': typeof AuthenticatedAppProfileRoute
+  '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/experiences': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -165,12 +192,15 @@ export interface FileRoutesById {
   '/_authenticated/_app/community': typeof AuthenticatedAppCommunityRoute
   '/_authenticated/_app/connections': typeof AuthenticatedAppConnectionsRoute
   '/_authenticated/_app/discover': typeof AuthenticatedAppDiscoverRoute
+  '/_authenticated/_app/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/_authenticated/_app/home': typeof AuthenticatedAppHomeRoute
   '/_authenticated/_app/messages': typeof AuthenticatedAppMessagesRoute
   '/_authenticated/_app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/_authenticated/_app/profile': typeof AuthenticatedAppProfileRoute
+  '/_authenticated/_app/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/_authenticated/_app/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/_authenticated/_app/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/_authenticated/_app/experiences/': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -184,12 +214,15 @@ export interface FileRouteTypes {
     | '/community'
     | '/connections'
     | '/discover'
+    | '/events-desk'
     | '/home'
     | '/messages'
     | '/notifications'
     | '/profile'
+    | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
+    | '/experiences/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -201,12 +234,15 @@ export interface FileRouteTypes {
     | '/community'
     | '/connections'
     | '/discover'
+    | '/events-desk'
     | '/home'
     | '/messages'
     | '/notifications'
     | '/profile'
+    | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
+    | '/experiences'
   id:
     | '__root__'
     | '/'
@@ -220,12 +256,15 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/community'
     | '/_authenticated/_app/connections'
     | '/_authenticated/_app/discover'
+    | '/_authenticated/_app/events-desk'
     | '/_authenticated/_app/home'
     | '/_authenticated/_app/messages'
     | '/_authenticated/_app/notifications'
     | '/_authenticated/_app/profile'
+    | '/_authenticated/_app/experiences/$eventId'
     | '/_authenticated/_app/members/$memberId'
     | '/_authenticated/_app/soon/$section'
+    | '/_authenticated/_app/experiences/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -315,6 +354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDiscoverRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/events-desk': {
+      id: '/_authenticated/_app/events-desk'
+      path: '/events-desk'
+      fullPath: '/events-desk'
+      preLoaderRoute: typeof AuthenticatedAppEventsDeskRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/home': {
       id: '/_authenticated/_app/home'
       path: '/home'
@@ -343,6 +389,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/experiences/': {
+      id: '/_authenticated/_app/experiences/'
+      path: '/experiences'
+      fullPath: '/experiences/'
+      preLoaderRoute: typeof AuthenticatedAppExperiencesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/experiences/$eventId': {
+      id: '/_authenticated/_app/experiences/$eventId'
+      path: '/experiences/$eventId'
+      fullPath: '/experiences/$eventId'
+      preLoaderRoute: typeof AuthenticatedAppExperiencesEventIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/members/$memberId': {
       id: '/_authenticated/_app/members/$memberId'
       path: '/members/$memberId'
@@ -365,12 +425,15 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppCommunityRoute: typeof AuthenticatedAppCommunityRoute
   AuthenticatedAppConnectionsRoute: typeof AuthenticatedAppConnectionsRoute
   AuthenticatedAppDiscoverRoute: typeof AuthenticatedAppDiscoverRoute
+  AuthenticatedAppEventsDeskRoute: typeof AuthenticatedAppEventsDeskRoute
   AuthenticatedAppHomeRoute: typeof AuthenticatedAppHomeRoute
   AuthenticatedAppMessagesRoute: typeof AuthenticatedAppMessagesRoute
   AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
+  AuthenticatedAppExperiencesEventIdRoute: typeof AuthenticatedAppExperiencesEventIdRoute
   AuthenticatedAppMembersMemberIdRoute: typeof AuthenticatedAppMembersMemberIdRoute
   AuthenticatedAppSoonSectionRoute: typeof AuthenticatedAppSoonSectionRoute
+  AuthenticatedAppExperiencesIndexRoute: typeof AuthenticatedAppExperiencesIndexRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
@@ -378,12 +441,16 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppCommunityRoute: AuthenticatedAppCommunityRoute,
   AuthenticatedAppConnectionsRoute: AuthenticatedAppConnectionsRoute,
   AuthenticatedAppDiscoverRoute: AuthenticatedAppDiscoverRoute,
+  AuthenticatedAppEventsDeskRoute: AuthenticatedAppEventsDeskRoute,
   AuthenticatedAppHomeRoute: AuthenticatedAppHomeRoute,
   AuthenticatedAppMessagesRoute: AuthenticatedAppMessagesRoute,
   AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
+  AuthenticatedAppExperiencesEventIdRoute:
+    AuthenticatedAppExperiencesEventIdRoute,
   AuthenticatedAppMembersMemberIdRoute: AuthenticatedAppMembersMemberIdRoute,
   AuthenticatedAppSoonSectionRoute: AuthenticatedAppSoonSectionRoute,
+  AuthenticatedAppExperiencesIndexRoute: AuthenticatedAppExperiencesIndexRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =

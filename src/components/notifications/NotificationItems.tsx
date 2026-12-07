@@ -25,6 +25,18 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
       </Link>
     );
   }
+  if (item.entity_type === "event") {
+    const linkProps = { className, "data-unread": item.read_at === null, onClick: onOpen };
+    return item.entity_id ? (
+      <Link to="/experiences/$eventId" params={{ eventId: item.entity_id }} {...linkProps}>
+        {children}
+      </Link>
+    ) : (
+      <Link to="/experiences" {...linkProps}>
+        {children}
+      </Link>
+    );
+  }
   if (item.type === "new_follower" && item.actor_id) {
     return (
       <Link to="/members/$memberId" params={{ memberId: item.actor_id }} className={className} data-unread={item.read_at === null} onClick={onOpen}>
@@ -50,7 +62,8 @@ function NotificationLink({ item, className, onOpen, children }: { item: Notific
 /** One notification: who, what, when, and a marker while it is unread. Used by the inbox page and the bell panel. */
 export function NotificationRow({ item, onOpen, className }: { item: NotificationItem; onOpen: () => void; className?: string }) {
   const { t, locale } = useI18n();
-  const name = item.actor_name ?? t("notif.someone");
+  // Booking news comes from the club itself, not from a member.
+  const name = item.entity_type === "event" ? "TWO STRANGERS" : (item.actor_name ?? t("notif.someone"));
   const isNew = item.read_at === null;
   return (
     <NotificationLink item={item} onOpen={onOpen} className={cn("relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 transition-colors hover:bg-accent/60", isNew && "bg-accent/40", className)}>

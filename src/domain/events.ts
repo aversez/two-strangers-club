@@ -1,0 +1,130 @@
+export const EVENT_CATEGORIES = ["private_dinner", "cocktail_evening", "exclusive_party", "singles_meetup", "couples_experience", "secret_location", "wellness_retreat", "luxury_weekend", "adventure", "cultural", "group_travel", "networking", "private_celebration", "curated_social"] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+export const EVENT_AUDIENCES = ["everyone", "individuals", "couples"] as const;
+export type EventAudience = (typeof EVENT_AUDIENCES)[number];
+
+export const BOOKING_MODES = ["instant", "approval"] as const;
+export type BookingMode = (typeof BOOKING_MODES)[number];
+
+export const EVENT_STATUSES = ["draft", "published", "cancelled"] as const;
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+export type BookingStatus = "applied" | "waitlisted" | "awaiting_payment" | "confirmed" | "declined" | "cancelled";
+export type BookingDecision = "approve" | "confirm" | "decline" | "cancel";
+
+/** An experience as shown in the list. */
+export interface EventSummary {
+  id: string;
+  title: string;
+  summary: string;
+  category: EventCategory;
+  is_signature: boolean;
+  cover_image: string | null;
+  city: string;
+  area: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  registration_deadline: string | null;
+  capacity: number;
+  seats_taken: number;
+  price_cents: number;
+  audience: EventAudience;
+  booking_mode: BookingMode;
+  status: EventStatus;
+  is_demo: boolean;
+  my_status: BookingStatus | null;
+  my_booking_id: string | null;
+}
+
+/** Full page of an experience. Address and arrival notes are null until the member's place is confirmed. */
+export interface EventDetail extends EventSummary {
+  description: string;
+  requirements: string | null;
+  includes: string | null;
+  cancellation_policy: string | null;
+  organizer_name: string;
+  my_seats: number | null;
+  ticket_code: string | null;
+  checked_in_at: string | null;
+  address: string | null;
+  arrival_notes: string | null;
+}
+
+export interface MyBooking {
+  booking_id: string;
+  event_id: string;
+  title: string;
+  cover_image: string | null;
+  city: string;
+  starts_at: string;
+  event_status: EventStatus;
+  is_demo: boolean;
+  status: BookingStatus;
+  seats: number;
+  price_cents: number;
+  ticket_code: string | null;
+  checked_in_at: string | null;
+  created_at: string;
+}
+
+/** An experience as the events team sees it, private details and counts included. */
+export interface AdminEvent extends Omit<EventSummary, "my_status" | "my_booking_id"> {
+  description: string;
+  requirements: string | null;
+  includes: string | null;
+  cancellation_policy: string | null;
+  organizer_name: string;
+  address: string | null;
+  arrival_notes: string | null;
+  applied_count: number;
+  waitlist_count: number;
+  checked_in_count: number;
+}
+
+export interface AdminBooking {
+  id: string;
+  profile_id: string;
+  name: string;
+  avatar: string | null;
+  account_type: "individual" | "couple";
+  is_demo: boolean;
+  status: BookingStatus;
+  seats: number;
+  note: string | null;
+  ticket_code: string | null;
+  checked_in_at: string | null;
+  created_at: string;
+}
+
+/** What the events team submits for a new or edited experience. */
+export interface EventInput {
+  title: string;
+  summary: string;
+  description: string;
+  category: EventCategory;
+  is_signature: boolean;
+  cover_image: string;
+  city: string;
+  area: string;
+  starts_at: string;
+  ends_at: string;
+  registration_deadline: string;
+  capacity: number;
+  price_cents: number;
+  audience: EventAudience;
+  booking_mode: BookingMode;
+  requirements: string;
+  includes: string;
+  cancellation_policy: string;
+  organizer_name: string;
+  address: string;
+  arrival_notes: string;
+  status: EventStatus;
+}
+
+export interface CheckInResult {
+  name: string;
+  seats: number;
+  already: boolean;
+}
