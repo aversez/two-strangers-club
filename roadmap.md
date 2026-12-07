@@ -29,19 +29,36 @@
 
 - Membership: plans for individuals and couples (Essential, Plus, Premium, Black) editable in the Command Center in three languages; Membership page with the member's plan and all plans, monthly / yearly; the team can give a member a plan without payment (with optional end date); audit log
 
+## Done (launch preparation, 7 Dec 2026)
+Shown and checked read-only in the browser on desktop and phone (all 15 signed-in pages open, no errors):
+- Plans show only confirmed values: Essential, Plus €19.90, Premium €49.90, Black €99.90 per month. The three paid couple plans are drafts ("monthly price missing") and cannot be offered; no yearly prices, no monthly points
+- Membership page: current plan, the limits the plan sets today, payment history, "further plans in preparation" note for couples
+- Command Center: plan states (offered / draft / hidden), per-plan daily limits, Payments tab with the remaining steps for online payment, versions of the legal texts
+- Profile > Account: consent history with versions, "Prepare my data", "Delete my account" dialog
+
+Built, covered by automated tests of the rules (42 pass), but NOT exercised end to end, because the preview shares the live database and the owner allows data-changing checks only on isolated test data:
+- Payment records with the states initiated / succeeded / failed / cancelled / refunded for plans and paid bookings (a paid booking opens its payment by itself; paid confirms the place, refund frees it); no double settlement, repeated provider messages ignored
+- Plan from a recorded payment (monthly / yearly period), change of plan by a new payment, member stops / resumes their plan, alert to the member, audit log
+- Per-plan daily limits for introductions and message requests applied by the database
+- Personal data export file, account deletion (files, sign-in account, bookings, plan; payment records kept without the name), acceptance of a new version of a legal text
+- One partial run before the stop confirmed in the browser: a draft plan cannot be switched to "offered" without a price, and a complete new plan can be created (the test plan was removed again)
+
 ## Open
+- Isolated test copy of the app (a draft with its own database) to run the data-changing checks listed above; owner rule: such checks never run against live data
+- Online payment: Stripe must be switched on from the Lovable editor chat (starts in test mode); then connect checkout to the existing payment records, test purchase / failure / refund in test mode, billing portal, invoices, promo codes. Live mode only on the owner's instruction
+- Owner decisions: prices of the couple plans; yearly prices; monthly Stranger Points per plan; how points are earned and spent (wallet and paying with points wait for this); whether a plan change mid-period is charged in part; who refunds and when
+- Plan benefits not tied to permissions yet: event access by plan, priority booking, event discounts, extended discovery, exclusive spaces (each needs the owner's rule)
+- Members who have not finished their application cannot reach "Delete my account" yet
+- A new version of a legal text is offered for acceptance on Profile > Account but does not block the app
+- Code formatting: the format check reports line-length differences across the whole codebase (no real code errors); one formatting pass in a separate change
 - Phone sign-in / phone verification: needs an SMS provider decision
 - Apple sign-in: needs the owner's Apple Developer credentials
 - Identity + photo verification: needs an external provider choice
-- Account deletion and personal data export (GDPR) — build before public launch
-- Consent history table
 - Email delivery of notifications: waits until the owner has a domain (none yet, answered 7 Dec 2026)
-- Push notifications: built (device switch on the Notifications page, delivery after each action); switched off until the owner connects a Firebase project — connection was declined on 7 Dec 2026, never tested end to end
+- Push notifications: built, switched off until the owner connects a Firebase project (declined on 7 Dec 2026), never tested end to end
 - Community extras: home-page highlights
-- Legal texts: need professional legal content
-- Online payment (memberships and paid bookings): owner answered "not yet" to enabling Stripe on 7 Dec 2026; buy buttons show "Not available yet", paid bookings wait for the events team to mark payment received. After payment: upgrade / downgrade / cancel, promo codes, invoices, billing portal
-- Membership follow-ups: plan benefits are descriptive only (no limit, discount or access is tied to a plan yet); alert to the member when the team changes their plan; couple prices, yearly prices and monthly points are placeholders to confirm with the owner
-- Phase 3 remaining: Stranger Points ledger, wallet, paying with points
-- Experiences extras: event group chats (reuse group conversations), reviews after attending, cover image upload (currently a link), camera scanning of ticket QR codes (code is typed or read by a handheld scanner), visibility per membership tier / invitation only, public preview on the landing page, refunds
+- Legal texts: drafts; need professional legal content before launch
+- Experiences extras: event group chats, reviews after attending, cover image upload, camera scanning of ticket QR codes, invitation-only events, public preview on the landing page
 - Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics
-- Phase 5: accessibility pass, performance, permission tests per role, translation review by native speakers
+- Phase 5: accessibility pass, performance, permission tests per role (need test accounts on isolated data), translation review by native speakers
+- Mobile apps (iOS and Android together): see `roadmap-mobile.md`; starts after the web MVP
