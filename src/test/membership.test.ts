@@ -4,7 +4,7 @@ import type { MembershipPlan } from "@/domain/membership";
 import { localized, parseBenefitLines, planPrice, planRelation, plansFor, yearlySavingPercent, effectiveLimit, paymentActions, planGaps, planState, shownInterval } from "@/lib/membership";
 
 function plan(overrides: Partial<MembershipPlan>): MembershipPlan {
-  return { id: "p", slug: "plus", name: "Plus", audience: "individual", tier_rank: 1, tagline: {}, benefits: {}, price_monthly_cents: 1990, price_yearly_cents: 19900, monthly_points: 0, limits: {}, is_active: true, ...overrides };
+  return { id: "p", slug: "plus", name: "Plus", audience: "individual", tier_rank: 1, tagline: {}, benefits: {}, price_monthly_cents: 1990, price_yearly_cents: 19900, monthly_points: 0, limits: {}, entitlements: {}, is_active: true, ...overrides };
 }
 
 describe("membership plans", () => {

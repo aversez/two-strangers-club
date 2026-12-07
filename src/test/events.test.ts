@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bookingOption, formatPrice, placesLeft } from "@/lib/events";
 
 const now = new Date("2027-01-10T12:00:00Z").getTime();
-const base = { status: "published", starts_at: "2027-01-20T19:00:00Z", registration_deadline: null, audience: "everyone", booking_mode: "instant", capacity: 8, seats_taken: 3 } as const;
+const base = { status: "published", starts_at: "2027-01-20T19:00:00Z", registration_deadline: null, audience: "everyone", booking_mode: "instant", capacity: 8, seats_taken: 3, plan_lock: null } as const;
 
 describe("booking an experience", () => {
   it("lets a member book while places are free", () => {
