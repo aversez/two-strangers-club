@@ -52,3 +52,6 @@ use the editor.
 - Voice messages are files in `chat-media` (same folder rule as chat photos) referenced by `messages.audio_path` with `audio_seconds`. Why: one access rule for all chat media.
 - Mentions are stored as profile ids (`mentioned_profile_ids`) that a database trigger reduces to the author's connections; the text keeps `@Name` and `src/lib/social-text.ts` links it. Why: members cannot notify strangers.
 - Follows change only through `set_follow`; a block removes follows in both directions. Why: approval and blocks are checked server-side.
+- Push is sent by the `dispatchPush` server function, which claims (`notifications.pushed_at`) the rows the caller's own actions just created; mutations that create notifications carry `meta: NOTIFIES` and `usePushDispatch` (mounted in `AppShell`) calls it. Why: no database-to-HTTP hook or stored secret is needed, and a caller can only release notifications the database already made for them.
+- Push payloads are data-only and built by `src/lib/push-content.ts` (no message or post text, in-app path only); `public/firebase-messaging-sw.js` shows them and must never cache app files. Why: privacy on lock screens and no stale-app risk.
+
