@@ -47,3 +47,15 @@ Status: not started. Starts after the web MVP is closed (see `roadmap.md`). Both
 9. **Store readiness** — test builds (TestFlight and Play internal testing) with the same test group, store listings in EN/DE/RO, review accounts, privacy forms; submit both on the same day.
 
 Each step is done on iOS and Android before the next one starts.
+
+## Future phase — Marketplace & Concierge on the phone (after the steps above)
+
+Documented only, not started; the module is described in `roadmap-marketplace.md`. It ships on iOS and Android at the same time, in the same shared app and with the same backend; no separate app is started without an owner decision.
+
+- **Member screens:** catalog of venues, travel packages and services, availability, reservation, menu and pre-order, payment, digital confirmation, cancellation, reviews, reporting.
+- **Professional and venue-staff screens:** calendar and shifts, incoming requests, accept/decline, order queue, check-in at the venue, safety button. To decide: inside the member app behind a role switch, or a second "partner" app built from the same codebase (still iOS and Android together).
+- **Native functions:** camera for check-in codes and document capture during verification, push for booking and order states, location only while it is needed and only with consent, calendar export, deep links to venues and reservations.
+- **Payments:** reservations, food and drinks, travel and on-site services are real-world services, so card payment is allowed in the apps (no in-app purchase); needs the marketplace payment setup from the web first.
+- **Store rules to clear before development:** Apple and Google restrict adult content and adult-entertainment services. The apps need the 18+ rating, no explicit media, and a written check of both stores' current policies; if either store does not accept the adult-entertainment line, that line stays web-only (or behind a web hand-off) while the rest ships in the apps. Alcohol ordering needs age checks and country restrictions in both stores.
+- **Order:** same order as the web module (catalog and reservations, orders, payments and disputes, travel, hosts, adult entertainment last), each step on iOS and Android before the next one starts.
+

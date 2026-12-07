@@ -67,3 +67,11 @@ Checked read-only as the owner (no rows changed; the one database change replace
 - Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics
 - Phase 5: accessibility pass, performance, permission tests per role (need test accounts on isolated data), translation review by native speakers
 - Mobile apps (iOS and Android together): see `roadmap-mobile.md`; starts after the web MVP
+
+## Future phase (Phase 6) — Marketplace & Concierge
+Documented only, not started; full description and decision list in `roadmap-marketplace.md`. The web MVP above stays the priority, and the current schema and checkout are not changed for it.
+- A separate module (not the social feed, not memberships): brokering and booking of travel packages, restaurants, bars and other partner venues with configurable commission/affiliation; venue listings, availability, reservations and events; visible menus with orders and pre-orders; host/hostess services by TWO STRANGERS or by the venue; booking of adult entertainment artists (women and men, including striptease shows) in partner venues
+- Adult entertainment is show entertainment in a verified partner venue confirmed by an authorised person; never presented as a sexual or escort service, and no listings or requests for sexual services
+- Separate accounts for members, professionals, partners/venues and staff; no public exposure of sensitive locations or personal data without consent
+- To design before building: account models and catalog, reservations, availability, commission, payments, disputes/refunds, moderation/verification, experience per role, iOS + Android together
+- Blocked until decided: legal questions (role as intermediary or seller, travel and adult-entertainment licensing, status of hosts and artists, tax and invoicing, consumer and data-protection rules) and operational questions (countries, commission model, payment provider for split payments, verification provider, concierge and safety teams)
