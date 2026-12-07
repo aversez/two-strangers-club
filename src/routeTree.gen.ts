@@ -21,6 +21,7 @@ import { Route as AuthenticatedAppCommunityRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppConnectionsRouteImport } from './routes/_authenticated/_app/connections'
 import { Route as AuthenticatedAppDiscoverRouteImport } from './routes/_authenticated/_app/discover'
 import { Route as AuthenticatedAppEventsDeskRouteImport } from './routes/_authenticated/_app/events-desk'
+import { Route as AuthenticatedAppForYouRouteImport } from './routes/_authenticated/_app/for-you'
 import { Route as AuthenticatedAppHomeRouteImport } from './routes/_authenticated/_app/home'
 import { Route as AuthenticatedAppMembershipRouteImport } from './routes/_authenticated/_app/membership'
 import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenticated/_app/messages'
@@ -93,6 +94,11 @@ const AuthenticatedAppEventsDeskRoute =
     path: '/events-desk',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppForYouRoute = AuthenticatedAppForYouRouteImport.update({
+  id: '/for-you',
+  path: '/for-you',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppHomeRoute = AuthenticatedAppHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
   '/events-desk': typeof AuthenticatedAppEventsDeskRoute
+  '/for-you': typeof AuthenticatedAppForYouRoute
   '/home': typeof AuthenticatedAppHomeRoute
   '/membership': typeof AuthenticatedAppMembershipRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
   '/events-desk': typeof AuthenticatedAppEventsDeskRoute
+  '/for-you': typeof AuthenticatedAppForYouRoute
   '/home': typeof AuthenticatedAppHomeRoute
   '/membership': typeof AuthenticatedAppMembershipRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/connections': typeof AuthenticatedAppConnectionsRoute
   '/_authenticated/_app/discover': typeof AuthenticatedAppDiscoverRoute
   '/_authenticated/_app/events-desk': typeof AuthenticatedAppEventsDeskRoute
+  '/_authenticated/_app/for-you': typeof AuthenticatedAppForYouRoute
   '/_authenticated/_app/home': typeof AuthenticatedAppHomeRoute
   '/_authenticated/_app/membership': typeof AuthenticatedAppMembershipRoute
   '/_authenticated/_app/messages': typeof AuthenticatedAppMessagesRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/discover'
     | '/events-desk'
+    | '/for-you'
     | '/home'
     | '/membership'
     | '/messages'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/discover'
     | '/events-desk'
+    | '/for-you'
     | '/home'
     | '/membership'
     | '/messages'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/connections'
     | '/_authenticated/_app/discover'
     | '/_authenticated/_app/events-desk'
+    | '/_authenticated/_app/for-you'
     | '/_authenticated/_app/home'
     | '/_authenticated/_app/membership'
     | '/_authenticated/_app/messages'
@@ -374,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppEventsDeskRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/for-you': {
+      id: '/_authenticated/_app/for-you'
+      path: '/for-you'
+      fullPath: '/for-you'
+      preLoaderRoute: typeof AuthenticatedAppForYouRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/home': {
       id: '/_authenticated/_app/home'
       path: '/home'
@@ -446,6 +465,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppConnectionsRoute: typeof AuthenticatedAppConnectionsRoute
   AuthenticatedAppDiscoverRoute: typeof AuthenticatedAppDiscoverRoute
   AuthenticatedAppEventsDeskRoute: typeof AuthenticatedAppEventsDeskRoute
+  AuthenticatedAppForYouRoute: typeof AuthenticatedAppForYouRoute
   AuthenticatedAppHomeRoute: typeof AuthenticatedAppHomeRoute
   AuthenticatedAppMembershipRoute: typeof AuthenticatedAppMembershipRoute
   AuthenticatedAppMessagesRoute: typeof AuthenticatedAppMessagesRoute
@@ -463,6 +483,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppConnectionsRoute: AuthenticatedAppConnectionsRoute,
   AuthenticatedAppDiscoverRoute: AuthenticatedAppDiscoverRoute,
   AuthenticatedAppEventsDeskRoute: AuthenticatedAppEventsDeskRoute,
+  AuthenticatedAppForYouRoute: AuthenticatedAppForYouRoute,
   AuthenticatedAppHomeRoute: AuthenticatedAppHomeRoute,
   AuthenticatedAppMembershipRoute: AuthenticatedAppMembershipRoute,
   AuthenticatedAppMessagesRoute: AuthenticatedAppMessagesRoute,

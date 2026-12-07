@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, Sparkles, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -23,6 +23,7 @@ const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-m
 const LIVE = [
   { to: "/home", label: "nav.home", icon: Home },
   { to: "/discover", label: "nav.discover", icon: Compass },
+  { to: "/for-you", label: "nav.for_you", icon: Sparkles },
   { to: "/connections", label: "nav.connections", icon: Users },
   { to: "/community", label: "nav.community", icon: UsersRound },
   { to: "/experiences", label: "nav.experiences", icon: CalendarHeart },

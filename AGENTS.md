@@ -38,7 +38,7 @@ use the editor.
 - Privileged or rule-bearing writes (status, roles, connection requests, onboarding completion, couples) go through SECURITY DEFINER database functions that raise UPPER_SNAKE error codes; `src/lib/errors.ts` maps codes to `error.<CODE>` translations. Why: rules cannot be bypassed from the browser.
 - Social actions use `my_entity_id()` (a couple acts as its primary profile). Why: one shared identity per couple.
 - Business rules and limits live in `platform_settings`, editable in the Command Center; never hardcode them in components. Why: owner requirement.
-- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts`, `use-membership.ts` and `use-account.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
+- Layers: `src/services/*` (data access) -> `src/hooks/use-club.ts`, `use-social.ts`, `use-events.ts`, `use-membership.ts`, `use-recommendations.ts` and `use-account.ts` (queries/mutations) -> components/routes. Components do not call the database client directly, except auth calls on auth pages.
 - Demo rows carry `is_demo = true`; member reads filter them only via `demo_visible()` (setting on AND preview host).
 - Signed-in pages live under `src/routes/_authenticated/`; member pages under `_authenticated/_app/` (requires finished onboarding). Unbuilt modules route to `/soon/$section`, never to dead links.
 - Feed, comment, conversation and notification lists are read through SECURITY DEFINER database functions (`feed_posts`, `post_comments`, `my_conversations`, `notifications_feed`); other members' photos in them come from `card_avatar`. Why: one place enforces approval, blocks, demo flag and photo visibility.
@@ -64,3 +64,4 @@ use the editor.
 - Consent rows (`consent_records`) are immutable and versioned by `legal.versions`.
 - Accounts are deleted only by `deleteMyAccount`; `payments` rows stay.
 - Add new member-data tables to `export_my_data`.
+- AI suggestions: rules in `src/lib/AGENTS.md`.

@@ -364,6 +364,12 @@ function AdminPage() {
               <SettingRow id="set-mentions" title={t("admin.set_max_mentions")}>
                 <NumberSetting id="set-mentions" value={settings.data.maxMentions} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.maxMentions, value })} />
               </SettingRow>
+              <SettingRow id="set-ai" title={t("admin.set_ai")} text={t("admin.set_ai_text")}>
+                <Switch id="set-ai" checked={settings.data.aiRecommendationsEnabled} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.aiRecommendationsEnabled, value })} />
+              </SettingRow>
+              <SettingRow id="set-ai-limit" title={t("admin.set_ai_limit")} text={t("admin.set_ai_limit_text")}>
+                <NumberSetting id="set-ai-limit" value={settings.data.aiDailyRecommendationLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.aiDailyRecommendationLimit, value })} />
+              </SettingRow>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_legal_versions")}</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">{t("admin.set_legal_versions_text")}</p>

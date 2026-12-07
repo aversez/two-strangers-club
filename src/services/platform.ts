@@ -20,6 +20,8 @@ export interface PlatformSettings {
   groupMaxMembers: number;
   voiceMaxSeconds: number;
   maxMentions: number;
+  aiRecommendationsEnabled: boolean;
+  aiDailyRecommendationLimit: number;
   matchWeights: MatchWeights;
   matchMinSignals: number;
   legalVersions: LegalVersions;
@@ -38,6 +40,8 @@ export const SETTING_KEYS = {
   groupMaxMembers: "messages.group_max_members",
   voiceMaxSeconds: "messages.voice_max_seconds",
   maxMentions: "community.max_mentions",
+  aiRecommendationsEnabled: "ai.recommendations_enabled",
+  aiDailyRecommendationLimit: "ai.daily_recommendation_limit",
   matchWeights: "matching.weights",
   matchMinSignals: "matching.min_signals",
   legalVersions: "legal.versions",
@@ -63,6 +67,8 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     groupMaxMembers: asNumber(map.get(SETTING_KEYS.groupMaxMembers), 12),
     voiceMaxSeconds: asNumber(map.get(SETTING_KEYS.voiceMaxSeconds), 120),
     maxMentions: asNumber(map.get(SETTING_KEYS.maxMentions), 10),
+    aiRecommendationsEnabled: map.get(SETTING_KEYS.aiRecommendationsEnabled) === true,
+    aiDailyRecommendationLimit: asNumber(map.get(SETTING_KEYS.aiDailyRecommendationLimit), 1),
     matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
     legalVersions: parseLegalVersions(map.get(SETTING_KEYS.legalVersions)),

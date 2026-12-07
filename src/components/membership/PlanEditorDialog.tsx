@@ -56,6 +56,7 @@ function initialForm(plan: MembershipPlan | null): PlanForm {
     limits: {
       "connections.daily_request_limit": plan?.limits["connections.daily_request_limit"]?.toString() ?? "",
       "messages.daily_request_limit": plan?.limits["messages.daily_request_limit"]?.toString() ?? "",
+      "ai.daily_recommendation_limit": plan?.limits["ai.daily_recommendation_limit"]?.toString() ?? "",
     },
     tagline: perLocale((locale) => plan?.tagline[locale] ?? ""),
     benefits: perLocale((locale) => (plan?.benefits[locale] ?? []).join("\n")),

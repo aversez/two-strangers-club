@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_recommendation_runs: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_recommendation_runs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1543,6 +1570,45 @@ export type Database = {
           },
         ]
       }
+      recommendation_briefs: {
+        Row: {
+          ai_consent_at: string | null
+          interests_text: string
+          plans_text: string
+          profile_id: string
+          result: Json | null
+          result_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_consent_at?: string | null
+          interests_text?: string
+          plans_text?: string
+          profile_id: string
+          result?: Json | null
+          result_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ai_consent_at?: string | null
+          interests_text?: string
+          plans_text?: string
+          profile_id?: string
+          result?: Json | null
+          result_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_briefs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           comment_id: string | null
@@ -1994,6 +2060,10 @@ export type Database = {
         Returns: string
       }
       card_avatar: { Args: { _profile_id: string }; Returns: string }
+      claim_ai_recommendation: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       complete_onboarding: {
         Args: {
           _accept_guidelines: boolean
@@ -2235,6 +2305,13 @@ export type Database = {
           status: string
           target_id: string
           target_name: string
+        }[]
+      }
+      my_ai_recommendation_allowance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          daily_limit: number
+          used: number
         }[]
       }
       my_blocked_members: {

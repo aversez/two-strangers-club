@@ -9,7 +9,7 @@ export type SubscriptionInterval = BillingInterval | "complimentary";
 export type SubscriptionSource = "staff" | "payment";
 
 /** Daily limits a plan can set for its members; a plan without a value uses the club-wide setting. */
-export const PLAN_LIMIT_KEYS = ["connections.daily_request_limit", "messages.daily_request_limit"] as const;
+export const PLAN_LIMIT_KEYS = ["connections.daily_request_limit", "messages.daily_request_limit", "ai.daily_recommendation_limit"] as const;
 export type PlanLimitKey = (typeof PLAN_LIMIT_KEYS)[number];
 export type PlanLimits = Partial<Record<PlanLimitKey, number>>;
 

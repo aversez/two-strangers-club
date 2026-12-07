@@ -113,6 +113,20 @@
       "when": 1796668561950,
       "tag": "0015_restrict_platform_settings_member_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796669110416,
+      "tag": "0016_ai_recommendations",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796669218632,
+      "tag": "0017_ai_recommendation_daily_limit",
+      "breakpoints": true
     }
   ]
 }

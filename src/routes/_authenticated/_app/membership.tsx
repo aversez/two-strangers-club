@@ -68,6 +68,7 @@ function MembershipPage() {
   const clubDefaults: Record<PlanLimitKey, number | undefined> = {
     "connections.daily_request_limit": settings.data?.dailyRequestLimit,
     "messages.daily_request_limit": settings.data?.dailyMessageRequestLimit,
+    "ai.daily_recommendation_limit": settings.data?.aiDailyRecommendationLimit,
   };
 
   return (
