@@ -1,5 +1,5 @@
 import type { AppRole, MembershipStatus } from "@/domain/catalog";
-import type { AdminMember, AuditLogRow, ReportRow, VerificationRequestRow } from "@/domain/types";
+import type { AdminMember, AuditLogRow, VerificationRequestRow } from "@/domain/types";
 import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap } from "@/lib/errors";
@@ -10,6 +10,8 @@ export interface PlatformSettings {
   demoEnabled: boolean;
   dailyRequestLimit: number;
   introMinLength: number;
+  dailyPostLimit: number;
+  messagesPerMinute: number;
   matchWeights: MatchWeights;
   matchMinSignals: number;
 }
@@ -19,6 +21,8 @@ export const SETTING_KEYS = {
   demoEnabled: "demo.enabled",
   dailyRequestLimit: "connections.daily_request_limit",
   introMinLength: "connections.intro_min_length",
+  dailyPostLimit: "community.daily_post_limit",
+  messagesPerMinute: "messages.per_minute_limit",
   matchWeights: "matching.weights",
   matchMinSignals: "matching.min_signals",
 } as const;
@@ -35,6 +39,8 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     demoEnabled: map.get(SETTING_KEYS.demoEnabled) !== false,
     dailyRequestLimit: asNumber(map.get(SETTING_KEYS.dailyRequestLimit), 5),
     introMinLength: asNumber(map.get(SETTING_KEYS.introMinLength), 20),
+    dailyPostLimit: asNumber(map.get(SETTING_KEYS.dailyPostLimit), 20),
+    messagesPerMinute: asNumber(map.get(SETTING_KEYS.messagesPerMinute), 30),
     matchWeights: parseMatchWeights(map.get(SETTING_KEYS.matchWeights)),
     matchMinSignals: asNumber(map.get(SETTING_KEYS.matchMinSignals), 3),
   };
@@ -64,14 +70,6 @@ export async function fetchVerificationQueue(): Promise<VerificationRequestRow[]
 
 export async function setVerificationStatus(id: string, status: "approved" | "rejected", reviewerId: string): Promise<void> {
   unwrap(await supabase.from("verification_requests").update({ status, reviewed_by: reviewerId }).eq("id", id).select("id").single());
-}
-
-export async function fetchReports(): Promise<ReportRow[]> {
-  return unwrap(await supabase.from("reports").select("*").order("created_at", { ascending: false }).limit(200)) ?? [];
-}
-
-export async function setReportStatus(id: string, status: "resolved" | "dismissed", reviewerId: string): Promise<void> {
-  unwrap(await supabase.from("reports").update({ status, resolved_by: reviewerId }).eq("id", id).select("id").single());
 }
 
 export async function fetchAuditLog(): Promise<AuditLogRow[]> {

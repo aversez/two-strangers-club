@@ -11,15 +11,22 @@
 - Dashboard, Command Center (members, status, roles, verification queue, reports, settings, audit log)
 - 24 flagged demo members
 
+## Done (Phase 2 — social)
+- Community feed: posts (thought, question, story, travel plan, invitation, poll, photo), reactions, comments + replies, saved posts, 8 spaces, visibility (members / connections), daily post limit
+- Private 1:1 messages between connections: live delivery, read receipts, typing hint, per-minute limit
+- In-app notifications with per-type preferences
+- Moderation: report posts / comments / messages, remove + restore content, moderator role, action log
+
 ## Open
-- (done) First Super Admin granted to the owner
 - Phone sign-in / phone verification: needs an SMS provider decision
 - Apple sign-in: needs the owner's Apple Developer credentials
 - Identity + photo verification: needs an external provider choice
 - Account deletion and personal data export (GDPR) — build before public launch
-- Notifications + consent history tables
+- Consent history table
+- Email and push delivery of notifications (in-app only today)
+- Messaging extras: photos, voice messages, group and event chats, message requests from non-connections, message reactions
+- Community extras: video posts, mentions, follow, home-page highlights
 - Legal texts: need professional legal content
-- Phase 2: community feed, posts, comments, reactions, real-time messaging, notifications, moderation tools
 - Phase 3: experiences, bookings, QR tickets, membership plans (admin-editable), Stripe, Stranger Points ledger, wallet
 - Phase 4: journeys, memories + media consent, partner privileges + partner dashboard, analytics
 - Phase 5: accessibility pass, performance, permission tests per role, translation review by native speakers

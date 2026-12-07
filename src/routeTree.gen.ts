@@ -17,9 +17,12 @@ import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
+import { Route as AuthenticatedAppCommunityRouteImport } from './routes/_authenticated/_app/community'
 import { Route as AuthenticatedAppConnectionsRouteImport } from './routes/_authenticated/_app/connections'
 import { Route as AuthenticatedAppDiscoverRouteImport } from './routes/_authenticated/_app/discover'
 import { Route as AuthenticatedAppHomeRouteImport } from './routes/_authenticated/_app/home'
+import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenticated/_app/messages'
+import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/_app/notifications'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/_app/profile'
 import { Route as AuthenticatedAppMembersMemberIdRouteImport } from './routes/_authenticated/_app/members.$memberId'
 import { Route as AuthenticatedAppSoonSectionRouteImport } from './routes/_authenticated/_app/soon.$section'
@@ -62,6 +65,12 @@ const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppCommunityRoute =
+  AuthenticatedAppCommunityRouteImport.update({
+    id: '/community',
+    path: '/community',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppConnectionsRoute =
   AuthenticatedAppConnectionsRouteImport.update({
     id: '/connections',
@@ -79,6 +88,18 @@ const AuthenticatedAppHomeRoute = AuthenticatedAppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppMessagesRoute =
+  AuthenticatedAppMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppNotificationsRoute =
+  AuthenticatedAppNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -104,9 +125,12 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/community': typeof AuthenticatedAppCommunityRoute
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
   '/home': typeof AuthenticatedAppHomeRoute
+  '/messages': typeof AuthenticatedAppMessagesRoute
+  '/notifications': typeof AuthenticatedAppNotificationsRoute
   '/profile': typeof AuthenticatedAppProfileRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -118,9 +142,12 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/community': typeof AuthenticatedAppCommunityRoute
   '/connections': typeof AuthenticatedAppConnectionsRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
   '/home': typeof AuthenticatedAppHomeRoute
+  '/messages': typeof AuthenticatedAppMessagesRoute
+  '/notifications': typeof AuthenticatedAppNotificationsRoute
   '/profile': typeof AuthenticatedAppProfileRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -135,9 +162,12 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
+  '/_authenticated/_app/community': typeof AuthenticatedAppCommunityRoute
   '/_authenticated/_app/connections': typeof AuthenticatedAppConnectionsRoute
   '/_authenticated/_app/discover': typeof AuthenticatedAppDiscoverRoute
   '/_authenticated/_app/home': typeof AuthenticatedAppHomeRoute
+  '/_authenticated/_app/messages': typeof AuthenticatedAppMessagesRoute
+  '/_authenticated/_app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/_authenticated/_app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/_app/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/_authenticated/_app/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -151,9 +181,12 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/legal/$slug'
     | '/admin'
+    | '/community'
     | '/connections'
     | '/discover'
     | '/home'
+    | '/messages'
+    | '/notifications'
     | '/profile'
     | '/members/$memberId'
     | '/soon/$section'
@@ -165,9 +198,12 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/legal/$slug'
     | '/admin'
+    | '/community'
     | '/connections'
     | '/discover'
     | '/home'
+    | '/messages'
+    | '/notifications'
     | '/profile'
     | '/members/$memberId'
     | '/soon/$section'
@@ -181,9 +217,12 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/legal/$slug'
     | '/_authenticated/_app/admin'
+    | '/_authenticated/_app/community'
     | '/_authenticated/_app/connections'
     | '/_authenticated/_app/discover'
     | '/_authenticated/_app/home'
+    | '/_authenticated/_app/messages'
+    | '/_authenticated/_app/notifications'
     | '/_authenticated/_app/profile'
     | '/_authenticated/_app/members/$memberId'
     | '/_authenticated/_app/soon/$section'
@@ -255,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/community': {
+      id: '/_authenticated/_app/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof AuthenticatedAppCommunityRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/connections': {
       id: '/_authenticated/_app/connections'
       path: '/connections'
@@ -274,6 +320,20 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedAppHomeRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/messages': {
+      id: '/_authenticated/_app/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AuthenticatedAppMessagesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/notifications': {
+      id: '/_authenticated/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedAppNotificationsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/profile': {
@@ -302,9 +362,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
+  AuthenticatedAppCommunityRoute: typeof AuthenticatedAppCommunityRoute
   AuthenticatedAppConnectionsRoute: typeof AuthenticatedAppConnectionsRoute
   AuthenticatedAppDiscoverRoute: typeof AuthenticatedAppDiscoverRoute
   AuthenticatedAppHomeRoute: typeof AuthenticatedAppHomeRoute
+  AuthenticatedAppMessagesRoute: typeof AuthenticatedAppMessagesRoute
+  AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppMembersMemberIdRoute: typeof AuthenticatedAppMembersMemberIdRoute
   AuthenticatedAppSoonSectionRoute: typeof AuthenticatedAppSoonSectionRoute
@@ -312,9 +375,12 @@ interface AuthenticatedAppRouteRouteChildren {
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
+  AuthenticatedAppCommunityRoute: AuthenticatedAppCommunityRoute,
   AuthenticatedAppConnectionsRoute: AuthenticatedAppConnectionsRoute,
   AuthenticatedAppDiscoverRoute: AuthenticatedAppDiscoverRoute,
   AuthenticatedAppHomeRoute: AuthenticatedAppHomeRoute,
+  AuthenticatedAppMessagesRoute: AuthenticatedAppMessagesRoute,
+  AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppMembersMemberIdRoute: AuthenticatedAppMembersMemberIdRoute,
   AuthenticatedAppSoonSectionRoute: AuthenticatedAppSoonSectionRoute,

@@ -71,7 +71,7 @@ function useInvalidateSocial() {
     ]);
 }
 
-function useErrorToast() {
+export function useErrorToast() {
   const { t } = useI18n();
   return (error: unknown) => toast.error(t(errorKey(error)));
 }

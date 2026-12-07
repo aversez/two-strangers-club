@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { APP_ROLES, MEMBERSHIP_STATUSES, type AppRole, type MembershipStatus } from "@/domain/catalog";
 import type { AdminMember } from "@/domain/types";
 import { settingsQuery, useMe } from "@/hooks/use-club";
+import { useModerateReport, useModerationReports } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 import type { Json } from "@/integrations/supabase/types";
@@ -26,7 +27,7 @@ import * as platform from "@/services/platform";
 export const Route = createFileRoute("/_authenticated/_app/admin")({
   // Convenience only: every admin read and action is checked again by the database.
   beforeLoad: ({ context }) => {
-    if (!context.me.isStaff) throw redirect({ to: "/home" });
+    if (!context.me.isStaff && !context.me.isModerator) throw redirect({ to: "/home" });
   },
   head: () => ({ meta: [{ title: "Command Center — TWO STRANGERS" }] }),
   component: AdminPage,
@@ -90,16 +91,18 @@ function AdminPage() {
   const { t, opt, formatDate } = useI18n();
   const [search, setSearch] = useState("");
 
-  const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers });
-  const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue });
-  const reports = useQuery({ queryKey: ["admin", "reports"], queryFn: platform.fetchReports });
-  const audit = useQuery({ queryKey: ["admin", "audit"], queryFn: platform.fetchAuditLog });
+  // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
+  const tabs = me.isStaff ? (["overview", "members", "verification", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
+  const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
+  const reports = useModerationReports(me.isModerator);
+  const moderate = useModerateReport();
+  const audit = useQuery({ queryKey: ["admin", "audit"], queryFn: platform.fetchAuditLog, enabled: me.isStaff });
   const settings = useQuery(settingsQuery);
 
   const setStatus = useAdminAction((input: { id: string; status: MembershipStatus }) => platform.setMemberStatus(input.id, input.status), "admin.status_updated");
   const setRole = useAdminAction((input: { userId: string; role: AppRole; grant: boolean }) => platform.setMemberRole(input.userId, input.role, input.grant), "admin.role_updated");
   const setVerification = useAdminAction((input: { id: string; status: "approved" | "rejected" }) => platform.setVerificationStatus(input.id, input.status, me.userId), "common.saved");
-  const setReport = useAdminAction((input: { id: string; status: "resolved" | "dismissed" }) => platform.setReportStatus(input.id, input.status, me.userId), "common.saved");
   const setSetting = useAdminAction((input: { key: string; value: NonNullable<Json> }) => platform.updateSetting(input.key, input.value), "admin.setting_saved");
 
   const all = members.data ?? [];
@@ -108,16 +111,16 @@ function AdminPage() {
   const query = search.trim().toLowerCase();
   const filtered = all.filter((m) => !query || m.display_name.toLowerCase().includes(query) || (m.email ?? "").toLowerCase().includes(query));
   const queue = (verification.data ?? []).filter((v) => !byId.get(v.profile_id)?.is_demo);
-  const openReports = (reports.data ?? []).filter((r) => r.status === "open" || r.status === "reviewing");
   const name = (id: string | null) => (id ? (byId.get(id)?.display_name ?? "—") : "—");
+  const openReports = (reports.data ?? []).filter((r) => r.status === "open" || r.status === "reviewing");
 
   return (
     <div>
       <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={tabs[0]}>
         <div className="-mx-5 overflow-x-auto px-5">
           <TabsList className="h-auto rounded-full p-1">
-            {(["overview", "members", "verification", "reports", "settings", "audit"] as const).map((tab) => (
+            {tabs.map((tab) => (
               <TabsTrigger key={tab} value={tab} className="rounded-full px-4 py-1.5">
                 {t(`admin.tab_${tab}`)}
               </TabsTrigger>
@@ -250,29 +253,46 @@ function AdminPage() {
           ) : (reports.data ?? []).length === 0 ? (
             <EmptyState title={t("admin.reports_empty")} />
           ) : (
-            (reports.data ?? []).map((report) => (
-              <article key={report.id} className="grid gap-3 rounded-2xl border bg-card px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {name(report.target_profile_id)} · {opt("report", report.reason)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {t("admin.reported_by", { name: name(report.reporter_profile_id) })} · {formatDate(report.created_at)} · {report.status}
-                  </p>
-                  {report.details && <p className="mt-2 whitespace-pre-line text-sm">{report.details}</p>}
-                </div>
-                {(report.status === "open" || report.status === "reviewing") && (
-                  <div className="flex gap-2">
-                    <Button size="sm" className="rounded-full" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: report.id, status: "resolved" })}>
-                      {t("admin.resolve")}
-                    </Button>
-                    <Button size="sm" variant="outline" className="rounded-full" disabled={setReport.isPending} onClick={() => setReport.mutate({ id: report.id, status: "dismissed" })}>
-                      {t("admin.dismiss")}
-                    </Button>
+            (reports.data ?? []).map((report) => {
+              const isOpen = report.status === "open" || report.status === "reviewing";
+              return (
+                <article key={report.id} data-testid="report-card" className="grid gap-3 rounded-2xl border bg-card px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {report.target_name ?? "—"} · {opt("report", report.reason)} · {t(`admin.content.${report.content_kind}`)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("admin.reported_by", { name: report.reporter_name ?? "—" })} · {formatDate(report.created_at)} · {report.status}
+                      {report.content_status === "removed" && ` · ${t("admin.content_removed")}`}
+                    </p>
+                    {report.content_snapshot && <blockquote className="mt-2 whitespace-pre-line break-words border-l-2 border-champagne/60 pl-3 text-sm">{report.content_snapshot}</blockquote>}
+                    {report.details && <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{report.details}</p>}
                   </div>
-                )}
-              </article>
-            ))
+                  <div className="flex flex-wrap gap-2">
+                    {report.content_status === "visible" && (
+                      <Button size="sm" variant="destructive" className="rounded-full" disabled={moderate.isPending} onClick={() => moderate.mutate({ reportId: report.id, action: "remove_content" })}>
+                        {t("admin.remove_content")}
+                      </Button>
+                    )}
+                    {report.content_status === "removed" && (
+                      <Button size="sm" variant="outline" className="rounded-full" disabled={moderate.isPending} onClick={() => moderate.mutate({ reportId: report.id, action: "restore_content" })}>
+                        {t("admin.restore_content")}
+                      </Button>
+                    )}
+                    {isOpen && (
+                      <>
+                        <Button size="sm" className="rounded-full" disabled={moderate.isPending} onClick={() => moderate.mutate({ reportId: report.id, action: "resolve" })}>
+                          {t("admin.resolve")}
+                        </Button>
+                        <Button size="sm" variant="outline" className="rounded-full" disabled={moderate.isPending} onClick={() => moderate.mutate({ reportId: report.id, action: "dismiss" })}>
+                          {t("admin.dismiss")}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           )}
         </TabsContent>
 
@@ -292,6 +312,12 @@ function AdminPage() {
               </SettingRow>
               <SettingRow id="set-intro" title={t("admin.set_intro_min")}>
                 <NumberSetting id="set-intro" value={settings.data.introMinLength} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.introMinLength, value })} />
+              </SettingRow>
+              <SettingRow id="set-posts" title={t("admin.set_post_limit")}>
+                <NumberSetting id="set-posts" value={settings.data.dailyPostLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.dailyPostLimit, value })} />
+              </SettingRow>
+              <SettingRow id="set-messages" title={t("admin.set_message_limit")}>
+                <NumberSetting id="set-messages" value={settings.data.messagesPerMinute} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.messagesPerMinute, value })} />
               </SettingRow>
               <div className="py-4">
                 <p className="text-base font-medium">{t("admin.set_weights")}</p>

@@ -8,8 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { REPORT_REASONS } from "@/domain/catalog";
+import type { ReportableContent } from "@/domain/social";
 import type { MemberCard } from "@/domain/types";
 import { useBlockMember, useReportMember, useSendRequest, useSettings } from "@/hooks/use-club";
+import { useReportContent } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 
 export function IntroDialog({ card, trigger }: { card: MemberCard; trigger: ReactNode }) {
@@ -78,9 +80,22 @@ export function IntroDialog({ card, trigger }: { card: MemberCard; trigger: Reac
   );
 }
 
-export function ReportDialog({ targetId, trigger }: { targetId: string; trigger: ReactNode }) {
+/** Reports a member, or one piece of their content when `content` is given. */
+export function ReportDialog({ targetId, trigger, content }: { targetId: string; trigger: ReactNode; content?: { kind: ReportableContent; id: string } }) {
   const { t, opt } = useI18n();
-  const report = useReportMember();
+  const reportMember = useReportMember();
+  const reportContent = useReportContent();
+  const isPending = reportMember.isPending || reportContent.isPending;
+  const title = t(content ? "community.report_title" : "member.report_title");
+  const submit = () => {
+    const onSuccess = () => {
+      setOpen(false);
+      setReason("");
+      setDetails("");
+    };
+    if (content) reportContent.mutate({ kind: content.kind, contentId: content.id, reason, details }, { onSuccess });
+    else reportMember.mutate({ targetId, reason, details }, { onSuccess });
+  };
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
@@ -89,8 +104,8 @@ export function ReportDialog({ targetId, trigger }: { targetId: string; trigger:
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-3xl font-medium">{t("member.report_title")}</DialogTitle>
-          <DialogDescription className="sr-only">{t("member.report_title")}</DialogDescription>
+          <DialogTitle className="font-display text-3xl font-medium">{title}</DialogTitle>
+          <DialogDescription className="sr-only">{title}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -117,7 +132,7 @@ export function ReportDialog({ targetId, trigger }: { targetId: string; trigger:
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             {t("common.cancel")}
           </Button>
-          <Button type="button" disabled={!reason || report.isPending} onClick={() => report.mutate({ targetId, reason, details }, { onSuccess: () => setOpen(false) })}>
+          <Button type="button" disabled={!reason || isPending} onClick={submit}>
             {t("member.report_submit")}
           </Button>
         </DialogFooter>

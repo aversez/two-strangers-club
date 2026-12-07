@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Bookmark, Inbox, Send, ShieldOff, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { MemberCard } from "@/domain/types";
 import { useBlocked, useConnections, useMe, useRemoveConnection, useRequests, useRespondRequest, useSavedCards, useUnblockMember } from "@/hooks/use-club";
+import { useStartConversation } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 import type { RequestWithCard } from "@/services/members";
@@ -157,6 +158,9 @@ function ConnectionsPage() {
   const saved = useSavedCards();
   const blocked = useBlocked();
   const removeConnection = useRemoveConnection();
+  const startConversation = useStartConversation();
+  const router = useRouter();
+  const openConversation = (memberId: string) => startConversation.mutate(memberId, { onSuccess: (conversationId) => void router.navigate({ to: "/messages", search: { c: conversationId } }) });
   const unblock = useUnblockMember();
 
   const received = (requests.data ?? []).filter((r) => r.direction === "received" && r.request.status !== "ignored");
@@ -214,10 +218,8 @@ function ConnectionsPage() {
               <article key={card.id} data-testid="connection-card" className="grid gap-4 rounded-3xl border bg-card p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <MemberHeading card={card} {...(card.profession ? { meta: card.profession } : {})} />
                 <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline" className="rounded-full">
-                    <Link to="/soon/$section" params={{ section: "messages" }}>
-                      {t("conn.message_soon")}
-                    </Link>
+                  <Button variant="outline" className="rounded-full" disabled={startConversation.isPending} onClick={() => openConversation(card.id)}>
+                    {t("conn.message")}
                   </Button>
                   <Button variant="ghost" className="rounded-full" disabled={removeConnection.isPending} onClick={() => removeConnection.mutate(card.id)}>
                     {t("common.remove")}

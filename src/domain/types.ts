@@ -70,6 +70,8 @@ export interface Me {
   roles: AppRole[];
   verification: VerificationRequestRow[];
   isStaff: boolean;
+  /** May review reports and remove content: moderators and administrators. */
+  isModerator: boolean;
   isSuperAdmin: boolean;
 }
 

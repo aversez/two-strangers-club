@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, Menu, MessageCircle, Plane, ShieldCheck, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { UpcomingSection } from "@/domain/catalog";
 import { useMe } from "@/hooks/use-club";
+import { useConversations, useInboxRealtime, useNotifications } from "@/hooks/use-social";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,13 +21,29 @@ const LIVE = [
   { to: "/home", label: "nav.home", icon: Home },
   { to: "/discover", label: "nav.discover", icon: Compass },
   { to: "/connections", label: "nav.connections", icon: Users },
+  { to: "/community", label: "nav.community", icon: UsersRound },
+  { to: "/messages", label: "nav.messages", icon: MessageCircle },
+  { to: "/notifications", label: "nav.notifications", icon: Bell },
   { to: "/profile", label: "nav.profile", icon: UserRound },
 ] as const;
 
+/** Unread counts shown next to Messages and Notifications. */
+function useUnreadCounts(): { messages: number; notifications: number } {
+  const conversations = useConversations();
+  const notifications = useNotifications();
+  return {
+    messages: (conversations.data ?? []).reduce((sum, conversation) => sum + conversation.unread_count, 0),
+    notifications: (notifications.data ?? []).filter((item) => item.read_at === null).length,
+  };
+}
+
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return <span className={cn("rounded-full bg-champagne px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-background", className)}>{count > 99 ? "99+" : count}</span>;
+}
+
 export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
   { section: "experiences", label: "nav.experiences", icon: CalendarHeart },
-  { section: "messages", label: "nav.messages", icon: MessageCircle },
-  { section: "community", label: "nav.community", icon: UsersRound },
   { section: "journeys", label: "nav.journeys", icon: Plane },
   { section: "memories", label: "nav.memories", icon: BookHeart },
   { section: "privileges", label: "nav.privileges", icon: Gem },
@@ -37,11 +54,13 @@ export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
   const { t } = useI18n();
+  const unread = useUnreadCounts();
   return (
     <nav className="flex flex-col gap-0.5">
       {LIVE.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className={itemClass} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
           <Icon /> {t(label)}
+          <CountBadge count={to === "/messages" ? unread.messages : to === "/notifications" ? unread.notifications : 0} className="ml-auto" />
         </Link>
       ))}
       <p className="mt-5 px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">{t("common.opening_soon")}</p>
@@ -50,7 +69,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <Icon /> {t(label)}
         </Link>
       ))}
-      {me.isStaff && (
+      {(me.isStaff || me.isModerator) && (
         <Link to="/admin" className={cn(itemClass, "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
           <ShieldCheck /> {t("nav.admin")}
         </Link>
@@ -90,7 +109,7 @@ const BOTTOM = [
   { to: "/home", label: "nav.home", icon: Home },
   { to: "/discover", label: "nav.discover", icon: Compass },
   { to: "/soon/$section", params: { section: "experiences" }, label: "nav.experiences", icon: CalendarHeart },
-  { to: "/soon/$section", params: { section: "messages" }, label: "nav.messages", icon: MessageCircle },
+  { to: "/messages", label: "nav.messages", icon: MessageCircle },
   { to: "/profile", label: "nav.profile", icon: UserRound },
 ] as const;
 
@@ -98,6 +117,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const unread = useUnreadCounts();
+  useInboxRealtime();
   const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
 
   return (
@@ -117,6 +138,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/home">
             <Wordmark />
           </Link>
+          <div className="flex items-center">
+            <Button asChild variant="ghost" size="icon" className="relative">
+              <Link to="/notifications" aria-label={t("nav.notifications")}>
+                <Bell />
+                <CountBadge count={unread.notifications} className="absolute right-0 top-0" />
+              </Link>
+            </Button>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={t("nav.more")}>
@@ -134,6 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ShellFooter />
             </SheetContent>
           </Sheet>
+          </div>
         </header>
 
         {banner && (
@@ -153,8 +182,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon /> {t(item.label)}
             </Link>
           ) : (
-            <Link key={item.label} to={item.to} className={className} activeProps={{ className: "active" }}>
+            <Link key={item.label} to={item.to} className={cn(className, "relative")} activeProps={{ className: "active" }}>
               <Icon /> {t(item.label)}
+              {item.to === "/messages" && <CountBadge count={unread.messages} className="absolute right-[calc(50%-1.5rem)] top-1.5" />}
             </Link>
           );
         })}

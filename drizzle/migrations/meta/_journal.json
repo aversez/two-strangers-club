@@ -22,6 +22,34 @@
       "when": 1796655625758,
       "tag": "0002_partners_read_each_other",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796657471033,
+      "tag": "0003_phase2_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796657550162,
+      "tag": "0004_messages_hide_removed",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796657605482,
+      "tag": "0005_social_avatar_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796658204838,
+      "tag": "0006_lock_internal_helpers",
+      "breakpoints": true
     }
   ]
 }
