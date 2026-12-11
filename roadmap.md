@@ -95,3 +95,10 @@ Documented only, not started; full description and decision list in `roadmap-mar
 - Separate accounts for members, professionals, partners/venues and staff; no public exposure of sensitive locations or personal data without consent
 - To design before building: account models and catalog, reservations, availability, commission, payments, disputes/refunds, moderation/verification, experience per role, iOS + Android together
 - Blocked until decided: legal questions (role as intermediary or seller, travel licensing, status of hosts, tax and invoicing, consumer and data-protection rules) and operational questions (countries, commission model, payment provider for split payments, verification provider, concierge and safety teams)
+
+## Checked 11 Dec 2026 (evening)
+
+- Read-only tour of every member page, the Command Center and the events desk at desktop and phone width: all open, no sideways scrolling, no data written.
+- Fixed: the Check-in page asked for an experience with no id on every visit (failed request in the background).
+- Still not exercised, because they change data and no isolated test copy of the database exists: booking with a discount or early access, self check-in with a venue code, starting a check-in, sending a nearby invitation, a concierge request, the daily AI limit per plan.
+- Stripe test mode: not connected. It can only be switched on from the Lovable editor chat, where the owner fills in the secure form.

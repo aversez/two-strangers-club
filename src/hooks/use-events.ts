@@ -14,7 +14,7 @@ export function useEvents() {
 }
 
 export function useEvent(eventId: string) {
-  return useQuery({ queryKey: [...KEY, "detail", eventId], queryFn: () => events.fetchEvent(eventId), retry: false });
+  return useQuery({ queryKey: [...KEY, "detail", eventId], queryFn: () => events.fetchEvent(eventId), enabled: eventId !== "", retry: false });
 }
 
 export function useMyBookings(enabled: boolean) {
