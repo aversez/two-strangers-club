@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
 import { AdminConcierge } from "@/components/membership/AdminConcierge";
 import { AdminMemberships } from "@/components/membership/AdminMemberships";
+import { InfrastructurePanel } from "@/components/admin/InfrastructurePanel";
 import { AdminPayments } from "@/components/membership/AdminPayments";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -102,7 +103,8 @@ function AdminPage() {
   const [search, setSearch] = useState("");
 
   // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
-  const tabs = me.isStaff ? (["overview", "members", "verification", "memberships", "payments", "concierge", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const tabs = me.isStaff ? (["overview", "infrastructure", "members", "verification", "memberships", "payments", "concierge", "reports", "settings", "audit"] as const) : (["reports"] as const);
+  const [activeTab, setActiveTab] = useState<string>(tabs[0]);
   const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
   const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
   const reports = useModerationReports(me.isModerator);
@@ -128,7 +130,7 @@ function AdminPage() {
   return (
     <div>
       <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
-      <Tabs defaultValue={tabs[0]}>
+      <Tabs value={me.isStaff ? activeTab : "reports"} onValueChange={setActiveTab}>
         <div className="-mx-5 overflow-x-auto px-5">
           <TabsList className="h-auto rounded-full p-1">
             {tabs.map((tab) => (
@@ -139,6 +141,7 @@ function AdminPage() {
           </TabsList>
         </div>
 
+        {me.isStaff && <TabsContent value="infrastructure" className="mt-6"><InfrastructurePanel open={setActiveTab} /></TabsContent>}
         <TabsContent value="overview" className="mt-6">
           {members.isPending ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
