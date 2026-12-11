@@ -15,3 +15,10 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 });
+
+describe("Club sections", () => {
+  it.each(["journeys", "memories", "privileges", "wallet"])("opens the signed-in %s page", section => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes(`/${section}`).at(-1)?.routeId).toBe(`/_authenticated/_app/${section}`);
+  });
+});

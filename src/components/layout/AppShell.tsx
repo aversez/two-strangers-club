@@ -49,7 +49,7 @@ function CountBadge({ count, className }: { count: number; className?: string })
   return <span className={cn("rounded-full bg-champagne px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-background", className)}>{count > 99 ? "99+" : count}</span>;
 }
 
-export const UPCOMING: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
+export const CLUB_SECTIONS: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
   { section: "journeys", label: "nav.journeys", icon: Plane },
   { section: "memories", label: "nav.memories", icon: BookHeart },
   { section: "privileges", label: "nav.privileges", icon: Gem },
@@ -68,9 +68,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <CountBadge count={to === "/messages" ? unread.messages : to === "/notifications" ? unread.notifications : 0} className="ml-auto" />
         </Link>
       ))}
-      <p className="mt-5 px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">{t("common.opening_soon")}</p>
-      {UPCOMING.map(({ section, label, icon: Icon }) => (
-        <Link key={section} to="/soon/$section" params={{ section }} className={itemClass} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
+      <p className="mt-5 px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">{t("club.sections")}</p>
+      {CLUB_SECTIONS.map(({ section, label, icon: Icon }) => (
+        <Link key={section} to={`/${section}`} className={itemClass} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
           <Icon /> {t(label)}
         </Link>
       ))}

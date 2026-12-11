@@ -9,7 +9,7 @@ export interface PushContent {
 }
 
 const CONVERSATION_TYPES: readonly NotificationType[] = ["message", "message_request", "message_request_accepted", "group_added"];
-const EVENT_TYPES: readonly NotificationType[] = ["booking_confirmed", "booking_awaiting_payment", "booking_declined", "event_cancelled"];
+const EVENT_TYPES: readonly NotificationType[] = ["booking_confirmed", "booking_awaiting_payment", "booking_declined", "event_cancelled", "event_location_ready"];
 const CONNECTION_TABS: Partial<Record<NotificationType, string>> = { connection_request: "received", connection_question: "sent", connection_accepted: "connected" };
 const UUID = /^[0-9a-f-]{36}$/i;
 

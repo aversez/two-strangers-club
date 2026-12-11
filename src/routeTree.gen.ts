@@ -23,11 +23,15 @@ import { Route as AuthenticatedAppDiscoverRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppEventsDeskRouteImport } from './routes/_authenticated/_app/events-desk'
 import { Route as AuthenticatedAppForYouRouteImport } from './routes/_authenticated/_app/for-you'
 import { Route as AuthenticatedAppHomeRouteImport } from './routes/_authenticated/_app/home'
+import { Route as AuthenticatedAppJourneysRouteImport } from './routes/_authenticated/_app/journeys'
 import { Route as AuthenticatedAppMembershipRouteImport } from './routes/_authenticated/_app/membership'
+import { Route as AuthenticatedAppMemoriesRouteImport } from './routes/_authenticated/_app/memories'
 import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenticated/_app/messages'
 import { Route as AuthenticatedAppNearbyRouteImport } from './routes/_authenticated/_app/nearby'
 import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/_app/notifications'
+import { Route as AuthenticatedAppPrivilegesRouteImport } from './routes/_authenticated/_app/privileges'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/_app/profile'
+import { Route as AuthenticatedAppWalletRouteImport } from './routes/_authenticated/_app/wallet'
 import { Route as AuthenticatedAppExperiencesIndexRouteImport } from './routes/_authenticated/_app/experiences.index'
 import { Route as AuthenticatedAppExperiencesEventIdRouteImport } from './routes/_authenticated/_app/experiences.$eventId'
 import { Route as AuthenticatedAppMembersMemberIdRouteImport } from './routes/_authenticated/_app/members.$memberId'
@@ -105,10 +109,22 @@ const AuthenticatedAppHomeRoute = AuthenticatedAppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppJourneysRoute =
+  AuthenticatedAppJourneysRouteImport.update({
+    id: '/journeys',
+    path: '/journeys',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppMembershipRoute =
   AuthenticatedAppMembershipRouteImport.update({
     id: '/membership',
     path: '/membership',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppMemoriesRoute =
+  AuthenticatedAppMemoriesRouteImport.update({
+    id: '/memories',
+    path: '/memories',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppMessagesRoute =
@@ -128,9 +144,20 @@ const AuthenticatedAppNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppPrivilegesRoute =
+  AuthenticatedAppPrivilegesRouteImport.update({
+    id: '/privileges',
+    path: '/privileges',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
+const AuthenticatedAppWalletRoute = AuthenticatedAppWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
 const AuthenticatedAppExperiencesIndexRoute =
@@ -171,11 +198,15 @@ export interface FileRoutesByFullPath {
   '/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/for-you': typeof AuthenticatedAppForYouRoute
   '/home': typeof AuthenticatedAppHomeRoute
+  '/journeys': typeof AuthenticatedAppJourneysRoute
   '/membership': typeof AuthenticatedAppMembershipRoute
+  '/memories': typeof AuthenticatedAppMemoriesRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
   '/nearby': typeof AuthenticatedAppNearbyRoute
   '/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/privileges': typeof AuthenticatedAppPrivilegesRoute
   '/profile': typeof AuthenticatedAppProfileRoute
+  '/wallet': typeof AuthenticatedAppWalletRoute
   '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -194,11 +225,15 @@ export interface FileRoutesByTo {
   '/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/for-you': typeof AuthenticatedAppForYouRoute
   '/home': typeof AuthenticatedAppHomeRoute
+  '/journeys': typeof AuthenticatedAppJourneysRoute
   '/membership': typeof AuthenticatedAppMembershipRoute
+  '/memories': typeof AuthenticatedAppMemoriesRoute
   '/messages': typeof AuthenticatedAppMessagesRoute
   '/nearby': typeof AuthenticatedAppNearbyRoute
   '/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/privileges': typeof AuthenticatedAppPrivilegesRoute
   '/profile': typeof AuthenticatedAppProfileRoute
+  '/wallet': typeof AuthenticatedAppWalletRoute
   '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -220,11 +255,15 @@ export interface FileRoutesById {
   '/_authenticated/_app/events-desk': typeof AuthenticatedAppEventsDeskRoute
   '/_authenticated/_app/for-you': typeof AuthenticatedAppForYouRoute
   '/_authenticated/_app/home': typeof AuthenticatedAppHomeRoute
+  '/_authenticated/_app/journeys': typeof AuthenticatedAppJourneysRoute
   '/_authenticated/_app/membership': typeof AuthenticatedAppMembershipRoute
+  '/_authenticated/_app/memories': typeof AuthenticatedAppMemoriesRoute
   '/_authenticated/_app/messages': typeof AuthenticatedAppMessagesRoute
   '/_authenticated/_app/nearby': typeof AuthenticatedAppNearbyRoute
   '/_authenticated/_app/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/_authenticated/_app/privileges': typeof AuthenticatedAppPrivilegesRoute
   '/_authenticated/_app/profile': typeof AuthenticatedAppProfileRoute
+  '/_authenticated/_app/wallet': typeof AuthenticatedAppWalletRoute
   '/_authenticated/_app/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/_authenticated/_app/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/_authenticated/_app/soon/$section': typeof AuthenticatedAppSoonSectionRoute
@@ -245,11 +284,15 @@ export interface FileRouteTypes {
     | '/events-desk'
     | '/for-you'
     | '/home'
+    | '/journeys'
     | '/membership'
+    | '/memories'
     | '/messages'
     | '/nearby'
     | '/notifications'
+    | '/privileges'
     | '/profile'
+    | '/wallet'
     | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
@@ -268,11 +311,15 @@ export interface FileRouteTypes {
     | '/events-desk'
     | '/for-you'
     | '/home'
+    | '/journeys'
     | '/membership'
+    | '/memories'
     | '/messages'
     | '/nearby'
     | '/notifications'
+    | '/privileges'
     | '/profile'
+    | '/wallet'
     | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
@@ -293,11 +340,15 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/events-desk'
     | '/_authenticated/_app/for-you'
     | '/_authenticated/_app/home'
+    | '/_authenticated/_app/journeys'
     | '/_authenticated/_app/membership'
+    | '/_authenticated/_app/memories'
     | '/_authenticated/_app/messages'
     | '/_authenticated/_app/nearby'
     | '/_authenticated/_app/notifications'
+    | '/_authenticated/_app/privileges'
     | '/_authenticated/_app/profile'
+    | '/_authenticated/_app/wallet'
     | '/_authenticated/_app/experiences/$eventId'
     | '/_authenticated/_app/members/$memberId'
     | '/_authenticated/_app/soon/$section'
@@ -412,11 +463,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppHomeRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/journeys': {
+      id: '/_authenticated/_app/journeys'
+      path: '/journeys'
+      fullPath: '/journeys'
+      preLoaderRoute: typeof AuthenticatedAppJourneysRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/membership': {
       id: '/_authenticated/_app/membership'
       path: '/membership'
       fullPath: '/membership'
       preLoaderRoute: typeof AuthenticatedAppMembershipRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/memories': {
+      id: '/_authenticated/_app/memories'
+      path: '/memories'
+      fullPath: '/memories'
+      preLoaderRoute: typeof AuthenticatedAppMemoriesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/messages': {
@@ -440,11 +505,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppNotificationsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/privileges': {
+      id: '/_authenticated/_app/privileges'
+      path: '/privileges'
+      fullPath: '/privileges'
+      preLoaderRoute: typeof AuthenticatedAppPrivilegesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/profile': {
       id: '/_authenticated/_app/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/wallet': {
+      id: '/_authenticated/_app/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedAppWalletRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/experiences/': {
@@ -486,11 +565,15 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppEventsDeskRoute: typeof AuthenticatedAppEventsDeskRoute
   AuthenticatedAppForYouRoute: typeof AuthenticatedAppForYouRoute
   AuthenticatedAppHomeRoute: typeof AuthenticatedAppHomeRoute
+  AuthenticatedAppJourneysRoute: typeof AuthenticatedAppJourneysRoute
   AuthenticatedAppMembershipRoute: typeof AuthenticatedAppMembershipRoute
+  AuthenticatedAppMemoriesRoute: typeof AuthenticatedAppMemoriesRoute
   AuthenticatedAppMessagesRoute: typeof AuthenticatedAppMessagesRoute
   AuthenticatedAppNearbyRoute: typeof AuthenticatedAppNearbyRoute
   AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
+  AuthenticatedAppPrivilegesRoute: typeof AuthenticatedAppPrivilegesRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
+  AuthenticatedAppWalletRoute: typeof AuthenticatedAppWalletRoute
   AuthenticatedAppExperiencesEventIdRoute: typeof AuthenticatedAppExperiencesEventIdRoute
   AuthenticatedAppMembersMemberIdRoute: typeof AuthenticatedAppMembersMemberIdRoute
   AuthenticatedAppSoonSectionRoute: typeof AuthenticatedAppSoonSectionRoute
@@ -505,11 +588,15 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppEventsDeskRoute: AuthenticatedAppEventsDeskRoute,
   AuthenticatedAppForYouRoute: AuthenticatedAppForYouRoute,
   AuthenticatedAppHomeRoute: AuthenticatedAppHomeRoute,
+  AuthenticatedAppJourneysRoute: AuthenticatedAppJourneysRoute,
   AuthenticatedAppMembershipRoute: AuthenticatedAppMembershipRoute,
+  AuthenticatedAppMemoriesRoute: AuthenticatedAppMemoriesRoute,
   AuthenticatedAppMessagesRoute: AuthenticatedAppMessagesRoute,
   AuthenticatedAppNearbyRoute: AuthenticatedAppNearbyRoute,
   AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
+  AuthenticatedAppPrivilegesRoute: AuthenticatedAppPrivilegesRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
+  AuthenticatedAppWalletRoute: AuthenticatedAppWalletRoute,
   AuthenticatedAppExperiencesEventIdRoute:
     AuthenticatedAppExperiencesEventIdRoute,
   AuthenticatedAppMembersMemberIdRoute: AuthenticatedAppMembersMemberIdRoute,

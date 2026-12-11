@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarHeart } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DemoBadge, EmptyState } from "@/components/common/controls";
+import { TravelDetails } from "@/components/events/TravelDetails";
 import { BookingPanel } from "@/components/events/BookingPanel";
 import { ExclusiveBadge, SignatureBadge } from "@/components/events/EventCard";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,7 @@ function ExperiencePage() {
             )}
           </section>
 
+          <TravelDetails id={data.id} starts={data.starts_at} booking={data.my_status === "confirmed" ? data.my_booking_id : null} />
           <TextBlock title={t("exp.about")} text={data.description} />
           <TextBlock title={t("exp.includes")} text={data.includes} />
           <TextBlock title={t("exp.requirements")} text={data.requirements} />

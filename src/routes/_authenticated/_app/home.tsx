@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Crown, Mail } from "lucide-react";
 
-import { UPCOMING } from "@/components/layout/AppShell";
+import { CLUB_SECTIONS } from "@/components/layout/AppShell";
 import { matchFor } from "@/components/members/match";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { MemberTile } from "@/components/members/MemberTile";
@@ -136,13 +136,12 @@ function HomePage() {
         <VerificationProgress me={me} />
         <section aria-labelledby="upcoming-title" className="rounded-3xl border bg-card p-6">
           <h2 id="upcoming-title" className="text-2xl">
-            {t("home.upcoming_title")}
+            {t("club.sections")}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("home.upcoming_text")}</p>
           <ul className="mt-5 grid grid-cols-2 gap-2">
-            {UPCOMING.map(({ section, label, icon: Icon }) => (
+            {CLUB_SECTIONS.map(({ section, label, icon: Icon }) => (
               <li key={section}>
-                <Link to="/soon/$section" params={{ section }} className="flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors hover:border-champagne">
+                <Link to={`/${section}`} className="flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors hover:border-champagne">
                   <Icon className="size-4 shrink-0 text-champagne" aria-hidden="true" />
                   <span className="truncate">{t(label)}</span>
                 </Link>
