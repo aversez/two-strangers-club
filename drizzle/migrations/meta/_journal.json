@@ -155,6 +155,13 @@
       "when": 1797013911104,
       "tag": "0021_launch_plans_individual_and_couple",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797030092062,
+      "tag": "0022_member_hosted_events",
+      "breakpoints": true
     }
   ]
 }

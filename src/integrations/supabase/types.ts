@@ -705,6 +705,7 @@ export type Database = {
           description: string
           early_access_until: string | null
           ends_at: string | null
+          host_profile_id: string | null
           hotel_stars: number | null
           id: string
           includes: string | null
@@ -712,6 +713,9 @@ export type Database = {
           is_exclusive: boolean
           is_signature: boolean
           member_discount_percent: number
+          member_hosted: boolean
+          moderation_note: string | null
+          moderation_state: string
           organizer_name: string
           price_cents: number
           registration_deadline: string | null
@@ -740,6 +744,7 @@ export type Database = {
           description?: string
           early_access_until?: string | null
           ends_at?: string | null
+          host_profile_id?: string | null
           hotel_stars?: number | null
           id?: string
           includes?: string | null
@@ -747,6 +752,9 @@ export type Database = {
           is_exclusive?: boolean
           is_signature?: boolean
           member_discount_percent?: number
+          member_hosted?: boolean
+          moderation_note?: string | null
+          moderation_state?: string
           organizer_name?: string
           price_cents?: number
           registration_deadline?: string | null
@@ -774,6 +782,7 @@ export type Database = {
           description?: string
           early_access_until?: string | null
           ends_at?: string | null
+          host_profile_id?: string | null
           hotel_stars?: number | null
           id?: string
           includes?: string | null
@@ -781,6 +790,9 @@ export type Database = {
           is_exclusive?: boolean
           is_signature?: boolean
           member_discount_percent?: number
+          member_hosted?: boolean
+          moderation_note?: string | null
+          moderation_state?: string
           organizer_name?: string
           price_cents?: number
           registration_deadline?: string | null
@@ -793,7 +805,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "events_host_profile_id_fkey"
+            columns: ["host_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       follows: {
         Row: {
@@ -1867,6 +1887,7 @@ export type Database = {
           content_snapshot: string | null
           created_at: string
           details: string | null
+          event_id: string | null
           id: string
           message_id: string | null
           post_id: string | null
@@ -1883,6 +1904,7 @@ export type Database = {
           content_snapshot?: string | null
           created_at?: string
           details?: string | null
+          event_id?: string | null
           id?: string
           message_id?: string | null
           post_id?: string | null
@@ -1898,6 +1920,7 @@ export type Database = {
           content_snapshot?: string | null
           created_at?: string
           details?: string | null
+          event_id?: string | null
           id?: string
           message_id?: string | null
           post_id?: string | null
@@ -1914,6 +1937,13 @@ export type Database = {
             columns: ["comment_id"]
             isOneToOne: false
             referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
           {
@@ -2253,6 +2283,27 @@ export type Database = {
           status: Database["public"]["Enums"]["membership_status"]
         }[]
       }
+      admin_member_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cancellation_policy: string
+          capacity: number
+          city: string
+          created_at: string
+          host_has_right: boolean
+          host_name: string
+          host_profile_id: string
+          id: string
+          moderation_note: string
+          moderation_state: string
+          open_reports: number
+          price_cents: number
+          seats_taken: number
+          starts_at: string
+          status: string
+          title: string
+        }[]
+      }
       admin_memberships: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2264,6 +2315,10 @@ export type Database = {
           profile_id: string
           source: string
         }[]
+      }
+      admin_moderate_event: {
+        Args: { _action: string; _event_id: string; _reason?: string }
+        Returns: undefined
       }
       admin_new_checkin_code: { Args: { _event_id: string }; Returns: string }
       admin_payments: {
@@ -2285,6 +2340,10 @@ export type Database = {
       }
       admin_save_event: { Args: { _data: Json; _id: string }; Returns: string }
       admin_save_plan: { Args: { _data: Json; _id: string }; Returns: string }
+      admin_set_member_event_commission: {
+        Args: { _bps: number }
+        Returns: undefined
+      }
       admin_set_member_status: {
         Args: {
           _note?: string
@@ -2336,6 +2395,10 @@ export type Database = {
       can_access_chat_media: { Args: { _name: string }; Returns: boolean }
       can_view_post: { Args: { _post_id: string }; Returns: boolean }
       cancel_booking: { Args: { _booking_id: string }; Returns: undefined }
+      cancel_event_bookings: {
+        Args: { _event_id: string; _title: string }
+        Returns: undefined
+      }
       cancel_my_membership: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2451,8 +2514,10 @@ export type Database = {
           includes: string
           is_demo: boolean
           is_exclusive: boolean
+          is_mine: boolean
           is_signature: boolean
           member_discount_percent: number
+          member_hosted: boolean
           my_booking_id: string
           my_price_cents: number
           my_seats: number
@@ -2486,8 +2551,10 @@ export type Database = {
           id: string
           is_demo: boolean
           is_exclusive: boolean
+          is_mine: boolean
           is_signature: boolean
           member_discount_percent: number
+          member_hosted: boolean
           my_booking_id: string
           my_price_cents: number
           my_status: string
@@ -2551,6 +2618,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      host_cancel_event: { Args: { _event_id: string }; Returns: undefined }
+      host_save_event: { Args: { _data: Json; _id: string }; Returns: string }
+      host_terms: { Args: Record<PropertyKey, never>; Returns: Json }
       is_approved: { Args: { _profile_id: string }; Returns: boolean }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
       is_demo_profile: { Args: { _profile_id: string }; Returns: boolean }
@@ -2617,6 +2687,7 @@ export type Database = {
           travel_styles: string[]
         }[]
       }
+      member_event_listed: { Args: { _event_id: string }; Returns: boolean }
       member_plans: {
         Args: { _ids: string[] }
         Returns: {
@@ -2627,6 +2698,10 @@ export type Database = {
           period_to: string
           profile_id: string
         }[]
+      }
+      moderate_member_event: {
+        Args: { _event_id: string; _note: string; _remove: boolean }
+        Returns: string
       }
       moderate_report: {
         Args: { _action: string; _reason?: string; _report_id: string }
@@ -2710,6 +2785,34 @@ export type Database = {
       }
       my_entitlements: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_entity_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_hosted_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          area: string
+          arrival_notes: string
+          audience: string
+          cancellation_policy: string
+          capacity: number
+          category: string
+          city: string
+          description: string
+          ends_at: string
+          id: string
+          includes: string
+          moderation_state: string
+          organizer_name: string
+          price_cents: number
+          registration_deadline: string
+          requirements: string
+          seats_taken: number
+          starts_at: string
+          status: string
+          summary: string
+          title: string
+          waitlist_count: number
+        }[]
+      }
       my_membership: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2834,6 +2937,10 @@ export type Database = {
           _kind: string
           _reason: string
         }
+        Returns: string
+      }
+      report_event: {
+        Args: { _details?: string; _event_id: string; _reason: string }
         Returns: string
       }
       request_is_preview: { Args: Record<PropertyKey, never>; Returns: boolean }
