@@ -69,7 +69,6 @@ Checked read-only as the owner (no rows changed; the one database change replace
 - AI suggestion requests per day are set per plan (Essential 1, Plus 3, Premium 10, Black 30; editable in the Command Center)
 - Owner decisions: yearly prices; monthly Stranger Points per plan; how points are earned and spent (wallet and paying with points wait for this); whether a plan change mid-period is charged in part; who refunds and when
 - Plan benefits are tied to permissions in the database (extended discovery and advanced filters, compatibility insights, priority booking, discounts where an experience has one configured, early access, exclusive experiences, concierge requests) and the AI allowance is set per plan. Not exercised with real bookings yet: needs the isolated test copy
-- Couple plan prices: the stored monthly values are EUR 15.92 / 39.92 / 79.92, while the accepted prices for a couple are EUR 31.84 / 79.84 / 159.84. Owner to confirm whether the stored value is meant per partner or must be the couple total, then correct it in the Command Center
 - Partner commissions and promoted placements (Command Center screens, audit log): part of the future Marketplace phase, no values set
 - A new version of a legal text is offered for acceptance on Profile > Account but does not block the app
 - Code formatting: the format check reports line-length differences across the whole codebase (no real code errors); one formatting pass in a separate change
@@ -107,5 +106,13 @@ Documented only, not started; full description and decision list in `roadmap-mar
 
 - Individual plans: Essential 1, Plus 3, Premium 10, Black 30 AI updates per member per rolling 24 hours (set in the database, editable in the Command Center).
 - Done: only a successful, saved update counts; "For you" shows used / limit, the plan, and when the next update frees up.
-- Open, owner decision: couple plans. They are currently switched on with prices (15.92 / 39.92 / 79.92) and the same AI limits, changed on 11 Dec at 18:15 UTC by a database change, not by a Command Center user. The owner says they must stay unconfigured; confirm before they are switched back to drafts.
 - Not exercised on live data: an actual AI update and reaching the limit (needs the isolated test copy).
+
+## First release increment (11 Dec 2026, 18:30 UTC, owner decision)
+
+- Done, migration 0021 applied: all eight plans carry AI updates per day 1 / 3 / 10 / 30; couple plans are on at EUR 0 / 15.92 / 39.92 / 79.92 per month per couple with the same working rights as the individual tier; benefit texts in EN/DE/RO list only what works today.
+- Done: each plan card and the Command Center plan list show the AI updates per day.
+- Open, owner decision: a couple shares one AI allowance today (the couple acts as one profile). Counting per partner needs a database change.
+- Open, blocked: Stripe sandbox Checkout, webhook and billing portal. No Stripe connection exists in this project; it has to be switched on from the Lovable editor chat (secure form). No payment code is written before that; buy buttons stay off.
+- Open: `discovery.base_result_limit` is 0, so "Extended discovery" shows as "needs setup" on every paid plan until the owner sets the number.
+- Note: the project now has a published address (verified-strangers-club.lovable.app). It was not published from these work sessions.

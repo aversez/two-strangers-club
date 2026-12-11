@@ -1228,9 +1228,11 @@ export const ro: Dictionary = {
   "error.AI_BUSY": "Serviciul AI este ocupat. Notele tale au fost salvate; încearcă din nou peste câteva minute.",
   "error.AI_UNAVAILABLE": "Sugestiile AI nu au putut fi pregătite. Notele tale au fost salvate, iar cererea nu a fost numărată.",
   // Plan rights, concierge, check-in and members nearby
+  "mem.plan_ai_quota": "{count} actualizări AI ale sugestiilor pe zi",
+  "madm.col_ai": "Actualizări AI / zi",
+  "madm.club_default": "Valoarea clubului",
   "mem.rights_working": "Drepturile acestui plan",
   "mem.right_needs_setup": "încă inactiv, așteaptă configurarea clubului",
-  "mem.described_title": "Din descrierea planului — în pregătire, dacă nu apare mai sus",
   "mem.described_base": "Descrierea planului",
   "mem.rights_title": "Drepturi activate de planul tău",
   "mem.rights_none": "Planul tău nu adaugă momentan drepturi suplimentare.",

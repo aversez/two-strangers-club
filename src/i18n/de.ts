@@ -1228,9 +1228,11 @@ export const de: Dictionary = {
   "error.AI_BUSY": "Der KI-Dienst ist ausgelastet. Deine Notizen wurden gespeichert; bitte versuche es in ein paar Minuten erneut.",
   "error.AI_UNAVAILABLE": "Die KI-Vorschläge konnten nicht erstellt werden. Deine Notizen wurden gespeichert und die Anfrage wurde nicht gezählt.",
   // Plan rights, concierge, check-in and members nearby
+  "mem.plan_ai_quota": "{count} KI-Aktualisierungen der Vorschläge pro Tag",
+  "madm.col_ai": "KI-Aktualisierungen / Tag",
+  "madm.club_default": "Club-Standard",
   "mem.rights_working": "Rechte dieses Plans",
   "mem.right_needs_setup": "noch nicht aktiv, wartet auf Einrichtung durch den Club",
-  "mem.described_title": "Aus der Planbeschreibung — in Vorbereitung, sofern nicht oben aufgeführt",
   "mem.described_base": "Planbeschreibung",
   "mem.rights_title": "Rechte, die dein Plan freischaltet",
   "mem.rights_none": "Dein Plan schaltet derzeit keine zusätzlichen Rechte frei.",

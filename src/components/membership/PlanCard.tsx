@@ -1,15 +1,15 @@
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { BillingInterval, MembershipPlan } from "@/domain/membership";
 import { ONLINE_PAYMENT_AVAILABLE } from "@/domain/membership";
 import { useI18n } from "@/i18n";
 import { formatPrice } from "@/lib/events";
-import { localized, planPrice, planRights, rightState, shownInterval, yearlySavingPercent, type PlanRelation } from "@/lib/membership";
+import { effectiveLimit, localized, planPrice, planRights, rightState, shownInterval, yearlySavingPercent, type PlanRelation } from "@/lib/membership";
 import { cn } from "@/lib/utils";
 
 /** One plan with its price for the chosen period and its benefits. */
-export function PlanCard({ plan, interval, relation, discoveryBaseLimit }: { plan: MembershipPlan; interval: BillingInterval; relation: PlanRelation; discoveryBaseLimit: number }) {
+export function PlanCard({ plan, interval, relation, discoveryBaseLimit, aiDailyDefault }: { plan: MembershipPlan; interval: BillingInterval; relation: PlanRelation; discoveryBaseLimit: number; aiDailyDefault: number }) {
   const { t, locale } = useI18n();
   // A plan without a yearly price keeps showing its monthly price.
   const period = shownInterval(plan, interval);
@@ -18,6 +18,7 @@ export function PlanCard({ plan, interval, relation, discoveryBaseLimit }: { pla
   const monthlyOnly = interval === "year" && period === "month" && price > 0;
   const benefits = localized(plan.benefits, locale, []);
   const rights = planRights(plan);
+  const aiQuota = effectiveLimit(plan, "ai.daily_recommendation_limit", aiDailyDefault);
   const tagline = localized(plan.tagline, locale, "");
   const isCurrent = relation === "current";
   const headingId = `plan-${plan.slug}`;
@@ -39,6 +40,12 @@ export function PlanCard({ plan, interval, relation, discoveryBaseLimit }: { pla
       <p className="mt-1 min-h-5 text-xs font-medium text-champagne">{saving > 0 ? t("mem.save_percent", { percent: saving }) : monthlyOnly ? t("mem.monthly_only") : ""}</p>
 
       <div className="mt-5 flex-1 space-y-5 text-sm">
+        {aiQuota > 0 && (
+          <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5" data-testid={`ai-quota-${plan.slug}`}>
+            <Sparkles className="mt-0.5 size-4 text-champagne" aria-hidden="true" />
+            <span>{t("mem.plan_ai_quota", { count: aiQuota })}</span>
+          </p>
+        )}
         {rights.length > 0 && (
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t("mem.rights_working")}</p>
@@ -60,7 +67,7 @@ export function PlanCard({ plan, interval, relation, discoveryBaseLimit }: { pla
         )}
         {benefits.length > 0 && (
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t(rights.length > 0 || plan.tier_rank > 0 ? "mem.described_title" : "mem.described_base")}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t("mem.described_base")}</p>
             <ul className="mt-2 space-y-2 text-muted-foreground">
               {benefits.map((benefit) => (
                 <li key={benefit} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5">

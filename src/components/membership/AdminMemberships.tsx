@@ -58,6 +58,7 @@ export function AdminMemberships({ members, membersPending }: { members: AdminMe
                   <TableHead className="text-right">{t("madm.col_monthly")}</TableHead>
                   <TableHead className="text-right">{t("madm.col_yearly")}</TableHead>
                   <TableHead className="text-right">{t("madm.col_points")}</TableHead>
+                  <TableHead className="text-right">{t("madm.col_ai")}</TableHead>
                   <TableHead>{t("madm.col_active")}</TableHead>
                   <TableHead />
                 </TableRow>
@@ -74,6 +75,9 @@ export function AdminMemberships({ members, membersPending }: { members: AdminMe
                       {plan.tier_rank === 0 ? "—" : plan.price_yearly_cents === 0 ? t("madm.not_offered") : <span className="text-foreground">{formatPrice(plan.price_yearly_cents, locale)}</span>}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{plan.monthly_points === 0 ? "—" : plan.monthly_points}</TableCell>
+                    <TableCell className="text-right tabular-nums" data-testid={`plan-ai-${plan.slug}`}>
+                      {plan.limits["ai.daily_recommendation_limit"] ?? <span className="text-muted-foreground">{t("madm.club_default")}</span>}
+                    </TableCell>
                     <TableCell data-testid={`plan-state-${plan.slug}`} className={planState(plan) === "offered" ? undefined : "text-muted-foreground"}>
                       {t(`madm.state.${planState(plan)}`)}
                       {planGaps(plan).length > 0 && (

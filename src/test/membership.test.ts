@@ -89,3 +89,32 @@ describe("payment states", () => {
     expect(paymentActions("succeeded", "stripe")).toEqual([]);
   });
 });
+
+describe("launch plans", () => {
+  const ai = "ai.daily_recommendation_limit" as const;
+
+  it("gives each tier its own AI updates per day and keeps the plan's other limits", () => {
+    const premium = plan({ tier_rank: 2, limits: { [ai]: 10, "connections.daily_request_limit": 15 } });
+    expect(effectiveLimit(premium, ai, 1)).toBe(10);
+    expect(effectiveLimit(premium, "connections.daily_request_limit", 5)).toBe(15);
+    expect(effectiveLimit(plan({ limits: {} }), ai, 1)).toBe(1);
+  });
+
+  it("offers a couple its own priced plans, and never an individual's", () => {
+    const benefits = { en: ["Everything in Couple Essential"] };
+    const couplePlus = plan({ id: "cp", slug: "couple_plus", audience: "couple", price_monthly_cents: 1592, price_yearly_cents: 0, benefits });
+    expect(planState(couplePlus)).toBe("offered");
+    expect(plansFor([plan({ id: "plus" }), couplePlus], "couple", null).map((entry) => entry.id)).toEqual(["cp"]);
+    expect(shownInterval(couplePlus, "year")).toBe("month");
+  });
+
+  it("stores the approved launch values: AI updates 1/3/10/30 merged into existing limits, couple price 80% of one individual price", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("drizzle/migrations/0021_launch_plans_individual_and_couple.sql", "utf8");
+    expect(sql).toContain("(0, 1), (1, 3), (2, 10), (3, 30)");
+    expect(sql).toContain("coalesce(p.limits, '{}'::jsonb) ||");
+    for (const [slug, individualCents] of [["couple_plus", 1990], ["couple_premium", 4990], ["couple_black", 9990]] as const) {
+      expect(sql).toMatch(new RegExp(`'${slug}', '\\w+', ${Math.round(individualCents * 0.8)}\\)`));
+    }
+  });
+});

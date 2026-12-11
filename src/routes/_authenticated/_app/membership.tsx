@@ -178,7 +178,7 @@ function MembershipPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {offered.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} interval={anyYearly ? interval : "month"} relation={planRelation(current.tier_rank, plan)} discoveryBaseLimit={settings.data?.discoveryBaseLimit ?? 0} />
+          <PlanCard key={plan.id} plan={plan} interval={anyYearly ? interval : "month"} relation={planRelation(current.tier_rank, plan)} discoveryBaseLimit={settings.data?.discoveryBaseLimit ?? 0} aiDailyDefault={settings.data?.aiDailyRecommendationLimit ?? 0} />
         ))}
       </div>
       {offered.length <= 1 && <p className="mt-6 rounded-2xl border border-dashed px-5 py-4 text-sm text-muted-foreground">{t("mem.more_plans_soon")}</p>}

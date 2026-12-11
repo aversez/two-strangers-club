@@ -1226,9 +1226,11 @@ export const en = {
   "error.AI_BUSY": "The AI service is busy. Your notes were saved; please try again in a few minutes.",
   "error.AI_UNAVAILABLE": "AI suggestions could not be prepared. Your notes were saved and the request was not counted.",
   // Plan rights, concierge, check-in and members nearby
+  "mem.plan_ai_quota": "{count} AI suggestion updates per day",
+  "madm.col_ai": "AI updates / day",
+  "madm.club_default": "Club default",
   "mem.rights_working": "Rights of this plan",
   "mem.right_needs_setup": "not active yet, waiting for club setup",
-  "mem.described_title": "From the plan description — in preparation unless listed above",
   "mem.described_base": "Plan description",
   "mem.rights_title": "Rights your plan switches on",
   "mem.rights_none": "Your plan adds no extra rights at the moment.",
