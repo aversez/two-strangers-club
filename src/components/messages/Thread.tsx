@@ -102,6 +102,7 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const navigate = useNavigate();
   const { data: settings } = useSettings();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [giftPicker, setGiftPicker] = useState(false);
   const [body, setBody] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [peerTyping, setPeerTyping] = useState(false);
@@ -294,6 +295,20 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
       ) : (
         <form onSubmit={submit} className="border-t p-3">
           {isRequest && <p className="mb-2 px-1 text-xs text-muted-foreground">{t("messages.request_hint", { name })}</p>}
+          {!isRequest && !isGroup && (
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Button type="button" variant="ghost" size="sm" aria-expanded={giftPicker} onClick={() => setGiftPicker(!giftPicker)}>
+                {t("messages.symbolic_gift")}
+              </Button>
+              {giftPicker && (["🌹", "💌", "✨"] as const).map((symbol, index) => (
+                <Button type="button" variant="outline" key={symbol} disabled={send.isPending}
+                  aria-label={t((["messages.gift_rose", "messages.gift_letter", "messages.gift_spark"] as const)[index]!)}
+                  onClick={() => send.mutate({ body: symbol, photo: null }, { onSuccess: () => setGiftPicker(false) })}>
+                  {symbol}
+                </Button>
+              ))}
+            </div>
+          )}
           {photoPreview && (
             <div className="mb-2 flex items-center gap-2">
               <img src={photoPreview} alt={t("messages.photo_preview")} className="size-16 rounded-xl object-cover" />

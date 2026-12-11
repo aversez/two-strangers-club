@@ -43,8 +43,8 @@ export interface PresenceSharing {
 export interface NearbyMember {
   profile_id: string;
   place_name: string | null;
-  place_kind: PlaceKind;
-  city: string;
+  place_kind: PlaceKind | null;
+  city: string | null;
   same_event: boolean;
   expires_at: string;
   card: MemberCard;
@@ -59,7 +59,7 @@ export interface PresenceInvite {
   message: string | null;
   status: PresenceInviteStatus;
   place_name: string | null;
-  city: string;
+  city: string | null;
   created_at: string;
   card: MemberCard | null;
 }

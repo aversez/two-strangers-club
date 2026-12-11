@@ -231,15 +231,15 @@ function InviteDialog({ member }: { member: NearbyMember }) {
   );
 }
 
-function MemberLine({ card, detail, children }: { card: MemberCard; detail: string; children: ReactNode }) {
+function MemberLine({ card, detail, children, nicknameOnly = false }: { nicknameOnly?: boolean; card: MemberCard; detail: string; children: ReactNode }) {
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-      <MemberAvatar name={card.display_name} path={card.avatar_url} className="size-12" />
+      <MemberAvatar name={card.display_name} path={nicknameOnly ? null : card.avatar_url} className="size-12" />
       <div className="min-w-0">
         <p className="flex items-center gap-2">
-          <Link to="/members/$memberId" params={{ memberId: card.id }} className="truncate font-medium hover:underline">
+          {nicknameOnly ? <span className="truncate font-medium">{card.display_name}</span> : <Link to="/members/$memberId" params={{ memberId: card.id }} className="truncate font-medium hover:underline">
             {card.display_name}
-          </Link>
+          </Link>}
           {card.is_demo && <DemoBadge />}
         </p>
         <p className="truncate text-sm text-muted-foreground">{detail}</p>
@@ -257,7 +257,7 @@ function InviteLine({ invite }: { invite: PresenceInvite }) {
   const where = invite.place_name ? `${invite.place_name}, ${invite.city}` : invite.city;
   const detail = [where, invite.message, timeAgo(invite.created_at, locale)].filter(Boolean).join(" · ");
   return (
-    <MemberLine card={card} detail={detail}>
+    <MemberLine card={card} detail={detail} nicknameOnly={invite.direction === "received" && !invite.place_name}>
       {invite.direction === "received" && invite.status === "pending" ? (
         <>
           <Button type="button" size="sm" className="rounded-full" disabled={respond.isPending} onClick={() => respond.mutate({ inviteId: invite.id, accept: true })}>
@@ -361,7 +361,7 @@ function NearbyPage() {
           ) : (
             <ul className="mt-3 divide-y rounded-3xl border bg-card px-5" data-testid="nearby-members">
               {nearby.data.map((member) => (
-                <MemberLine key={member.profile_id} card={member.card} detail={member.same_event ? t("near.same_event") : member.place_name ? `${member.place_name}, ${member.city}` : t("near.in_city", { city: member.city })}>
+                <MemberLine key={member.profile_id} card={member.card} nicknameOnly={!member.place_name} detail={member.same_event ? t("near.same_event") : member.place_name ? `${member.place_name}, ${member.city}` : t("near.nickname_only")}>
                   {invitedIds.has(member.profile_id) ? <span className="rounded-full border px-2.5 py-0.5 text-xs">{t("near.invited")}</span> : <InviteDialog member={member} />}
                   <SafetyActions card={member.card} />
                 </MemberLine>

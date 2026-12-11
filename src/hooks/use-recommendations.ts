@@ -140,7 +140,7 @@ export function useSuggestions(enabled: boolean): Suggestions {
   const aiEnabled = settings.data?.aiRecommendationsEnabled === true;
   const plans = brief.data?.plans;
   const removed = dismissals.data ?? [];
-  const ai = brief.data?.result ?? null;
+  const ai = aiEnabled && brief.data?.aiConsentAt ? brief.data.result : null;
   const allowedIds = new Set(allowed.data ?? []);
   const candidateIds = (cards.data ?? []).filter((card) => allowedIds.has(card.id)).map((card) => card.id);
   const theirPlans = useMemberPlans(candidateIds);
