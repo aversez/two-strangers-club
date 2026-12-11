@@ -102,3 +102,10 @@ Documented only, not started; full description and decision list in `roadmap-mar
 - Fixed: the Check-in page asked for an experience with no id on every visit (failed request in the background).
 - Still not exercised, because they change data and no isolated test copy of the database exists: booking with a discount or early access, self check-in with a venue code, starting a check-in, sending a nearby invitation, a concierge request, the daily AI limit per plan.
 - Stripe test mode: not connected. It can only be switched on from the Lovable editor chat, where the owner fills in the secure form.
+
+## AI update limits (11 Dec 2026, owner-approved)
+
+- Individual plans: Essential 1, Plus 3, Premium 10, Black 30 AI updates per member per rolling 24 hours (set in the database, editable in the Command Center).
+- Done: only a successful, saved update counts; "For you" shows used / limit, the plan, and when the next update frees up.
+- Open, owner decision: couple plans. They are currently switched on with prices (15.92 / 39.92 / 79.92) and the same AI limits, changed on 11 Dec at 18:15 UTC by a database change, not by a Command Center user. The owner says they must stay unconfigured; confirm before they are switched back to drafts.
+- Not exercised on live data: an actual AI update and reaching the limit (needs the isolated test copy).

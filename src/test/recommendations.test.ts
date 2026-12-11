@@ -4,6 +4,7 @@ import type { EventSummary } from "@/domain/events";
 import { EMPTY_PLANS, type Dismissal, type MemberPlans } from "@/domain/recommendations";
 import type { MemberCard } from "@/domain/types";
 import {
+  aiUsage,
   aiErrorCode,
   cosine,
   describeMember,
@@ -225,5 +226,21 @@ describe("declared interests and plans", () => {
     expect(parsePlanVisibility(null)).toEqual(EMPTY_PLANS.visibility);
     expect(hasPlans(EMPTY_PLANS)).toBe(false);
     expect(hasPlans({ ...EMPTY_PLANS, openToLocalInvites: true })).toBe(false);
+  });
+});
+
+describe("AI update allowance shown to the member", () => {
+  it("shows used and left against the plan limit (Plus: 3 per day)", () => {
+    expect(aiUsage({ used: 1, dailyLimit: 3, oldestAt: "2026-12-11T10:00:00.000Z" })).toEqual({ used: 1, limit: 3, left: 2, percent: 33, nextAt: null });
+  });
+
+  it("names when the next update frees up once the limit is reached: 24 hours after the oldest counted one", () => {
+    const usage = aiUsage({ used: 1, dailyLimit: 1, oldestAt: "2026-12-11T10:00:00.000Z" });
+    expect(usage.left).toBe(0);
+    expect(usage.nextAt).toBe("2026-12-12T10:00:00.000Z");
+  });
+
+  it("never shows a negative remainder after a plan change to a lower limit", () => {
+    expect(aiUsage({ used: 5, dailyLimit: 3, oldestAt: null })).toMatchObject({ left: 0, percent: 100, nextAt: null });
   });
 });

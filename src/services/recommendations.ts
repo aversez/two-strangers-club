@@ -1,3 +1,4 @@
+import { AI_WINDOW_MS } from "@/lib/recommendations";
 import type { AiAllowance, Dismissal, MemberPlans, RecommendationBrief, VisiblePlans } from "@/domain/recommendations";
 import { supabase } from "@/integrations/supabase/client";
 import { ServiceError, unwrap } from "@/lib/errors";
@@ -73,9 +74,14 @@ export async function deleteBrief(entityId: string): Promise<void> {
 }
 
 export async function fetchAiAllowance(): Promise<AiAllowance> {
-  const rows = unwrap(await supabase.rpc("my_ai_recommendation_allowance")) ?? [];
-  const row = rows[0];
-  return { used: row?.used ?? 0, dailyLimit: row?.daily_limit ?? 0 };
+  const since = new Date(Date.now() - AI_WINDOW_MS).toISOString();
+  const [allowance, oldest] = await Promise.all([
+    supabase.rpc("my_ai_recommendation_allowance"),
+    // Own rows only (row-level security); a row exists only for an update that succeeded.
+    supabase.from("ai_recommendation_runs").select("created_at").gt("created_at", since).order("created_at", { ascending: true }).limit(1),
+  ]);
+  const row = (unwrap(allowance) ?? [])[0];
+  return { used: row?.used ?? 0, dailyLimit: row?.daily_limit ?? 0, oldestAt: (unwrap(oldest) ?? [])[0]?.created_at ?? null };
 }
 
 /** Suggestions this member removed. */

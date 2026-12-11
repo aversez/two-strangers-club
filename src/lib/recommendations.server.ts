@@ -78,7 +78,7 @@ export async function writeReasons(query: string, items: { ref: string; kind: "e
   return text;
 }
 
-/** Gives a counted request back after the AI service failed, so a failure does not cost the member their allowance. */
+/** Removes the reserved update after a failure: only an update that succeeded counts against the member's daily limit. */
 async function releaseRun(runId: string): Promise<void> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -179,6 +179,11 @@ export async function buildAiRecommendations(supabase: Client, locale: Locale): 
     .from("recommendation_briefs")
     .update({ result: result as unknown as Json, result_at: new Date().toISOString() })
     .eq("profile_id", entityId);
-  if (saved.error) logFailure("save", saved.error.message);
+  if (saved.error) {
+    // Nothing was stored for the member to come back to, so the update does not count.
+    logFailure("save", saved.error.message);
+    await releaseRun(claim.data);
+    return failure("AI_UNAVAILABLE");
+  }
   return { ok: true, result };
 }

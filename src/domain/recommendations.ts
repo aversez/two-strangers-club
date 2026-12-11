@@ -84,6 +84,17 @@ export interface RecommendationBrief {
 export interface AiAllowance {
   used: number;
   dailyLimit: number;
+  /** When the oldest counted update was made; it frees up 24 hours later. Null when none is counted. */
+  oldestAt: string | null;
+}
+
+export interface AiUsage {
+  used: number;
+  limit: number;
+  left: number;
+  percent: number;
+  /** When the next update becomes possible; set only while the limit is reached. */
+  nextAt: string | null;
 }
 
 export const AI_ERROR_CODES = ["AI_DISABLED", "AI_CONSENT_REQUIRED", "AI_LIMIT_REACHED", "AI_BRIEF_EMPTY", "AI_NO_CANDIDATES", "AI_CREDITS", "AI_BUSY", "AI_UNAVAILABLE", "MEMBER_UNAVAILABLE"] as const;

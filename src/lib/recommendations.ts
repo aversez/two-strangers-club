@@ -21,6 +21,7 @@ import {
   type RecommendationPick,
   type VisiblePlans,
 } from "@/domain/recommendations";
+import type { AiAllowance, AiUsage } from "@/domain/recommendations";
 import type { AccountType, MemberCard } from "@/domain/types";
 import { computeMatch, type MatchProfile, type MatchWeights } from "@/lib/matching";
 
@@ -316,4 +317,17 @@ export function isEventCategory(value: string): value is EventCategory {
 export function aiErrorCode(message: string): AiErrorCode | null {
   const code = /[A-Z][A-Z_]{3,}/.exec(message)?.[0];
   return (AI_ERROR_CODES as readonly string[]).includes(code ?? "") ? (code as AiErrorCode) : null;
+}
+
+/** The AI allowance is counted over a rolling 24 hours. */
+export const AI_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** What the member is shown about their AI updates: used, limit, and when the next one frees up once the limit is reached. */
+export function aiUsage(allowance: AiAllowance): AiUsage {
+  const limit = Math.max(0, allowance.dailyLimit);
+  const used = Math.max(0, allowance.used);
+  const left = Math.max(0, limit - used);
+  const percent = limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100));
+  const nextAt = left === 0 && allowance.oldestAt ? new Date(new Date(allowance.oldestAt).getTime() + AI_WINDOW_MS).toISOString() : null;
+  return { used, limit, left, percent, nextAt };
 }
