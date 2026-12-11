@@ -25,6 +25,7 @@ export const ENTITLEMENT_KEYS = [
   "events.discounts",
   "events.early_access",
   "events.exclusive",
+  "events.host",
   "concierge.requests",
 ] as const;
 export type EntitlementKey = (typeof ENTITLEMENT_KEYS)[number];

@@ -125,6 +125,12 @@ const BOTTOM = [
   { to: "/profile", label: "nav.profile", icon: UserRound },
 ] as const;
 
+function EmergencyCall() {
+  const { locale } = useI18n();
+  const label = { ro: "Urgență · apelează 112", de: "Notruf 112 anrufen", en: "Emergency · call 112" }[locale];
+  return <a href="tel:112" aria-label={label} title={label} className="inline-flex min-h-11 items-center rounded-full border border-destructive/50 px-3 text-sm font-semibold text-foreground">SOS · 112</a>;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const { t } = useI18n();
@@ -152,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
+            <EmergencyCall />
             <NotificationBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
@@ -174,7 +181,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <div className="sticky top-0 z-30 hidden justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
-          <NotificationBell />
+          <EmergencyCall />
+            <NotificationBell />
         </div>
 
         {banner && (

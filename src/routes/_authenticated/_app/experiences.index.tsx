@@ -1,3 +1,4 @@
+import { MemberHosting } from "@/components/events/MemberHosting";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarHeart, Ticket } from "lucide-react";
 import { useState } from "react";
@@ -33,6 +34,7 @@ function ExperiencesPage() {
   return (
     <div>
       <PageHeader title={t("exp.title")} subtitle={t("exp.subtitle")} />
+      <MemberHosting />
       <div role="group" aria-label={t("exp.filter_label")} className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((value) => (
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={cn("shrink-0 rounded-full border px-4 py-1.5 text-sm transition-colors hover:border-champagne", filter === value ? "border-foreground bg-foreground text-background" : "text-muted-foreground")}>

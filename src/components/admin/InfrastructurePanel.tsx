@@ -1,3 +1,5 @@
+import { ProductionMonitor } from "./ProductionMonitor";
+import { HostAdministration } from "./HostAdministration";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -31,6 +33,8 @@ export function InfrastructurePanel({ open }: { open: (tab: string) => void }) {
   const minutes = Number(job?.schedule.match(/^\*\/(\d+)/)?.[1]) || 5;
   return (
     <section className="space-y-6">
+      <HostAdministration />
+      <ProductionMonitor />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl">{t("admin.tab_infrastructure")}</h2>
         <Button

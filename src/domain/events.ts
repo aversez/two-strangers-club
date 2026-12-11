@@ -48,6 +48,8 @@ export interface EventSummary {
 
 /** Full page of an experience. Address and arrival notes are null until the member's place is confirmed. */
 export interface EventDetail extends EventSummary {
+  member_hosted?: boolean;
+  is_mine?: boolean;
   description: string;
   requirements: string | null;
   includes: string | null;

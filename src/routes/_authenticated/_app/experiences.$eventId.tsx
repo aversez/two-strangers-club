@@ -1,3 +1,4 @@
+import { ReportHostedEvent } from "@/components/events/ReportHostedEvent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CalendarHeart } from "lucide-react";
 import type { ReactNode } from "react";
@@ -134,6 +135,7 @@ function ExperiencePage() {
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start">
           <BookingPanel event={data} scannedCode={arrive} />
+          {data.member_hosted && !data.is_mine && <ReportHostedEvent id={data.id}/> }
         </div>
       </div>
     </article>
