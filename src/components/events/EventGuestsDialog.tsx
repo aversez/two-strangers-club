@@ -2,6 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
 import { DemoBadge } from "@/components/common/controls";
+import { TicketScanner } from "@/components/events/TicketScanner";
 import { ArrivalCode } from "@/components/events/ArrivalCode";
 import { BookingStatusBadge } from "@/components/events/EventCard";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
@@ -68,6 +69,7 @@ export function EventGuestsDialog({ event, onClose }: { event: AdminEvent; onClo
           </Button>
         </form>
 
+        <TicketScanner onTicket={setCode} />
         <ArrivalCode event={event} />
 
         {bookings.isPending ? (
