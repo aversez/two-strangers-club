@@ -56,12 +56,8 @@ Documented only, not started; the module is described in `roadmap-marketplace.md
 - **Professional and venue-staff screens:** calendar and shifts, incoming requests, accept/decline, order queue, check-in at the venue, safety button. To decide: inside the member app behind a role switch, or a second "partner" app built from the same codebase (still iOS and Android together).
 - **Native functions:** camera for check-in codes and document capture during verification, push for booking and order states, location only while it is needed and only with consent, calendar export, deep links to venues and reservations.
 - **Payments:** reservations, food and drinks, travel and on-site services are real-world services, so card payment is allowed in the apps (no in-app purchase); needs the marketplace payment setup from the web first.
-- **Scope in the store apps:** the general, non-adult scope only — travel, restaurants, bars and venues, reservations, menus and pre-orders, host/hostess services. Alcohol ordering needs age checks and country restrictions in both stores.
-- **Policy gate for adult entertainment (details and sources in `roadmap-marketplace.md`; checked 7 Dec 2026; no store approval exists or is claimed):**
-  - Google Play's Inappropriate Content policy does not allow apps that promote sex-related entertainment or services that may be interpreted as soliciting sexual acts for compensation. A striptease listing can fall under it even though the product forbids escort and sexual services. **Default decision: the Android store build does not include or promote striptease / adult-performer booking** until a compliance analysis and explicit written confirmation from Google.
-  - Apple's App Review Guideline 1.1.4 forbids overtly sexual or pornographic material and apps that may be used to facilitate prostitution, trafficking or exploitation. **The iOS build excludes the category by default as well**, until an individual analysis and Apple's answer.
-  - The category is never hidden from review, renamed, or switched on after review. No links or hand-offs from the store apps to it while it is excluded.
-  - An 18+/17+ rating does not remove this risk and is not used as the reason to include the category.
-  - The category may be designed separately for the web only, after a local legal opinion and payment-provider review.
-- **Order:** same order as the web module for the general scope (catalog and reservations, orders, payments and disputes, travel, hosts), each step on iOS and Android before the next one starts. Adult entertainment is not in this order.
+- **Scope in the store apps:** travel, restaurants, bars and venues, reservations, menus and pre-orders, host/hostess services. Alcohol ordering needs age checks and country restrictions in both stores.
+- **Not in scope on any platform (owner decision, 7 Dec 2026):** booking of striptease / adult entertainment performers.
+- **Promoted content:** none today; if partner-paid placements are ever added they carry a "Promoted" label and sit apart from organic suggestions in both apps, under the same rules as the web.
+- **Order:** same order as the web module (catalog and reservations, orders, payments and disputes, travel, hosts), each step on iOS and Android before the next one starts.
 
