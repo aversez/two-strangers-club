@@ -69,7 +69,8 @@ function AuthPage() {
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
     if (mode === "reset") {
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+      if (error) return void toast.error(t("common.error"));
       setResetSent(true);
       return;
     }
