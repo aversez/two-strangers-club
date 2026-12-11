@@ -594,6 +594,8 @@ export type Database = {
       }
       event_bookings: {
         Row: {
+          attendee_nickname: string | null
+          attendee_visibility: string
           checked_in_at: string | null
           checked_in_by: string | null
           created_at: string
@@ -609,6 +611,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attendee_nickname?: string | null
+          attendee_visibility?: string
           checked_in_at?: string | null
           checked_in_by?: string | null
           created_at?: string
@@ -623,6 +627,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attendee_nickname?: string | null
+          attendee_visibility?: string
           checked_in_at?: string | null
           checked_in_by?: string | null
           created_at?: string
@@ -695,9 +701,11 @@ export type Database = {
           cover_image: string | null
           created_at: string
           created_by: string | null
+          delayed_address: boolean
           description: string
           early_access_until: string | null
           ends_at: string | null
+          hotel_stars: number | null
           id: string
           includes: string | null
           is_demo: boolean
@@ -728,9 +736,11 @@ export type Database = {
           cover_image?: string | null
           created_at?: string
           created_by?: string | null
+          delayed_address?: boolean
           description?: string
           early_access_until?: string | null
           ends_at?: string | null
+          hotel_stars?: number | null
           id?: string
           includes?: string | null
           is_demo?: boolean
@@ -760,9 +770,11 @@ export type Database = {
           cover_image?: string | null
           created_at?: string
           created_by?: string | null
+          delayed_address?: boolean
           description?: string
           early_access_until?: string | null
           ends_at?: string | null
+          hotel_stars?: number | null
           id?: string
           includes?: string | null
           is_demo?: boolean
@@ -2332,6 +2344,34 @@ export type Database = {
       claim_ai_recommendation: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      club_admin_infrastructure: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      club_admin_schedule_locations: {
+        Args: { _active: boolean; _minutes: number }
+        Returns: undefined
+      }
+      club_event_options: { Args: { _event_id: string }; Returns: Json }
+      club_event_stars: {
+        Args: { _id: string; _stars: number }
+        Returns: undefined
+      }
+      club_event_visibility: {
+        Args: { _id: string; _mode: string; _nickname: string }
+        Returns: undefined
+      }
+      club_hotel_offers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          event_id: string
+          stars: number
+        }[]
+      }
+      club_notify_event_locations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       complete_onboarding: {
         Args: {
