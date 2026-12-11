@@ -4,7 +4,9 @@ import { useState } from "react";
 
 import { EmptyState, PageHeader } from "@/components/common/controls";
 import { BookingStatusBadge, EventCard } from "@/components/events/EventCard";
+import { SuggestedStrip } from "@/components/recommendations/Suggested";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMe } from "@/hooks/use-club";
 import { useEvents, useMyBookings } from "@/hooks/use-events";
 import { useI18n } from "@/i18n";
 import { eventDateTime } from "@/lib/events";
@@ -19,6 +21,7 @@ type Filter = "all" | "signature" | "mine";
 const FILTERS: readonly Filter[] = ["all", "signature", "mine"];
 
 function ExperiencesPage() {
+  const me = useMe();
   const { t, locale } = useI18n();
   const [filter, setFilter] = useState<Filter>("all");
   const events = useEvents();
@@ -37,6 +40,8 @@ function ExperiencesPage() {
           </button>
         ))}
       </div>
+
+      {filter === "all" && me.status === "approved" && <SuggestedStrip kind="events" />}
 
       {pending ? (
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

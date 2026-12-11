@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ChipSelect, EmptyState, PageHeader } from "@/components/common/controls";
 import { matchFor } from "@/components/members/match";
 import { MemberTile } from "@/components/members/MemberTile";
+import { SuggestedStrip } from "@/components/recommendations/Suggested";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -178,6 +179,7 @@ function DiscoverPage() {
         <EmptyState icon={<Lock />} title={t("discover.locked_title")} text={t("discover.locked_text")} />
       ) : (
         <>
+          <SuggestedStrip kind="members" />
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <div className="w-full max-w-xs">
             <Select

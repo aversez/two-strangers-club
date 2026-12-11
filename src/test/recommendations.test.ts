@@ -1,8 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventSummary } from "@/domain/events";
+import { EMPTY_PLANS, type Dismissal, type MemberPlans } from "@/domain/recommendations";
 import type { MemberCard } from "@/domain/types";
-import { aiErrorCode, cosine, describeMember, eligibleEvents, eligibleMembers, parseReasons, parseStoredResult, rankBySimilarity, suggestEvents, type SuggestionProfile } from "@/lib/recommendations";
+import {
+  aiErrorCode,
+  cosine,
+  describeMember,
+  describeQuery,
+  eligibleEvents,
+  eligibleMembers,
+  hasPlans,
+  parsePlanVisibility,
+  parseReasons,
+  parseStoredResult,
+  rankBySimilarity,
+  rankMembers,
+  sharedPlans,
+  suggestEvents,
+  withoutDismissed,
+  type SuggestionProfile,
+} from "@/lib/recommendations";
 
 const NOW = new Date("2027-01-01T12:00:00Z").getTime();
 
@@ -140,5 +158,72 @@ describe("AI suggestions", () => {
   it("reads the daily limit rule from a database error", () => {
     expect(aiErrorCode("AI_LIMIT_REACHED")).toBe("AI_LIMIT_REACHED");
     expect(aiErrorCode("permission denied")).toBeNull();
+  });
+});
+
+describe("declared interests and plans", () => {
+  const plans: MemberPlans = { ...EMPTY_PLANS, activities: ["sailing"], eventCategories: ["networking"], destinations: "Lisbon and Munich", periodFrom: "2027-01-20", periodTo: "2027-02-10" };
+
+  it("puts an experience of a chosen kind, in a planned place and period, first and says why", () => {
+    const list = [event({ id: "cocktail", category: "cocktail_evening", city: "Vienna" }), event({ id: "network", category: "networking", city: "Munich", starts_at: "2027-02-01T18:00:00Z" })];
+    const result = suggestEvents(me, list, 4, NOW, { plans });
+    // cocktail: jazz + wine (4) + friendship + events (4) + same city (2) = 10; network: chosen kind (4) + planned place (3) + within period (1) = 8
+    expect(result.map((entry) => entry.event.id)).toEqual(["cocktail", "network"]);
+    expect(result[1]?.reasons.map((reason) => reason.kind)).toEqual(["chosen_kind", "destination", "period"]);
+    // without plans the networking evening does not fit this profile at all
+    expect(suggestEvents(me, list, 4, NOW).map((entry) => entry.event.id)).toEqual(["cocktail"]);
+  });
+
+  it("does not suggest an experience only because its date falls in the planned period", () => {
+    const onlyPeriod: MemberPlans = { ...EMPTY_PLANS, periodFrom: "2027-01-20", periodTo: "2027-02-10" };
+    expect(suggestEvents({ ...me, interests: [], intentions: [], travel_styles: [], city: null }, [event({ id: "network", category: "networking" })], 4, NOW, { plans: onlyPeriod })).toEqual([]);
+  });
+
+  it("counts a wanted activity like a profile interest", () => {
+    const result = suggestEvents({ ...me, interests: [], intentions: [], travel_styles: [], city: null }, [event({ id: "sail", category: "adventure" })], 4, NOW, { plans: { ...EMPTY_PLANS, activities: ["sailing"] } });
+    expect(result[0]?.reasons).toEqual([{ kind: "interests", items: ["sailing"] }]);
+  });
+
+  it("hide removes one experience; not interested also removes its kind", () => {
+    const list = [event({ id: "a", category: "cultural" }), event({ id: "b", category: "cultural" }), event({ id: "c", category: "adventure" }), event({ id: "d", category: "adventure" })];
+    const dismissals: Dismissal[] = [
+      { targetKind: "event", targetId: "a", reason: "hidden", category: null },
+      { targetKind: "event", targetId: "c", reason: "not_interested", category: "adventure" },
+      { targetKind: "member", targetId: "b", reason: "not_interested", category: null },
+    ];
+    expect(withoutDismissed(list, dismissals).map((e) => e.id)).toEqual(["b"]);
+  });
+
+  it("suggests only members the database allows, and lifts those with shared visible plans", () => {
+    const cards = [card({ id: "allowed" }), card({ id: "shared" }), card({ id: "not-allowed" })];
+    const theirPlans = new Map([
+      ["shared", { activities: ["sailing"], eventCategories: [] }],
+      ["not-allowed", { activities: ["sailing"], eventCategories: ["networking"] }],
+    ]);
+    const ranked = rankMembers(me, cards, undefined, 10, { allowedIds: new Set(["allowed", "shared"]), plans, theirPlans });
+    expect(ranked.map((c) => c.id)).toEqual(["shared", "allowed"]);
+  });
+
+  it("names only plans both members declared", () => {
+    expect(sharedPlans(plans, { activities: ["sailing", "yoga"], eventCategories: ["cultural"] })).toEqual([{ kind: "activities", items: ["sailing"] }]);
+    expect(sharedPlans(plans, undefined)).toEqual([]);
+  });
+
+  it("sends the member's own plans to the AI service, and of others only catalogue choices", () => {
+    const query = describeQuery(me, "", "", plans);
+    expect(query).toContain("sailing");
+    expect(query).toContain("Lisbon");
+    expect(query).toContain("2027-01-20");
+    const other = describeMember(card({}), { activities: ["yoga"], eventCategories: ["cultural"] });
+    expect(other).toContain("yoga");
+    expect(other).toContain("cultural");
+    for (const secret of ["Clara", "34", "Surgeon", "private story"]) expect(other).not.toContain(secret);
+  });
+
+  it("treats missing or unknown visibility as private", () => {
+    expect(parsePlanVisibility({ activities: "members", travel: "everyone" })).toEqual({ activities: "members", event_categories: "private", travel: "private" });
+    expect(parsePlanVisibility(null)).toEqual(EMPTY_PLANS.visibility);
+    expect(hasPlans(EMPTY_PLANS)).toBe(false);
+    expect(hasPlans({ ...EMPTY_PLANS, openToLocalInvites: true })).toBe(false);
   });
 });

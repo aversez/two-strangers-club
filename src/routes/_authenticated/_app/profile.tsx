@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/controls";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
+import { PlansPanel } from "@/components/recommendations/PlansPanel";
 import { AboutFields, draftFromProfile, draftToUpdate, IntentionsField, PreferenceFields, StoryField, type ProfileDraft } from "@/components/members/ProfileFields";
 import { VerificationProgress } from "@/components/members/VerificationProgress";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,9 @@ function ProfilePage() {
               {t("common.save")}
             </Button>
           </div>
+          <Panel title={t("plans.title")} text={t("plans.text")}>
+            <PlansPanel idPrefix="profile-plans" showForYouLink />
+          </Panel>
         </TabsContent>
 
         <TabsContent value="privacy" className="mt-6 space-y-6">

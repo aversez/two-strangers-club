@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { DeleteAccountButton } from "@/components/account/DeleteAccountButton";
+import { PlansPanel } from "@/components/recommendations/PlansPanel";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { LanguageSwitcher } from "@/components/common/controls";
 import { AboutFields, draftFromProfile, draftToUpdate, IntentionsField, PreferenceFields, StoryField, type ProfileDraft } from "@/components/members/ProfileFields";
@@ -210,7 +211,18 @@ function OnboardingPage() {
             </div>
           )}
           {step === 3 && <IntentionsField draft={draft} onChange={patch} />}
-          {step === 4 && <PreferenceFields draft={draft} onChange={patch} />}
+          {step === 4 && (
+            <div className="space-y-8">
+              <PreferenceFields draft={draft} onChange={patch} />
+              <section aria-labelledby="onb-plans" className="space-y-4 border-t pt-8">
+                <h2 id="onb-plans" className="text-2xl">
+                  {t("plans.title")}
+                </h2>
+                <p className="text-sm text-muted-foreground">{t("plans.onboarding_text")}</p>
+                <PlansPanel idPrefix="onb-plans" />
+              </section>
+            </div>
+          )}
           {step === 5 && <StoryField draft={draft} onChange={patch} />}
           {step === 6 && (
             <ul className="space-y-4">

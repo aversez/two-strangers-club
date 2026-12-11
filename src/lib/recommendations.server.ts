@@ -2,12 +2,12 @@ import { GatewayError, PaymentRequiredError, RateLimitError, generateEmbeddings,
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { EventSummary } from "@/domain/events";
-import { EVENT_CANDIDATES, MAX_EVENT_PICKS, MAX_MEMBER_PICKS, MEMBER_CANDIDATES, type AiErrorCode, type AiOutcome, type AiRecommendations } from "@/domain/recommendations";
+import { EVENT_CANDIDATES, MAX_EVENT_PICKS, MAX_MEMBER_PICKS, MEMBER_CANDIDATES, type AiErrorCode, type AiOutcome, type AiRecommendations, type Dismissal, type MemberPlans, type VisiblePlans } from "@/domain/recommendations";
 import type { MemberCard } from "@/domain/types";
 import type { Locale } from "@/i18n";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { parseMatchWeights } from "@/lib/matching";
-import { aiErrorCode, describeEvent, describeMember, describeQuery, eligibleEvents, parseReasons, rankBySimilarity, rankMembers, toPicks, type SuggestionProfile } from "@/lib/recommendations";
+import { aiErrorCode, describeEvent, describeMember, describeQuery, eligibleEvents, hasPlans, isEventCategory, parsePlanVisibility, parseReasons, rankBySimilarity, rankMembers, toPicks, withoutDismissed, type SuggestionProfile } from "@/lib/recommendations";
 
 type Client = SupabaseClient<Database>;
 
@@ -97,28 +97,48 @@ export async function buildAiRecommendations(supabase: Client, locale: Locale): 
   if (entity.error || !entity.data) return failure("MEMBER_UNAVAILABLE");
   const entityId = entity.data;
 
-  const [brief, profile, cards, events, weights] = await Promise.all([
-    supabase.from("recommendation_briefs").select("interests_text, plans_text, ai_consent_at").eq("profile_id", entityId).maybeSingle(),
+  const [brief, profile, cards, events, weights, allowed, dismissed] = await Promise.all([
+    supabase.from("recommendation_briefs").select("interests_text, plans_text, ai_consent_at, activities, event_categories, destinations, period_from, period_to, open_to_local_invites, field_visibility").eq("profile_id", entityId).maybeSingle(),
     supabase.from("profiles").select("account_type, intentions, interests, personal_values, travel_styles, lifestyle, languages, city, country").eq("id", entityId).maybeSingle(),
     supabase.rpc("member_cards", {}),
     supabase.rpc("events_list"),
     supabase.from("platform_settings").select("value").eq("key", "matching.weights").maybeSingle(),
+    // The database decides who may be suggested at all: both sides eligible and visible to each other, no block or report.
+    supabase.rpc("suggestion_member_ids"),
+    supabase.from("recommendation_dismissals").select("target_kind, target_id, reason, category").eq("profile_id", entityId),
   ]);
-  if (brief.error || profile.error || cards.error || events.error || !profile.data) return failure("AI_UNAVAILABLE");
+  if (brief.error || profile.error || cards.error || events.error || allowed.error || dismissed.error || !profile.data) return failure("AI_UNAVAILABLE");
   if (!brief.data?.ai_consent_at) return failure("AI_CONSENT_REQUIRED");
-  if (!brief.data.interests_text.trim() && !brief.data.plans_text.trim()) return failure("AI_BRIEF_EMPTY");
+  const plans: MemberPlans = {
+    activities: brief.data.activities,
+    eventCategories: brief.data.event_categories.filter(isEventCategory),
+    destinations: brief.data.destinations,
+    periodFrom: brief.data.period_from,
+    periodTo: brief.data.period_to,
+    openToLocalInvites: brief.data.open_to_local_invites,
+    visibility: parsePlanVisibility(brief.data.field_visibility),
+  };
+  if (!brief.data.interests_text.trim() && !brief.data.plans_text.trim() && !hasPlans(plans)) return failure("AI_BRIEF_EMPTY");
+
+  const allowedIds = new Set(allowed.data ?? []);
+  const others = await supabase.rpc("member_plans", { _ids: [...allowedIds] });
+  if (others.error) return failure("AI_UNAVAILABLE");
+  const theirPlans = new Map<string, VisiblePlans>((others.data ?? []).map((row) => [row.profile_id, { activities: row.activities, eventCategories: row.event_categories }]));
+  const dismissals: Dismissal[] = (dismissed.data ?? []).flatMap((row) =>
+    row.target_kind === "event" && (row.reason === "hidden" || row.reason === "not_interested") ? [{ targetKind: "event" as const, targetId: row.target_id, reason: row.reason, category: row.category }] : [],
+  );
 
   const me: SuggestionProfile = profile.data;
-  const memberPool = rankMembers(me, (cards.data ?? []) as unknown as MemberCard[], parseMatchWeights(weights.data?.value), MEMBER_CANDIDATES);
-  const eventPool = eligibleEvents((events.data ?? []) as unknown as EventSummary[], me.account_type).slice(0, EVENT_CANDIDATES);
+  const memberPool = rankMembers(me, (cards.data ?? []) as unknown as MemberCard[], parseMatchWeights(weights.data?.value), MEMBER_CANDIDATES, { allowedIds, plans, theirPlans });
+  const eventPool = withoutDismissed(eligibleEvents((events.data ?? []) as unknown as EventSummary[], me.account_type), dismissals).slice(0, EVENT_CANDIDATES);
   if (memberPool.length === 0 && eventPool.length === 0) return failure("AI_NO_CANDIDATES");
 
   const claim = await supabase.rpc("claim_ai_recommendation");
   if (claim.error || !claim.data) return failure(aiErrorCode(claim.error?.message ?? "") ?? "AI_UNAVAILABLE");
 
-  const query = describeQuery(me, brief.data.interests_text, brief.data.plans_text);
+  const query = describeQuery(me, brief.data.interests_text, brief.data.plans_text, plans);
   const eventTexts = new Map(eventPool.map((event) => [event.id, describeEvent(event)]));
-  const memberTexts = new Map(memberPool.map((card) => [card.id, describeMember(card)]));
+  const memberTexts = new Map(memberPool.map((card) => [card.id, describeMember(card, theirPlans.get(card.id))]));
 
   let eventIds: string[];
   let memberIds: string[];
