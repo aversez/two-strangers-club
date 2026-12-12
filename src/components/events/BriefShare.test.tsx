@@ -161,13 +161,13 @@ it("sends named rounds only and asks before attaching a YouTube id", () => {
   const button = screen.getByText("Send Brief · 1");
   expect(button).toBeDisabled();
   fireEvent.click(screen.getByLabelText(/I reviewed/));
-  fireEvent.click(button);
-  expect(send.mock.calls[0]?.[1]).toEqual([{ title: "Film", seconds: 20 }]);
+  expect(button).toBeDisabled();
+  expect(send).not.toHaveBeenCalled();
   fireEvent.click(screen.getByLabelText(/I have permission to share/));
   expect(button).toBeDisabled();
   fireEvent.click(screen.getByLabelText(/I reviewed/));
   fireEvent.click(button);
-  expect(send.mock.calls[1]?.[1]).toEqual([
+  expect(send.mock.calls[0]?.[1]).toEqual([
     { title: "Film", seconds: 20, youtube: "abcdef12345" },
   ]);
 });
@@ -179,7 +179,7 @@ it("creates an external invitation only with a pledge and valid email, without a
   fireEvent.change(screen.getByRole("textbox"), {
     target: { value: "guest@example.org" },
   });
-  for (const box of screen.getAllByRole("checkbox").slice(1))
+  for (const box of screen.getAllByRole("checkbox"))
     fireEvent.click(box);
   fireEvent.click(button);
   await screen.findByText(/#invite=/);
@@ -187,7 +187,7 @@ it("creates an external invitation only with a pledge and valid email, without a
     data: {
       email: "guest@example.org",
       vouch: true,
-      game: { rounds: [{ title: "Film", seconds: 20 }] },
+      game: { rounds: [{ title: "Film", seconds: 20, youtube: "abcdef12345" }] },
     },
   });
 });
@@ -254,4 +254,25 @@ it("keeps the custom game intact when there is no eligible connection", async ()
   fireEvent.click(screen.getByText("Preview invitation · 1"));
   expect(screen.getByText("My custom round")).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Email" })).toBeVisible();
+});
+
+it("keeps a connection with an active game visible and blocks duplicate sending", () => {
+  const send = vi.fn();
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <GameRecipient busy={["ab011330-f33e-4e56-8aba-e1588e5bb987"]}
+          draft={[{ title: "Selected activity", seconds: 20 }]} pending={false} send={send} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByText("Connection"));
+  expect(screen.getByRole("option", { name: /Test connection/ })).toBeVisible();
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "ab011330-f33e-4e56-8aba-e1588e5bb987" },
+  });
+  fireEvent.click(screen.getByLabelText(/I reviewed/));
+  expect(screen.getByText("Send Brief · 1")).toBeDisabled();
+  expect(send).not.toHaveBeenCalled();
 });
