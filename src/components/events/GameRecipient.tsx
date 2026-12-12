@@ -226,12 +226,16 @@ export function GameRecipient({
   send,
   pending,
   flow,
+  onCloseActive,
+  refreshRooms,
 }: {
   flow?: InviteFlow | undefined;
   draft: Rounds;
   busy: string[];
   send: (peer: string, rounds: Rounds, name: string) => void;
   pending: boolean;
+  onCloseActive?: (peer: string) => void;
+  refreshRooms?: () => void;
 }) {
   const { t } = useI18n();
   const me = useMe();
@@ -241,7 +245,7 @@ export function GameRecipient({
   const [consent, agree] = useState("");
   const [media, include] = useState("");
   const eligible = members.data?.filter(
-    (m) => !m.is_demo && !busy.includes(m.id),
+    (m) => !m.is_demo,
   );
   const [search, setSearch] = useState("");
   const matching = eligible?.filter((m) => m.id === peer || m.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -266,6 +270,7 @@ export function GameRecipient({
       (r) => Number.isInteger(r.seconds) && r.seconds > 0 && r.seconds <= 86400,
     );
   const selected = eligible?.find((m) => m.id === peer);
+  const active = Boolean(peer && busy.includes(peer));
   const review = flow?.preview ?? false;
   const editing = !flow || !review;
   const icons = { local: Smartphone, internal: UsersRound, external: Mail };
@@ -337,24 +342,32 @@ export function GameRecipient({
                   >
                     <option value="">{t("room.peer")}</option>
                     {matching?.map((m) => (
-                      <option key={m.id} value={m.id}>{m.display_name}</option>
+                      <option key={m.id} value={m.id}>{m.display_name}{busy.includes(m.id) ? ` · ${t("room.active")}` : ""}</option>
                     ))}
                   </select>
                 </>
               )}
-              {(members.isError || eligible?.length === 0) && (
+              {(members.isError || members.data) && (
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" disabled={members.isFetching || pending}
-                    onClick={() => void members.refetch()}>{t("room.retry")}</Button>
-                  <Button type="button" variant="outline" disabled={pending} onClick={() => {
+                    onClick={() => { void members.refetch(); refreshRooms?.(); }}>{t("room.retry")}</Button>
+                  {(members.isError || eligible?.length === 0) && <Button type="button" variant="outline" disabled={pending} onClick={() => {
                     choose("external"); select(""); agree(""); include(""); setSearch("");
                     flow?.target("external", true);
-                  }}>{t("game.external")}</Button>
+                  }}>{t("game.external")}</Button>}
                 </div>
               )}
             </div>
           )}
         </>
+      )}
+      {type === "internal" && active && (
+        <div className="space-y-2 rounded-xl border p-3" role="status">
+          <p>{t("room.activeHint")}</p>
+          {onCloseActive && <Button type="button" variant="outline" disabled={pending} onClick={() => {
+            if (window.confirm(t("room.closeConfirm"))) onCloseActive(peer);
+          }}>{t("room.withdraw")}</Button>}
+        </div>
       )}
       {type !== "local" && (!flow || review) && (
         <>
@@ -410,7 +423,7 @@ export function GameRecipient({
               {!selected && <p role="alert">{t("room.connect")}</p>}
               <Button
                 className="invite-submit"
-                disabled={!ready || pending || !selected}
+                disabled={!ready || pending || !selected || active}
                 onClick={() => {
                   if (selected) send(peer, rounds, selected.display_name);
                   agree("");
