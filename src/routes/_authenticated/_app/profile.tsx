@@ -1,3 +1,5 @@
+import {Invitations} from "@/components/members/Invitations"
+import {ShortcutSettings} from "@/components/events/Safety"
 import {ProfileMedia} from "@/components/members/ProfileMedia"
 import { ProfileReviews } from "@/components/members/Meetings";
 import { DataPanel } from "@/components/account/DataPanel";
@@ -117,7 +119,7 @@ function ProfilePage() {
           </TabsList>
         </div>
 
-        <TabsContent value="profile" className="mt-6 space-y-6">
+        <TabsContent value="profile" className="mt-6 space-y-6">{me.status==="approved"&&<Invitations/>}
           <Panel>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
               <MemberAvatar name={me.profile.display_name} path={me.profile.avatar_url} className="size-24 text-[0.9rem]" />
@@ -225,7 +227,7 @@ function ProfilePage() {
               </div>
             </dl>
           </Panel>
-          <VerificationProgress me={me} />
+          <ShortcutSettings/><VerificationProgress me={me} />
           <DataPanel />
         </TabsContent>
       </Tabs>

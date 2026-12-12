@@ -1,3 +1,4 @@
+import {getReferrals,manageReferrals} from "@/lib/invites.functions"
 import {SafetyDesk} from "@/components/events/Safety"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -113,6 +114,10 @@ function AdminPage() {
   const audit = useQuery({ queryKey: ["admin", "audit"], queryFn: platform.fetchAuditLog, enabled: me.isStaff });
   const settings = useQuery(settingsQuery);
 
+  const referrals=useQuery({queryKey:["admin","referrals"],queryFn:()=>getReferrals(),enabled:me.isStaff,refetchInterval:30000})
+  const referral=(id:string)=>referrals.data?.members.find(r=>r.guest===id)
+  const blocked=(id:string)=>!!referrals.data?.blocked.includes(id)
+  const toggleInvite=useAdminAction((member:string)=>manageReferrals({data:{member,block:!blocked(member)}}).then(()=>{}),"common.saved")
   const setStatus = useAdminAction((input: { id: string; status: MembershipStatus }) => platform.setMemberStatus(input.id, input.status), "admin.status_updated");
   const setRole = useAdminAction((input: { userId: string; role: AppRole; grant: boolean }) => platform.setMemberRole(input.userId, input.role, input.grant), "admin.role_updated");
   const setVerification = useAdminAction((input: { id: string; status: "approved" | "rejected" }) => platform.setVerificationStatus(input.id, input.status, me.userId), "common.saved");
@@ -186,6 +191,8 @@ function AdminPage() {
                         <span className="flex items-center gap-2 whitespace-nowrap">
                           {member.display_name || "—"} {member.is_demo && <DemoBadge />}
                         </span>
+                        {referrals.data&&<div className="text-xs">{referral(member.id)?.issuer?<p>{t("ref.by")} · {name(referral(member.id)?.issuer??null)}</p>:!referral(member.id)&&<p>{t("ref.missing")}</p>}
+ {member.status==="approved"&&<Button size="sm" variant="ghost" disabled={toggleInvite.isPending} onClick={()=>toggleInvite.mutate(member.id)}>{t(blocked(member.id)?"ref.allow":"ref.block")}</Button>}</div>}
                         <span className="text-xs font-normal text-muted-foreground">{[member.age, member.city].filter(Boolean).join(" · ")}</span>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{member.email ?? "—"}</TableCell>
@@ -197,7 +204,7 @@ function AdminPage() {
                           </SelectTrigger>
                           <SelectContent>
                             {MEMBERSHIP_STATUSES.map((status) => (
-                              <SelectItem key={status} value={status}>
+                              <SelectItem disabled={status==="approved"&&!referral(member.id)} key={status} value={status}>
                                 {opt("status", status)}
                               </SelectItem>
                             ))}
@@ -333,7 +340,7 @@ function AdminPage() {
           ) : (
             <div className="divide-y rounded-3xl border bg-card px-6 py-2">
               <SettingRow id="set-manual" title={t("admin.set_manual")} text={t("admin.set_manual_text")}>
-                <Switch id="set-manual" checked={settings.data.manualApproval} onCheckedChange={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.manualApproval, value })} />
+                <Switch id="set-manual" checked={settings.data.manualApproval} disabled />
               </SettingRow>
               <SettingRow id="set-limit" title={t("admin.set_daily_limit")}>
                 <NumberSetting id="set-limit" value={settings.data.dailyRequestLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.dailyRequestLimit, value })} />
@@ -377,7 +384,16 @@ function AdminPage() {
               <SettingRow id="set-discovery" title={t("admin.set_discovery_limit")} text={t("admin.set_discovery_limit_text")}>
                 <NumberSetting id="set-discovery" value={settings.data.discoveryBaseLimit} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.discoveryBaseLimit, value })} />
               </SettingRow>
-              <SettingRow id="set-presence-minutes" title={t("admin.set_presence_minutes")} text={t("admin.set_presence_minutes_text")}>
+              <SettingRow id="sosBefore" title={t("sos.before")}>
+ <NumberSetting id="sosBefore" value={settings.data.sosBefore} onSave={value=>Number.isInteger(value)&&value>=1&&value<=1440?setSetting.mutate({key:platform.SETTING_KEYS.sosBefore,value}):toast.error(t("sos.range"))}/>
+ </SettingRow>
+ <SettingRow id="sosEvent" title={t("sos.event")}>
+ <NumberSetting id="sosEvent" value={settings.data.sosEvent} onSave={value=>Number.isInteger(value)&&value>=1&&value<=1440?setSetting.mutate({key:platform.SETTING_KEYS.sosEvent,value}):toast.error(t("sos.range"))}/>
+ </SettingRow>
+ <SettingRow id="sosQr" title={t("sos.qr")}>
+ <NumberSetting id="sosQr" value={settings.data.sosQr} onSave={value=>Number.isInteger(value)&&value>=1&&value<=1440?setSetting.mutate({key:platform.SETTING_KEYS.sosQr,value}):toast.error(t("sos.range"))}/>
+ </SettingRow>
+ <SettingRow id="set-presence-minutes" title={t("admin.set_presence_minutes")} text={t("admin.set_presence_minutes_text")}>
                 <NumberSetting id="set-presence-minutes" value={settings.data.presenceDurationMinutes} onSave={(value) => setSetting.mutate({ key: platform.SETTING_KEYS.presenceDurationMinutes, value })} />
               </SettingRow>
               <SettingRow id="set-presence-checkins" title={t("admin.set_presence_checkins")}>

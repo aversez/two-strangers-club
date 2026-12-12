@@ -1,4 +1,4 @@
-import {SOS} from "@/components/events/Safety"
+import {SOS,SafetyProvider} from "@/components/events/Safety"
 import {usePlanSync} from "@/hooks/use-membership"
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <SafetyProvider key={me.userId}><div className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-8 overflow-y-auto border-r bg-sidebar px-4 py-6 lg:flex">
         <Link to="/home" className="px-3">
           <Wordmark />
@@ -208,6 +208,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-    </div>
+    </div></SafetyProvider>
   );
 }

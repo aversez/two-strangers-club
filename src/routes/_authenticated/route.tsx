@@ -1,3 +1,4 @@
+import {AdmissionGate} from "@/components/members/Invitations"
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { meQuery } from "@/hooks/use-club";
@@ -14,5 +15,5 @@ export const Route = createFileRoute("/_authenticated")({
     if (!me) throw redirect({ to: "/auth" });
     return { me };
   },
-  component: Outlet,
+  component: ()=> <AdmissionGate><Outlet/></AdmissionGate>,
 });

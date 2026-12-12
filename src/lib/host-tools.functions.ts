@@ -1,3 +1,4 @@
+import { safetyContexts } from "./safety.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -110,12 +111,19 @@ async function tag(id: string, booking: string, profile: string) {
     ),
   ).slice(0, 22);
 }
+export const getSafetyContexts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const profile = (await context.supabase.rpc("my_entity_id")).data;
+    if (!profile) throw Error("FORBIDDEN");
+    return safetyContexts(context, profile);
+  });
 export const raiseSOS = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
     z
       .object({
-        event: z.string().uuid().optional(),
+        source: z.string().regex(/^[0-9a-f-]{32,36}$/),
         host: z.boolean(),
         message: z.string().trim().max(250),
       })
@@ -123,16 +131,21 @@ export const raiseSOS = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const profile = (await context.supabase.rpc("my_entity_id")).data;
-    if (!profile || (!data.event && data.host)) throw Error("FORBIDDEN");
+    if (!profile) throw Error("FORBIDDEN");
+    const active = (await safetyContexts(context, profile)).options.find(
+      (x) => x.id === data.source && x.until > Date.now(),
+    );
+    if (!active || (data.host && !active.host)) throw Error("UNAVAILABLE");
+    const event = active.kind === "event" ? active.id : undefined;
     const db: SupabaseClient = supabaseAdmin;
     const id = crypto.randomUUID();
     let subject = "SOS · Club",
-      place = "";
-    if (data.event) {
+      place = active.kind + " · " + active.id;
+    if (event) {
       const { data: b } = await db
         .from("event_bookings")
         .select("id,seats,events!inner(title,city,host_profile_id,status)")
-        .eq("event_id", data.event)
+        .eq("event_id", event)
         .eq("profile_id", profile)
         .eq("status", "confirmed")
         .maybeSingle();
@@ -145,7 +158,7 @@ export const raiseSOS = createServerFn({ method: "POST" })
       )
         throw Error("UNAVAILABLE");
       subject = data.host
-        ? "SOS · " + data.event + " · " + (await tag(id, b.id, profile))
+        ? "SOS · " + event + " · " + (await tag(id, b.id, profile))
         : "SOS · Club";
       place = [e.title, e.city, b.id, b.seats].join(" · ");
     }
@@ -156,9 +169,7 @@ export const raiseSOS = createServerFn({ method: "POST" })
       details: JSON.stringify({ message: data.message, place }),
     });
     if (error) throw Error("FAILED");
-    await refreshSafety(
-      data.host && data.event ? ["club", data.event] : ["club"],
-    );
+    await refreshSafety(data.host && event ? ["club", event] : ["club"]);
     return id;
   });
 export const safetyDesk = createServerFn({ method: "POST" })

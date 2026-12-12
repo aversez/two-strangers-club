@@ -25,6 +25,9 @@ export interface PlatformSettings {
   /** Members the base plan sees in Discover; 0 = not set (no limit, extended discovery has no effect). */
   discoveryBaseLimit: number;
   presenceEnabled: boolean;
+  sosBefore: number;
+  sosEvent: number;
+  sosQr: number;
   presenceDurationMinutes: number;
   presenceDailyCheckinLimit: number;
   presenceDailyInviteLimit: number;
@@ -51,6 +54,9 @@ export const SETTING_KEYS = {
   aiDailyRecommendationLimit: "ai.daily_recommendation_limit",
   discoveryBaseLimit: "discovery.base_result_limit",
   presenceEnabled: "presence.enabled",
+  sosBefore: "safety.before_minutes",
+  sosEvent: "safety.event_minutes",
+  sosQr: "safety.qr_minutes",
   presenceDurationMinutes: "presence.duration_minutes",
   presenceDailyCheckinLimit: "presence.daily_checkin_limit",
   presenceDailyInviteLimit: "presence.daily_invite_limit",
@@ -65,7 +71,7 @@ function asNumber(value: unknown, fallback: number): number {
 }
 
 export async function fetchSettings(): Promise<PlatformSettings> {
-  const rows = unwrap(await supabase.from("platform_settings").select("key, value")) ?? [];
+  const rows = unwrap(await supabase.from("platform_settings").select("key, value").in("key",Object.values(SETTING_KEYS))) ?? [];
   const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
   return {
     manualApproval: map.get(SETTING_KEYS.manualApproval) === true,
@@ -84,6 +90,9 @@ export async function fetchSettings(): Promise<PlatformSettings> {
     aiDailyRecommendationLimit: asNumber(map.get(SETTING_KEYS.aiDailyRecommendationLimit), 1),
     discoveryBaseLimit: asNumber(map.get(SETTING_KEYS.discoveryBaseLimit), 0),
     presenceEnabled: map.get(SETTING_KEYS.presenceEnabled) === true,
+    sosBefore: asNumber(map.get(SETTING_KEYS.sosBefore), 60),
+    sosEvent: asNumber(map.get(SETTING_KEYS.sosEvent), 240),
+    sosQr: asNumber(map.get(SETTING_KEYS.sosQr), 120),
     presenceDurationMinutes: asNumber(map.get(SETTING_KEYS.presenceDurationMinutes), 120),
     presenceDailyCheckinLimit: asNumber(map.get(SETTING_KEYS.presenceDailyCheckinLimit), 20),
     presenceDailyInviteLimit: asNumber(map.get(SETTING_KEYS.presenceDailyInviteLimit), 10),

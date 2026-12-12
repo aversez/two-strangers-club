@@ -1,3 +1,4 @@
+import {LiveContest} from "@/components/admin/LiveContest"
 import { Crown, Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -32,6 +33,7 @@ export function AdminMemberships({ members, membersPending }: { members: AdminMe
 
   return (
     <div className="space-y-10">
+      <LiveContest/>
       <section aria-labelledby="plans-title">
         <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
           <div className="min-w-0">

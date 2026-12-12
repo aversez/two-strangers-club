@@ -1,3 +1,4 @@
+import {preflightInvitation} from "@/lib/invites.functions"
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
@@ -63,6 +64,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const mode: AuthMode = search.mode ?? "signin";
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code,setCode]=useState("")
   const [resetSent, setResetSent] = useState(false);
   const form = useForm<Credentials>({ resolver: zodResolver(mode === "reset" ? emailSchema : credentialsSchema), defaultValues: { email: "", password: "" } });
   const { errors, isSubmitting } = form.formState;
@@ -75,6 +77,7 @@ function AuthPage() {
       return;
     }
     if (mode === "signup") {
+      if(!await preflightInvitation({data:{email,code}}).catch(()=>false))return void toast.error(t("ref.invalid"))
       const { data, error } = await supabase.auth.signUp({ email, password: password ?? "", options: { emailRedirectTo: `${window.location.origin}/auth` } });
       if (error) return void toast.error(error.message);
       if (data.session) return void navigate({ to: "/home" });
@@ -127,7 +130,7 @@ function AuthPage() {
             <>
               <h1 className="text-4xl sm:text-5xl">{title}</h1>
               <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>
-              {mode !== "reset" && (
+              {mode === "signin" && (
                 <>
                   <Button
                     type="button"
@@ -151,7 +154,7 @@ function AuthPage() {
               ) : (
                 <form onSubmit={onSubmit} noValidate className={mode === "reset" ? "mt-8 space-y-4" : "space-y-4"}>
                   <div className="space-y-1.5">
-                    <Label htmlFor="email">{t("auth.email")}</Label>
+                    {mode==="signup"&&<><Label htmlFor="invite-code">{t("ref.code")}</Label><Input autoComplete="off" id="invite-code" value={code} onChange={e=>setCode(e.target.value)}/></>}<Label htmlFor="email">{t("auth.email")}</Label>
                     <Input id="email" type="email" autoComplete="email" className="h-11" aria-invalid={Boolean(errors.email)} {...form.register("email")} />
                     {errors.email && <p className="text-xs text-destructive">{t("auth.email_invalid")}</p>}
                   </div>

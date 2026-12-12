@@ -101,7 +101,7 @@ function ExperiencePage() {
         <div className="min-w-0 space-y-8">
           <header>
             <p className="eyebrow">{opt("event_category", data.category)}</p>
-            <h1 className="mt-3 text-4xl sm:text-5xl">{data.title}</h1><GroupProgress event={data}/>{data.my_status==="confirmed"&&data.status==="published"&&<SOS event={data.id} host={!!data.member_hosted}/>}
+            <h1 className="mt-3 text-4xl sm:text-5xl">{data.title}</h1><GroupProgress event={data}/>{data.my_status==="confirmed"&&data.status==="published"&&<SOS event={data.id}/>}
             {data.summary && <p className="mt-3 text-lg text-muted-foreground">{data.summary}</p>}
           </header>
 

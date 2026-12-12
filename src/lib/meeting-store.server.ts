@@ -246,3 +246,26 @@ export async function publishedReviews(profile: string) {
     (a, b) => b.receipt.confirmedAt - a.receipt.confirmedAt,
   );
 }
+
+export async function activeReceipts(
+  account: string,
+  now: number,
+  minutes: number,
+) {
+  const index = await store().list("index/" + account, {
+    limit: 10,
+    sortBy: { column: "created_at", order: "desc" },
+  });
+  if (index.error) return [];
+  const current = index.data.filter(
+    (item) =>
+      Date.parse(item.created_at ?? "") > now - minutes * 60000 &&
+      /^[a-f0-9]{32}\.json$/.test(item.name),
+  );
+  const rows = await Promise.all(
+    current.map((item) =>
+      getRecord(item.name.slice(0, -5), account).catch(() => null),
+    ),
+  );
+  return rows.flatMap((row) => (row && !row.own ? [row.receipt] : []));
+}
