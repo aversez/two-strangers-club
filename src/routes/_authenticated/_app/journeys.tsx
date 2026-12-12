@@ -1,3 +1,4 @@
+import {PartnerDesk,CommunityPlanner} from "@/components/events/Partners"
 import { useQuery } from "@tanstack/react-query";
 import { hotelOffers } from "@/services/travel";
 import { createFileRoute } from "@tanstack/react-router";
@@ -49,7 +50,7 @@ function Journeys() {
         title={t("nav.journeys")}
         subtitle={t("club.journeys_hint")}
       />
-      <div className="mb-6 flex flex-wrap gap-2">
+      <PartnerDesk/><CommunityPlanner/><div className="mb-6 flex flex-wrap gap-2">
         {(["trips", "dining"] as const).map((value) => (
           <Button
             key={value}

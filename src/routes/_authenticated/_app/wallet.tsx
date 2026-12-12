@@ -1,3 +1,4 @@
+import {GiftWallet} from "@/components/membership/Awards"
 import { MeetingBalance } from "@/components/members/Meetings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader, EmptyState } from "@/components/common/controls";
@@ -25,7 +26,7 @@ function Wallet() {
   return (
     <main>
       <PageHeader title={t("nav.wallet")} subtitle={t("club.wallet_hint")} />
-      <MeetingBalance />
+      <GiftWallet/><MeetingBalance />
       <h2 className="mb-4 text-2xl">{t("club.tickets")}</h2>
       {bookings.isPending ? (
         <Skeleton className="h-24" />

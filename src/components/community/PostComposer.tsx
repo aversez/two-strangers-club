@@ -17,12 +17,12 @@ import { isValidPhoto } from "@/services/me";
 const NO_SPACE = "none";
 const MAX_POLL_OPTIONS = 6;
 
-export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[]; spaceLabel: (space: CommunitySpace) => string }) {
+export function PostComposer({ spaces, spaceLabel, travelPoll=false }: { travelPoll?:boolean; spaces: CommunitySpace[]; spaceLabel: (space: CommunitySpace) => string }) {
   const { t, opt } = useI18n();
   const create = useCreatePost();
   const fileInput = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState("");
-  const [kind, setKind] = useState<PostKind>("text");
+  const [kind, setKind] = useState<PostKind>(travelPoll?"poll":"text");
   const [spaceId, setSpaceId] = useState(NO_SPACE);
   const [visibility, setVisibility] = useState<PostVisibility>("members");
   const [options, setOptions] = useState(["", ""]);
@@ -42,11 +42,11 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
     if (!body.trim()) return;
     if (kind === "poll" && pollOptions.length < 2) return void toast.error(t("community.poll_needs_options"));
     create.mutate(
-      { post: { kind, body, communityId: spaceId === NO_SPACE ? null : spaceId, visibility, pollOptions, mentionIds: mentions.mentionIds() }, photo, video },
+      { post: { kind, body:travelPoll?"#ClubTravel "+body:body, communityId: spaceId === NO_SPACE ? null : spaceId, visibility, pollOptions, mentionIds: mentions.mentionIds() }, photo, video },
       {
         onSuccess: () => {
           setBody("");
-          setKind("text");
+          setKind(travelPoll?"poll":"text");
           setOptions(["", ""]);
           setPhoto(null);
           setVideo(null);
@@ -75,7 +75,7 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
       <Label htmlFor="post-body" className="sr-only">
         {t("community.compose_label")}
       </Label>
-      <Textarea id="post-body" rows={3} maxLength={3000} value={body} placeholder={t("community.compose_placeholder")} onChange={(event) => {
+      <Textarea id="post-body" rows={3} maxLength={travelPoll?2988:3000} value={body} placeholder={t("community.compose_placeholder")} onChange={(event) => {
           setBody(event.target.value);
           mentions.track(event.target.value, event.target.selectionStart);
         }} className="resize-none border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0" />
@@ -125,7 +125,7 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
           <Label htmlFor="post-kind" className="text-xs text-muted-foreground">
             {t("community.kind")}
           </Label>
-          <Select value={kind} onValueChange={(value) => setKind(value as PostKind)}>
+          <Select disabled={travelPoll} value={kind} onValueChange={(value) => setKind(value as PostKind)}>
             <SelectTrigger id="post-kind" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -160,7 +160,7 @@ export function PostComposer({ spaces, spaceLabel }: { spaces: CommunitySpace[];
           <Label htmlFor="post-visibility" className="text-xs text-muted-foreground">
             {t("community.visibility")}
           </Label>
-          <Select value={visibility} onValueChange={(value) => setVisibility(value as PostVisibility)}>
+          <Select disabled={travelPoll} value={visibility} onValueChange={(value) => setVisibility(value as PostVisibility)}>
             <SelectTrigger id="post-visibility" className="w-full">
               <SelectValue />
             </SelectTrigger>
