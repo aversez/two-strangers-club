@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/_app/profile")({
 
 function Panel({ title, text, children }: { title?: string; text?: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border bg-card p-6 sm:p-8">
+    <section className="rounded-3xl border bg-card p-4 sm:p-8">
       {title && <h2 className="text-2xl">{title}</h2>}
       {text && <p className="mt-1 text-sm text-muted-foreground">{text}</p>}
       <div className={title ? "mt-6" : ""}>{children}</div>
@@ -94,6 +94,18 @@ function ProfilePage() {
   const [coupleName, setCoupleName] = useState(me.couple?.display_name ?? "");
   const [coupleBio, setCoupleBio] = useState(me.couple?.bio ?? "");
   const patch = (changes: Partial<ProfileDraft>) => setDraft((current) => ({ ...current, ...changes }));
+  // Only non-sensitive, useful fields are included. Optional identity attributes never affect completion.
+  const completion = [
+    Boolean(me.profile.display_name?.trim()),
+    Boolean(me.profile.avatar_url),
+    Boolean(me.profile.city?.trim() && me.profile.country),
+    Boolean(me.profile.languages?.length),
+    Boolean(me.profile.intentions?.length),
+    Boolean(me.profile.interests?.length),
+    Boolean(me.profile.bio?.trim()),
+  ];
+  const completeCount = completion.filter(Boolean).length;
+  const completionPercent = Math.round(100 * completeCount / completion.length);
 
   const onPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -109,11 +121,19 @@ function ProfilePage() {
   return (
     <div>
       <PageHeader title={t("profile.title")} subtitle={t("profile.subtitle")} />
+      <section className="mb-5 rounded-3xl border bg-card p-4 sm:p-6" aria-label="Profile overview">
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate font-medium">{me.profile.display_name}</span>
+          <span className="text-sm tabular-nums">{completionPercent}%</span>
+        </div>
+        <progress value={completeCount} max={completion.length} aria-label="Profile completion" className="mt-3 h-2 w-full accent-current" />
+        <p className="mt-1 text-xs text-muted-foreground">{completeCount} / {completion.length} · {t("profile.title")}</p>
+      </section>
       <Tabs defaultValue="profile">
         <div className="-mx-5 overflow-x-auto px-5">
           <TabsList className="h-auto rounded-full p-1">
             {(["profile", "privacy", ...(me.couple ? ["couple"] : []), "account"] as const).map((tab) => (
-              <TabsTrigger key={tab} value={tab} className="rounded-full px-4 py-1.5">
+              <TabsTrigger key={tab} value={tab} className="min-h-11 rounded-full px-4 py-2">
                 {t(`profile.tab_${tab}` as TranslationKey)}
               </TabsTrigger>
             ))}
@@ -145,7 +165,7 @@ function ProfilePage() {
           <Panel title={t("onb.story_title")}>
             <StoryField draft={draft} onChange={patch} />
           </Panel>
-          <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-6">
+          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-end lg:bottom-6">
             <Button type="button" className="h-11 rounded-full px-8 shadow-soft" disabled={busy} onClick={saveProfile}>
               {t("common.save")}
             </Button>

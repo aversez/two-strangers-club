@@ -20,7 +20,7 @@ import { formatDuration } from "@/lib/social-text";
 import { clockTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { isValidPhoto } from "@/services/me";
-import { setTyping } from "@/services/messages";
+import { setTyping, signedChatPhotoUrl, type VoiceClip } from "@/services/messages";
 
 const TYPING_SIGNAL_MS = 3000;
 const TYPING_VISIBLE_MS = 5000;
@@ -37,11 +37,32 @@ function ChatPhoto({ path, alt }: { path: string; alt: string }) {
 
 /** A voice message: a private recording only the people in the conversation can play. */
 function VoiceNote({ path, seconds, label }: { path: string; seconds: number | null; label: string }) {
-  const url = useChatPhotoUrl(path);
-  if (!url) return <Skeleton className="mb-1 h-10 w-56 max-w-full rounded-full" />;
+  const cachedUrl = useChatPhotoUrl(path);
+  const [freshUrl, setFreshUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const url = freshUrl ?? cachedUrl;
+  async function retry() {
+    setLoading(true);
+    try {
+      const next = await signedChatPhotoUrl(path);
+      setFreshUrl(next);
+      setFailed(!next);
+    } catch { setFailed(true); }
+    finally { setLoading(false); }
+  }
+  if (!url || failed) return (
+    <div className="flex flex-wrap items-center gap-2" data-testid="voice-message">
+      <Mic className="size-4" aria-hidden="true" />
+      <span>{label}{seconds !== null ? " · " + formatDuration(seconds) : ""}</span>
+      <Button type="button" size="sm" variant="outline" aria-label="Retry audio" disabled={loading} onClick={() => void retry()}>
+        {loading ? "…" : "↻"}
+      </Button>
+    </div>
+  );
   return (
     <div className="mb-1 flex items-center gap-2" data-testid="voice-message">
-      <audio controls preload="metadata" src={url} aria-label={label} className="h-10 w-56 max-w-full" />
+      <audio controls preload="metadata" src={url} aria-label={label} onError={() => setFailed(true)} className="h-10 w-56 min-w-0 max-w-full" />
       {seconds !== null && <span className="shrink-0 text-xs tabular-nums opacity-70">{formatDuration(seconds)}</span>}
     </div>
   );
@@ -105,6 +126,10 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
   const [giftPicker, setGiftPicker] = useState(false);
   const [body, setBody] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
+  const [voiceDraft, setVoiceDraft] = useState<VoiceClip | null>(null);
+  const voicePreview = useMemo(() => voiceDraft ? URL.createObjectURL(voiceDraft.blob) : null, [voiceDraft]);
+  useEffect(() => () => { if (voicePreview) URL.revokeObjectURL(voicePreview); }, [voicePreview]);
+  useEffect(() => setVoiceDraft(null), [conversation.id]);
   const [peerTyping, setPeerTyping] = useState(false);
   const lastTypingSignal = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
@@ -118,7 +143,7 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
 
   const recorder = useVoiceRecorder(
     settings?.voiceMaxSeconds ?? 120,
-    (voice) => send.mutate({ body: "", photo: null, voice }),
+    (voice) => setVoiceDraft(voice),
     (problem) => void toast.error(t(problem === "denied" ? "messages.voice_denied" : "messages.voice_unsupported")),
   );
 
@@ -317,7 +342,14 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
               </Button>
             </div>
           )}
-          {recorder.recording ? (
+          {voiceDraft && voicePreview ? (
+            <div className="flex flex-wrap items-center gap-2" data-testid="voice-draft">
+              <Button type="button" variant="ghost" size="icon" aria-label={t("messages.voice_cancel")} disabled={send.isPending} onClick={() => setVoiceDraft(null)}><Trash2 /></Button>
+              <audio controls src={voicePreview} aria-label={t("messages.voice_record")} className="h-10 min-w-0 max-w-full flex-1" />
+              <span className="text-xs tabular-nums">{formatDuration(voiceDraft.seconds)}</span>
+              <Button type="button" size="icon" aria-label={t("messages.voice_send")} disabled={send.isPending} onClick={() => send.mutate({ body: "", photo: null, voice: voiceDraft }, { onSuccess: () => setVoiceDraft(null) })}><SendHorizontal /></Button>
+            </div>
+          ) : recorder.recording ? (
             <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2" data-testid="voice-recording">
               <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={t("messages.voice_cancel")} onClick={recorder.cancel}>
                 <Trash2 />
