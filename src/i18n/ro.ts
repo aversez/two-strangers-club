@@ -50,7 +50,7 @@ export const ro: Dictionary = {
   "room.failed": "Verifică dacă mai sunteți conectați și dacă există deja o propunere.",
   "room.retry": "Reîncearcă",
   "room.peer": "Alege o conexiune",
-  "room.connect": "Ai nevoie de o conexiune fără alt Brief activ. Vezi conexiunile.",
+  "room.connect": "Nu ai momentan o conexiune disponibilă. Reîncarcă lista sau alege un invitat extern în acest joc.",
   "room.hint": "Bifează doar ce accepți. Trimiți titlurile și timpii pentru 24 de ore, fără fișiere video. Conturile de cuplu folosesc o listă comună.",
   "room.vote": "Partenerul va vedea răspunsurile trimise. Doar „Da” include runda. Te poți retrage oricând.",
   "room.received": "Vezi invitația",
