@@ -7,6 +7,7 @@ import { DemoBadge } from "@/components/common/controls";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { ReportDialog } from "@/components/members/MemberDialogs";
 import { GroupMembersDialog } from "@/components/messages/GroupDialogs";
+import { ChatGamePanel } from "@/components/messages/ChatGamePanel";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -231,8 +232,11 @@ export function Thread({ conversation }: { conversation: ConversationSummary }) 
           </>
         )}
       </header>
+      {!isRequest && me.status === "approved" && !conversation.other_is_demo && (
+        <ChatGamePanel key={conversation.id} conversation={conversation} members={members.data ?? []} />
+      )}
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-5" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-5" aria-live="polite">
         {messages.isPending ? (
           <Skeleton className="h-24 rounded-2xl" />
         ) : list.length === 0 ? (
