@@ -428,26 +428,6 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             </select>
           </label>
         </div>
-        {mode === "duo" &&
-          share?.(
-            rows.map(({ title, seconds, file }, i) => ({
-              title: title.trim() || (file ? t("pl.round", { n: i + 1 }) : ""),
-              seconds,
-              ...(file && !(file instanceof File) && file.kind === "youtube"
-                ? { youtube: file.value }
-                : file && !(file instanceof File) && file.kind === "ph"
-                  ? { ph: file.value }
-                  : {}),
-            })),
-            {
-              preview,
-              target: (value, selected) => {
-                setTarget(value);
-                setChosen(selected);
-              },
-              back: () => showPreview(false),
-            },
-          )}
         <div className={preview ? "hidden" : "space-y-3"}>
           {!remote && (
             <>
@@ -617,6 +597,26 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             </fieldset>
           ))}
         </div>
+        {mode === "duo" &&
+          share?.(
+            rows.map(({ title, seconds, file }, i) => ({
+              title: title.trim() || (file ? t("pl.round", { n: i + 1 }) : ""),
+              seconds,
+              ...(file && !(file instanceof File) && file.kind === "youtube"
+                ? { youtube: file.value }
+                : file && !(file instanceof File) && file.kind === "ph"
+                  ? { ph: file.value }
+                  : {}),
+            })),
+            {
+              preview,
+              target: (value, selected) => {
+                setTarget(value);
+                setChosen(selected);
+              },
+              back: () => showPreview(false),
+            },
+          )}
       </div>
       {remote ? (
         !preview && (
