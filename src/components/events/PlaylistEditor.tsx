@@ -44,6 +44,7 @@ export function PlaylistEditor({
     };
   }, []);
   const attempt = useRef(0);
+  const listAttempt = useRef(-1);
   const [request, retry] = useState(0);
   const current = useRef({ rows, update, seconds });
   current.current = { rows, update, seconds };
@@ -135,6 +136,7 @@ export function PlaylistEditor({
         return;
       }
       if (entries[0]?.kind === "playlist") {
+        listAttempt.current = token;
         retry((n) => n + 1);
         load(entries[0].value);
         warn(t("pl.loading"));
@@ -273,9 +275,11 @@ export function PlaylistEditor({
           <YouTubeClip
             key={request}
             list={list}
-            onFailure={() => warn(t("pl.retry"))}
+            onFailure={() => { if (attempt.current === listAttempt.current) warn(t("pl.retry")); }}
             onList={(ids) => {
-              if (current.current.rows && ids.length) add(ids.map((value) => ({ kind: "youtube", value })));
+              if (attempt.current !== listAttempt.current || !ids.length) return;
+              listAttempt.current = -1;
+              add(ids.map((value) => ({ kind: "youtube", value })));
             }}
           />
         )}
