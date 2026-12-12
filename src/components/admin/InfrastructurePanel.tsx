@@ -1,3 +1,4 @@
+import { MeetingControls } from "./MeetingControls";
 import { ProductionMonitor } from "./ProductionMonitor";
 import { HostAdministration } from "./HostAdministration";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -34,6 +35,7 @@ export function InfrastructurePanel({ open }: { open: (tab: string) => void }) {
   return (
     <section className="space-y-6">
       <HostAdministration />
+      <MeetingControls />
       <ProductionMonitor />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl">{t("admin.tab_infrastructure")}</h2>

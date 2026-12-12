@@ -1,3 +1,4 @@
+import { MeetingHistory } from "@/components/members/Meetings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader, EmptyState } from "@/components/common/controls";
 import { PostCard } from "@/components/community/PostCard";
@@ -30,6 +31,7 @@ function Memories() {
       />
       {approved && (
         <>
+          <MeetingHistory />
           <h2 className="mb-3 text-2xl">{t("club.visited")}</h2>
           {bookings.isPending ? (
             <Skeleton className="h-24" />

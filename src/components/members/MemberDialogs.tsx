@@ -81,7 +81,7 @@ export function IntroDialog({ card, trigger }: { card: MemberCard; trigger: Reac
 }
 
 /** Reports a member, or one piece of their content when `content` is given. */
-export function ReportDialog({ targetId, trigger, content }: { targetId: string; trigger: ReactNode; content?: { kind: ReportableContent; id: string } }) {
+export function ReportDialog({ targetId, trigger, content, reference }: { reference?: string; targetId: string; trigger: ReactNode; content?: { kind: ReportableContent; id: string } }) {
   const { t, opt } = useI18n();
   const reportMember = useReportMember();
   const reportContent = useReportContent();
@@ -94,7 +94,7 @@ export function ReportDialog({ targetId, trigger, content }: { targetId: string;
       setDetails("");
     };
     if (content) reportContent.mutate({ kind: content.kind, contentId: content.id, reason, details }, { onSuccess });
-    else reportMember.mutate({ targetId, reason, details }, { onSuccess });
+    else reportMember.mutate({ targetId, reason, details: reference ? `[QR ${reference}] ${details}` : details }, { onSuccess });
   };
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -125,7 +125,8 @@ export function ReportDialog({ targetId, trigger, content }: { targetId: string;
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="report-details">{t("member.report_details")}</Label>
-            <Textarea id="report-details" rows={4} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} />
+            {reference && <p className="break-all text-xs">{t("meet.reference")} · {reference}</p>}
+            <Textarea id="report-details" rows={4} maxLength={reference ? 1950 : 2000} value={details} onChange={(e) => setDetails(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

@@ -1,5 +1,6 @@
 import type { ConsentDocument, ConsentRecord } from "@/domain/account";
 import { supabase } from "@/integrations/supabase/client";
+import { exportMeetings } from "@/lib/meetings.functions";
 import { unwrap } from "@/lib/errors";
 
 /** The member's own consent history, newest first. */
@@ -14,7 +15,9 @@ export async function acceptDocuments(documents: ConsentDocument[]): Promise<voi
 /** Everything the club stores about the signed-in member, as one JSON document. */
 export async function exportMyData(): Promise<Blob> {
   const data = unwrap(await supabase.rpc("export_my_data"));
-  return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const meetings = await exportMeetings();
+  const archive = data && typeof data === "object" && !Array.isArray(data) ? { ...data, meetings } : { data, meetings };
+  return new Blob([JSON.stringify(archive, null, 2)], { type: "application/json" });
 }
 
 /** Saves a file made in the browser; on phones it opens the share sheet ("Save to Files"). Call from a click handler. */

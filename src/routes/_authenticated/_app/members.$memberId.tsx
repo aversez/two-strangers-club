@@ -1,3 +1,4 @@
+import { MeetingPass, ProfileReviews } from "@/components/members/Meetings";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Ban, Check, Flag, MessageCircle, MoreHorizontal, UserPlus, UserX } from "lucide-react";
 
@@ -146,6 +147,8 @@ function MemberPage() {
             </DropdownMenu>
           </div>
 
+          {!card.is_demo && <MeetingPass key={card.id} profile={card.id} name={card.display_name} />}
+          <ProfileReviews profile={card.id} />
           <section className="rounded-3xl border bg-card p-6">
             <h2 className="text-2xl">{t("discover.why_match")}</h2>
             <div className="mt-4">

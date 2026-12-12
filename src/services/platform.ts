@@ -128,3 +128,9 @@ export async function setVerificationStatus(id: string, status: "approved" | "re
 export async function fetchAuditLog(): Promise<AuditLogRow[]> {
   return unwrap(await supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(100)) ?? [];
 }
+
+export async function fetchReviewRewards() {
+  const { data: row } = await supabase.from("platform_settings").select("value").eq("key", "meetings.rewards").single();
+  if (!row) throw new Error("MEETING_UNAVAILABLE");
+  return row.value as { written: number; video: number };
+}

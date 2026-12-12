@@ -1,3 +1,4 @@
+import { eraseMeetings } from "./meeting-store.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const PAGE = 1000;
@@ -20,6 +21,7 @@ async function emptyFolder(bucket: string, folder: string): Promise<void> {
  * everything that belongs to the profile with it. Call only for the verified caller.
  */
 export async function removeAccount(userId: string, conversationIds: string[]): Promise<void> {
+  await eraseMeetings(userId);
   await emptyFolder("profile-photos", userId);
   await emptyFolder("post-media", userId);
   for (const conversationId of conversationIds) await emptyFolder("chat-media", `${conversationId}/${userId}`);
