@@ -18,7 +18,19 @@ import {
 } from "@/components/ui/dialog";
 import { GameRecipient } from "./GameRecipient";
 import { Play, Preview } from "./BriefGames";
-import { Send } from "lucide-react";
+import { RoundStats, SentReceipt } from "./InvitationSummary";
+import type { InviteFlow } from "./GameRecipient";
+import {
+  Send,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  BellRing,
+  FileHeart,
+  Check,
+  X,
+  MessageCircle,
+} from "lucide-react";
 
 function useRooms() {
   const me = useMe();
@@ -39,21 +51,20 @@ export function RoomNotice() {
     (r) => !!r.answer === (r.peer === r.to) && r.expires > Date.now(),
   ).length;
   return count && !q.isError ? (
-    <Link
-      className="mb-4 block rounded-2xl border border-champagne/50 bg-card p-3 text-center text-sm"
-      to="/experiences"
-    >
-      {t("room.notice", { n: count })}
+    <Link className="room-notice" hash="game-inbox" to="/experiences">
+      <BellRing size={19} />
+      <span>{t("room.notice", { n: count })}</span>
+      <ChevronRight size={19} />
     </Link>
   ) : null;
 }
-function useSend(after: () => void) {
+function useSend(after?: () => void) {
   const { t } = useI18n();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: briefRequests,
     onSuccess: async () => {
-      after();
+      after?.();
       toast.success(t("common.saved"));
       await qc.invalidateQueries({ queryKey: ["brief-rooms"] });
     },
@@ -79,12 +90,12 @@ const topics = [
   "final",
   "after",
 ] as const;
-type Draft = { draft?: Proposal["rounds"] | undefined };
-function Compose({
-  busy,
-  close,
-  draft,
-}: Draft & { busy: string[]; close: () => void }) {
+type Draft = {
+  draft?: Proposal["rounds"] | undefined;
+  flow?: InviteFlow;
+  launcher?: React.ReactNode;
+};
+function Compose({ busy, draft }: Draft & { busy: string[] }) {
   const me = useMe();
   const { t } = useI18n();
   const members = useConnections(me.entityId);
@@ -98,17 +109,41 @@ function Compose({
         selected: true,
       })),
   );
-  const send = useSend(close);
+  const [delivered, setDelivered] = useState<{
+    name: string;
+    rounds: Proposal["rounds"];
+  } | null>(null);
+  const send = useSend();
   const eligible = members.data?.filter(
     (m) => !m.is_demo && !busy.includes(m.id),
   );
   const selected = rounds
     .filter((r) => r.selected)
     .map(({ title, seconds }) => ({ title: title.trim(), seconds }));
+  const recipient = eligible?.find((m) => m.id === peer);
+  if (delivered)
+    return (
+      <>
+        <DialogTitle className="sr-only">{t("room.send")}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {t("ui.sent")}
+        </DialogDescription>
+        <SentReceipt {...delivered} />
+      </>
+    );
   return (
     <>
-      <DialogTitle>{t("room.send")}</DialogTitle>
-      <DialogDescription>{t("room.hint")}</DialogDescription>
+      <div className="brief-heading">
+        <span className="brief-symbol">
+          <Send size={20} />
+        </span>
+        <div>
+          <DialogTitle>{t("room.send")}</DialogTitle>
+          <DialogDescription className="mt-1">
+            {t("ui.template")}
+          </DialogDescription>
+        </div>
+      </div>
       {members.isError ? (
         <p>{t("common.error")}</p>
       ) : eligible?.length === 0 ? (
@@ -117,104 +152,140 @@ function Compose({
         </Link>
       ) : (
         <>
-          <select
-            aria-label={t("nav.connections")}
-            value={peer}
-            onChange={(e) => setPeer(e.target.value)}
-            className="w-full rounded-xl border bg-card p-2"
-          >
-            <option value="">{t("room.peer")}</option>
-            {eligible?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.display_name}
-              </option>
-            ))}
-          </select>
-          <div className="flex flex-wrap gap-2">
-            {[3, 7, 14]
-              .filter((n) => n <= rounds.length)
-              .map((n) => (
-                <Button
-                  variant="outline"
-                  key={n}
-                  size="sm"
-                  onClick={() =>
-                    setRounds(rounds.map((r, i) => ({ ...r, selected: i < n })))
-                  }
-                >
-                  {n} {t("brief.rounds")}
-                </Button>
+          <div className="brief-scroll space-y-4 overflow-y-auto">
+            <select
+              aria-label={t("nav.connections")}
+              value={peer}
+              onChange={(e) => setPeer(e.target.value)}
+              className="w-full rounded-xl border bg-card p-2"
+            >
+              <option value="">{t("room.peer")}</option>
+              {eligible?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.display_name}
+                </option>
               ))}
+            </select>
+            <div className="flex gap-2">
+              {[3, 7, 14]
+                .filter((n) => n <= rounds.length)
+                .map((n) => (
+                  <Button
+                    variant={
+                      rounds.every((r, i) => r.selected === i < n)
+                        ? "default"
+                        : "outline"
+                    }
+                    aria-pressed={rounds.every((r, i) => r.selected === i < n)}
+                    className="min-w-0 flex-1 px-1"
+                    key={n}
+                    size="sm"
+                    onClick={() =>
+                      setRounds(
+                        rounds.map((r, i) => ({ ...r, selected: i < n })),
+                      )
+                    }
+                  >
+                    {n} {t("brief.rounds")}
+                  </Button>
+                ))}
+            </div>
+            <div className="invite-template">
+              {rounds.map((r, i) => {
+                function change(p: Partial<typeof r>) {
+                  setRounds(
+                    rounds.map((x, j) => (i === j ? { ...r, ...p } : x)),
+                  );
+                }
+                return (
+                  <div
+                    key={i}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_4.7rem] items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={r.selected}
+                      aria-label={t("brief.round", { n: i + 1 })}
+                      onChange={(e) => change({ selected: e.target.checked })}
+                    />
+                    <label>
+                      {t("brief.round", { n: i + 1 })}
+                      <textarea
+                        rows={1}
+                        className="round-title"
+                        disabled={!r.selected}
+                        value={r.title}
+                        maxLength={100}
+                        onChange={(e) =>
+                          change({
+                            title: e.target.value.replace(/[\r\n]+/g, " "),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t("brief.time")}
+                      <Input
+                        type="number"
+                        disabled={!r.selected}
+                        min="1"
+                        max="86400"
+                        value={r.seconds || ""}
+                        onChange={(e) =>
+                          change({ seconds: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="min-h-0 space-y-3 overflow-y-auto p-1">
-            {rounds.map((r, i) => {
-              function change(p: Partial<typeof r>) {
-                setRounds(rounds.map((x, j) => (i === j ? { ...r, ...p } : x)));
+          <div className="brief-footer">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="max-w-full truncate text-sm font-bold">
+                {recipient?.display_name ?? t("room.peer")}
+              </span>
+              <RoundStats rounds={selected} />
+            </div>
+            <Button
+              disabled={
+                send.isPending ||
+                !eligible?.some((m) => m.id === peer) ||
+                !selected.length ||
+                selected.some(
+                  (r) =>
+                    !r.title ||
+                    !Number.isInteger(r.seconds) ||
+                    r.seconds < 1 ||
+                    r.seconds > 86400,
+                )
               }
-              return (
-                <div
-                  key={i}
-                  className="grid grid-cols-[auto_1fr_5rem] items-center gap-2 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    checked={r.selected}
-                    aria-label={t("brief.round", { n: i + 1 })}
-                    onChange={(e) => change({ selected: e.target.checked })}
-                  />
-                  <label>
-                    {t("brief.round", { n: i + 1 })}
-                    <Input
-                      disabled={!r.selected}
-                      value={r.title}
-                      maxLength={100}
-                      onChange={(e) => change({ title: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    {t("brief.time")}
-                    <Input
-                      type="number"
-                      disabled={!r.selected}
-                      min="1"
-                      max="86400"
-                      value={r.seconds || ""}
-                      onChange={(e) =>
-                        change({ seconds: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                </div>
-              );
-            })}
+              onClick={() =>
+                send.mutate(
+                  { data: { type: "send", peer, rounds: selected } },
+                  {
+                    onSuccess: () =>
+                      setDelivered({
+                        name: recipient?.display_name ?? "",
+                        rounds: selected,
+                      }),
+                  },
+                )
+              }
+            >
+              <Send />
+              {t(send.isPending ? "common.loading" : "common.send")} ·{" "}
+              {selected.length}
+            </Button>
           </div>
-          <Button
-            disabled={
-              send.isPending ||
-              !eligible?.some((m) => m.id === peer) ||
-              !selected.length ||
-              selected.some(
-                (r) =>
-                  !r.title ||
-                  !Number.isInteger(r.seconds) ||
-                  r.seconds < 1 ||
-                  r.seconds > 86400,
-              )
-            }
-            onClick={() =>
-              send.mutate({ data: { type: "send", peer, rounds: selected } })
-            }
-          >
-            {t("common.send")} · {selected.length}
-          </Button>
         </>
       )}
     </>
   );
 }
-const sheet =
-  "flex max-h-[92dvh] w-[96vw] max-w-xl flex-col rounded-3xl p-4 sm:p-6";
+const sheet = "brief-sheet flex flex-col";
 function Request({
   room,
 }: {
@@ -243,145 +314,227 @@ function Request({
   );
   const reviewing = incoming && !answer;
   return (
-    <details className="mb-3 rounded-2xl border bg-card p-4 text-sm">
-      <summary className="cursor-pointer break-words font-medium">
-        {name} ·{" "}
-        {answer
-          ? t("room.result", { n: yes.length, total: rounds.length })
-          : t(incoming ? "room.received" : "room.waiting")}
+    <details className="invite-request">
+      <summary>
+        <span className="invite-avatar" aria-hidden="true">
+          {Array.from(name.trim())[0]?.toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <span className="invite-kicker">
+            {t(incoming ? "ui.from" : "ui.to")}
+          </span>
+          <h3>{name}</h3>
+          <RoundStats rounds={rounds} />
+        </div>
+        <span className="invite-status" data-action={reviewing}>
+          {answer
+            ? t("room.result", { n: yes.length, total: rounds.length })
+            : t(incoming ? "room.received" : "room.waiting")}
+        </span>
+        <ChevronDown className="invite-chevron" size={20} />
       </summary>
-      <p className="my-3">
-        {t("room.until", {
-          date: new Date(room.expires).toLocaleString(locale),
-        })}
-      </p>
-      {room.gift && (
-        <p>
-          {room.gift.name} · {t("game.unpaid")}
+      <div className="invite-body">
+        <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <Clock3 size={16} />
+          {t("room.until", {
+            date: new Date(room.expires).toLocaleString(locale, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+          })}
         </p>
-      )}
-      {reviewing && <p>{t("room.vote")}</p>}
-      {rounds.map((r, i) => (
-        <div key={i} className="space-y-2 border-b py-3">
-          <p className="break-words">
-            {i + 1}. {r.title} · {displayTime(r.seconds * 1000)}{" "}
-            {answer?.[i] && <strong> · {t(`brief.${answer[i]}`)}</strong>}
+        {room.gift && (
+          <p>
+            {room.gift.name} · {t("game.unpaid")}
           </p>
-          {r.ph && <Preview file={{ kind: "ph", value: r.ph }} />}
-          {r.youtube && (
-            <Preview file={{ kind: "youtube", value: r.youtube }} />
-          )}
+        )}
+        {reviewing && <p className="mb-3">{t("room.vote")}</p>}
+        {rounds.map((r, i) => (
+          <div key={i} className="space-y-3 border-t py-4">
+            <div className="flex items-start gap-3">
+              <span className="invite-index">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
+                {r.title}
+                {answer?.[i] && (
+                  <strong className="mt-1 block text-sm text-muted-foreground">
+                    {t(`brief.${answer[i]}`)}
+                  </strong>
+                )}
+              </div>
+              <span className="tabular-nums text-muted-foreground">
+                {displayTime(r.seconds * 1000)}
+              </span>
+            </div>
+            {r.ph && <Preview file={{ kind: "ph", value: r.ph }} />}
+            {r.youtube && (
+              <Preview file={{ kind: "youtube", value: r.youtube }} />
+            )}
+            {reviewing && (
+              <div className="vote-options">
+                {(["yes", "no", "talk"] as const).map((v) => (
+                  <Button
+                    key={v}
+                    data-vote={v}
+                    size="sm"
+                    variant={answers[i] === v ? "default" : "outline"}
+                    aria-pressed={answers[i] === v}
+                    onClick={() => {
+                      const a = answers.slice();
+                      a[i] = v;
+                      set(a);
+                    }}
+                  >
+                    {v === "yes" ? (
+                      <Check />
+                    ) : v === "no" ? (
+                      <X />
+                    ) : (
+                      <MessageCircle />
+                    )}
+                    {t(`brief.${v}`)}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        <div className="invite-actions">
           {reviewing && (
-            <div className="flex flex-wrap gap-2">
-              {(["yes", "no", "talk"] as const).map((v) => (
-                <Button
-                  key={v}
-                  size="sm"
-                  variant={answers[i] === v ? "default" : "outline"}
-                  aria-pressed={answers[i] === v}
-                  onClick={() => {
-                    const a = answers.slice();
-                    a[i] = v;
-                    set(a);
-                  }}
-                >
-                  {t(`brief.${v}`)}
-                </Button>
-              ))}
+            <div className="w-full text-sm font-semibold" role="status">
+              {t("ui.answers")} · {answers.filter(Boolean).length}/
+              {rounds.length}
+              <progress
+                value={answers.filter(Boolean).length}
+                max={rounds.length}
+                className="mt-2 block h-1 w-full"
+              />
             </div>
           )}
-        </div>
-      ))}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {reviewing && (
+          {reviewing && (
+            <Button
+              disabled={send.isPending || !rounds.every((_, i) => answers[i])}
+              onClick={() =>
+                send.mutate({
+                  data: {
+                    type: room.external ? "guestReply" : "reply",
+                    id,
+                    peer,
+                    answer: answers,
+                  },
+                })
+              }
+            >
+              <Send />
+              {t(send.isPending ? "common.loading" : "room.reply")}
+            </Button>
+          )}
+          {!!yes.length && (
+            <Dialog open={open} onOpenChange={show}>
+              <DialogTrigger asChild>
+                <Button>{t("room.start")}</Button>
+              </DialogTrigger>
+              <DialogContent className={sheet}>
+                <DialogTitle>{t("brief.title")}</DialogTitle>
+                <DialogDescription>{t("room.local")}</DialogDescription>
+                <Play
+                  rounds={yes}
+                  people={2}
+                  extras={false}
+                  reset={() => show(false)}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
           <Button
-            disabled={send.isPending || !rounds.every((_, i) => answers[i])}
+            variant="outline"
+            disabled={send.isPending}
             onClick={() =>
               send.mutate({
                 data: {
-                  type: room.external ? "guestReply" : "reply",
+                  type: room.external ? "guestClose" : "close",
                   id,
                   peer,
-                  answer: answers,
                 },
               })
             }
           >
-            {t("room.reply")}
+            {t(reviewing ? "room.decline" : "room.withdraw")}
           </Button>
-        )}
-        {!!yes.length && (
-          <Dialog open={open} onOpenChange={show}>
-            <DialogTrigger asChild>
-              <Button>{t("room.start")}</Button>
-            </DialogTrigger>
-            <DialogContent className={sheet}>
-              <DialogTitle>{t("brief.title")}</DialogTitle>
-              <DialogDescription>{t("room.local")}</DialogDescription>
-              <Play
-                rounds={yes}
-                people={2}
-                extras={false}
-                reset={() => show(false)}
-              />
-            </DialogContent>
-          </Dialog>
-        )}
-        <Button
-          variant="outline"
-          disabled={send.isPending}
-          onClick={() =>
-            send.mutate({
-              data: { type: room.external ? "guestClose" : "close", id, peer },
-            })
-          }
-        >
-          {t(reviewing ? "room.decline" : "room.withdraw")}
-        </Button>
+        </div>
       </div>
     </details>
   );
 }
-export function BriefShare({ draft }: Draft) {
+export function BriefShare({ draft, flow, launcher }: Draft) {
   const { t } = useI18n();
   const q = useRooms();
   const [open, show] = useState(false);
-  const direct = useSend(() => {});
+  const direct = useSend();
+  const [delivered, setDelivered] = useState<{
+    name: string;
+    rounds: Proposal["rounds"];
+  } | null>(null);
+  if (draft && delivered) return <SentReceipt {...delivered} />;
   if (draft)
     return (
       <GameRecipient
         draft={draft}
+        flow={flow}
         busy={q.data?.map((x) => x.peer) ?? []}
         pending={direct.isPending}
-        send={(peer, rounds) =>
-          direct.mutate({ data: { type: "send", peer, rounds } })
+        send={(peer, rounds, name) =>
+          direct.mutate(
+            { data: { type: "send", peer, rounds } },
+            { onSuccess: () => setDelivered({ name, rounds }) },
+          )
         }
       />
     );
   return (
     <>
-      <Dialog open={open} onOpenChange={show}>
-        <DialogTrigger asChild>
-          <Button className="mb-4 mr-2 rounded-full">
-            <Send className="size-4" />
-            {t("room.send")}
-          </Button>
-        </DialogTrigger>
-        <DialogContent className={sheet}>
-          <Compose
-            draft={draft}
-            busy={q.data?.map((x) => x.peer) ?? []}
-            close={() => show(false)}
-          />
-        </DialogContent>
-      </Dialog>
-      {draft ? null : q.isError ? (
-        <button className="block p-2" onClick={() => q.refetch()}>
-          {t("room.retry")}
-        </button>
-      ) : (
-        q.data?.map((room) => <Request room={room} key={room.id} />)
-      )}
+      <div className={launcher ? "game-hero" : ""}>
+        {launcher && (
+          <div className="game-copy">
+            <span className="invite-kicker">
+              <FileHeart size={16} />
+              TWO STRANGERS
+            </span>
+            <h2>{t("ui.launch")}</h2>
+            <p>{t("ui.subtitle")}</p>
+          </div>
+        )}
+        <div className="game-triggers">
+          {launcher}
+          <Dialog open={open} onOpenChange={show}>
+            <DialogTrigger asChild>
+              <Button className="quick-invite">
+                <Send className="size-4" />
+                {t(launcher ? "ui.quick" : "room.send")}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className={sheet}>
+              <Compose draft={draft} busy={q.data?.map((x) => x.peer) ?? []} />
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+      <div id="game-inbox" className="scroll-mt-24">
+        {!!q.data?.length && !q.isError && (
+          <h2 className="mb-3 flex items-center gap-2 font-sans text-lg font-bold">
+            {t("ui.inbox")}
+            <span className="invite-index">{q.data.length}</span>
+          </h2>
+        )}
+        {q.isError ? (
+          <button className="block p-2" onClick={() => q.refetch()}>
+            {t("room.retry")}
+          </button>
+        ) : (
+          q.data?.map((room) => <Request room={room} key={room.id} />)
+        )}
+      </div>
     </>
   );
 }

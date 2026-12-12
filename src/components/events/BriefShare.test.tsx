@@ -189,3 +189,42 @@ it("creates an external invitation only with a pledge and valid email, without a
     },
   });
 });
+
+import { BriefGames } from "./BriefGames";
+it("keeps local review separate from an invitation, previews the selected recipient and confirms delivery", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <BriefGames
+          share={(draft, flow) => <BriefShare draft={draft} flow={flow} />}
+        />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByText("Brief · Games"));
+  fireEvent.click(screen.getByText("Connection"));
+  expect(screen.queryByText("Review rounds")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "Connections" }), {
+    target: { value: "ab011330-f33e-4e56-8aba-e1588e5bb987" },
+  });
+  expect(screen.getByText("Preview invitation · 0")).toBeDisabled();
+  const editor = screen.getAllByLabelText("Round activity")[0]!;
+  fireEvent.change(editor, { target: { value: "My dance" } });
+  fireEvent.click(screen.getByText("Preview invitation · 1"));
+  expect(screen.getByText("For Test connection")).toBeVisible();
+  expect(screen.getByText("Send Brief · 1")).toBeDisabled();
+  fireEvent.click(screen.getByText("Edit game"));
+  expect(editor).toHaveValue("My dance");
+  fireEvent.click(screen.getByText("Preview invitation · 1"));
+  fireEvent.click(screen.getByLabelText(/I reviewed/));
+  fireEvent.click(screen.getByText("Send Brief · 1"));
+  expect(await screen.findByText("Invitation sent")).toBeVisible();
+  expect(
+    vi
+      .mocked(briefRequests)
+      .mock.calls.filter(([x]) => action.parse(x?.data).type === "send"),
+  ).toHaveLength(1);
+});

@@ -49,7 +49,7 @@ function useUnreadCounts(): { messages: number; notifications: number } {
 
 function CountBadge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
-  return <span className={cn("rounded-full bg-champagne px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-background", className)}>{count > 99 ? "99+" : count}</span>;
+  return <span className={cn("rounded-full bg-champagne px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-champagne-foreground", className)}>{count > 99 ? "99+" : count}</span>;
 }
 
 export const CLUB_SECTIONS: { section: UpcomingSection; label: TranslationKey; icon: LucideIcon }[] = [
@@ -145,8 +145,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
 
   return (
-    <SafetyProvider key={me.userId}><div className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-8 overflow-y-auto border-r bg-sidebar px-4 py-6 lg:flex">
+    <SafetyProvider key={me.userId}><div className="club-shell min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="club-rail sticky top-0 hidden h-screen flex-col gap-8 overflow-y-auto border-r bg-sidebar px-4 py-6 lg:flex">
         <Link to="/home" className="px-3">
           <Wordmark />
         </Link>
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur-md lg:hidden">
+        <header className="club-bar sticky top-0 z-30 flex flex-wrap items-center justify-between border-b bg-background/90 px-4 py-2 backdrop-blur-md lg:hidden">
           <Link to="/home">
             <Wordmark />
           </Link>
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="sticky top-0 z-30 hidden justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
+        <div className="sticky top-0 z-30 hidden items-center gap-2 justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
           {me.isSuperAdmin&&<Link to="/admin" aria-label={t("nav.admin")} className="p-2 text-champagne"><ShieldCheck className="size-5"/></Link>}<SOS/><EmergencyCall />
             <NotificationBell />
         </div>
@@ -194,10 +194,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t(banner)}
           </div>
         )}
-        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-8 sm:px-8 lg:pb-16 lg:pt-12"><ClubGuide key={me.userId}/>{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-16 lg:pt-9"><ClubGuide key={me.userId}/>{children}</main>
       </div>
 
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <nav aria-label="Primary" className="club-dock fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         {BOTTOM.map((item) => {
           const Icon = item.icon;
           const className = "flex flex-col items-center gap-1 py-2.5 text-[0.625rem] font-medium text-muted-foreground [&.active]:text-foreground [&_svg]:size-5 [&.active_svg]:text-champagne";

@@ -67,9 +67,9 @@ export function DemoBadge({ className }: { className?: string }) {
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <header className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-      <div className="min-w-0">
-        <h1 className="text-4xl sm:text-5xl">{title}</h1>
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <h1 className="font-sans text-3xl font-bold tracking-[-0.045em] sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm text-muted-foreground sm:text-base">{subtitle}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}

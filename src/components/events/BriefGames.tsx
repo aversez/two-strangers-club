@@ -3,7 +3,7 @@ import { YouTubeClip } from "./YouTubeClip";
 import { clipTitle, type Round, type Media } from "@/domain/playlist";
 import { ScenarioEditor } from "./ScenarioEditor";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Clapperboard, Film } from "lucide-react";
+import { Clapperboard, Film, ArrowRight, Eye } from "lucide-react";
 import {
   Dialog,
   DialogTitle,
@@ -31,6 +31,7 @@ type ShareProps = {
   share?:
     | ((
         rows: import("@/domain/room").Proposal["rounds"],
+        flow: import("./GameRecipient").InviteFlow,
       ) => import("react").ReactNode)
     | undefined;
 };
@@ -41,23 +42,25 @@ export function BriefGames({ share }: ShareProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="mb-4 rounded-full border-champagne/50"
-        >
+        <Button variant="outline" className="new-game">
           <Clapperboard className="size-4" />
           {t("brief.title")}
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="flex max-h-[92dvh] w-[96vw] max-w-xl flex-col rounded-3xl p-4 sm:p-6"
+        className="brief-sheet flex flex-col"
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <div className="pr-6">
-          <DialogTitle>{t("brief.title")}</DialogTitle>
-          <DialogDescription className="mt-1">
-            {t("brief.info")}
-          </DialogDescription>
+        <div className="brief-heading">
+          <span className="brief-symbol">
+            <Clapperboard size={21} />
+          </span>
+          <div>
+            <DialogTitle>{t("brief.title")}</DialogTitle>
+            <DialogDescription className="mt-1">
+              {t("ui.createNote")}
+            </DialogDescription>
+          </div>
         </div>
         {open && (
           <Session
@@ -219,6 +222,23 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
     Array.from({ length: 14 }, () => blank(180)),
   );
   const [auto, setAuto] = useState(false);
+  const [preview, showPreview] = useState(false);
+  const [target, setTarget] = useState<"local" | "internal" | "external">(
+    "local",
+  );
+  const [chosen, setChosen] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const remote = mode === "duo" && target !== "local";
+  const named = rows.filter((r) => r.file || r.title.trim());
+  const valid = named.every(
+    (r) => Number.isInteger(r.seconds) && r.seconds > 0 && r.seconds <= 86400,
+  );
+  useEffect(() => {
+    if (scroller.current) {
+      scroller.current.scrollTop = 0;
+      if (preview) scroller.current.focus({ preventScroll: true });
+    }
+  }, [preview]);
   const [rights, setRights] = useState(false);
   const [extras, setExtras] = useState(false);
   const [votes, setVotes] = useState<Vote[][]>([]);
@@ -336,42 +356,37 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
     );
   return (
     <>
-      <div className={scroll}>
-        <label className="block">
-          {t("brief.mode")}
-          <select
-            value={mode}
-            className="mt-1 block w-full rounded-xl border bg-card p-3"
-            onChange={(e) => {
-              const m = e.target.value as Mode;
-              setMode(m);
-              const [p, n, s] = presets[m];
-              setPeople(p);
-              if (!rows.some((r) => r.file || r.title))
-                setRows(Array.from({ length: n }, () => blank(s)));
-              setRights(false);
-            }}
-          >
-            {GAME_MODES.map((m) => (
-              <option key={m} value={m}>
-                {opt("game", m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {mode === "duo" &&
-          share?.(
-            rows.map(({ title, seconds, file }, i) => ({
-              title: title.trim() || (file ? t("pl.round", { n: i + 1 }) : ""),
-              seconds,
-              ...(file && !(file instanceof File) && file.kind === "youtube"
-                ? { youtube: file.value }
-                : file && !(file instanceof File) && file.kind === "ph"
-                  ? { ph: file.value }
-                  : {}),
-            })),
-          )}
-        <div className="grid grid-cols-2 gap-2">
+      <div
+        ref={scroller}
+        tabIndex={-1}
+        className={scroll + " brief-scroll outline-none"}
+      >
+        <div className={preview ? "hidden" : "brief-settings"}>
+          <label className="block">
+            {t("brief.mode")}
+            <select
+              value={mode}
+              className="mt-1 block w-full rounded-xl border bg-card p-3"
+              onChange={(e) => {
+                const m = e.target.value as Mode;
+                setMode(m);
+                setTarget("local");
+                setChosen(false);
+                const [p, n, s] = presets[m];
+                setPeople(p);
+                if (!rows.some((r) => r.file || r.title))
+                  setRows(Array.from({ length: n }, () => blank(s)));
+                setRights(false);
+              }}
+            >
+              {GAME_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {opt("game", m)}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label>
             {t("brief.people")}
             <select
@@ -413,156 +428,237 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             </select>
           </label>
         </div>
-        <label className="block">
-          <input
-            type="checkbox"
-            checked={extras}
-            onChange={(e) => setExtras(e.target.checked)}
-          />{" "}
-          {t("brief.extras")}
-        </label>
-        <PlaylistEditor
-          rows={rows}
-          seconds={presets[mode][2]}
-          auto={auto}
-          setAuto={setAuto}
-          rename={(file, old, title) =>
-            setRows((prev) =>
-              prev.map((row) =>
-                row.file === file && row.title === old
-                  ? { ...row, title }
-                  : row,
-              ),
-            )
-          }
-          update={(next) => {
-            setRows(next);
-            setRights(false);
-          }}
-        />
-        <ScenarioEditor
-          mode={mode}
-          people={people}
-          count={rows.length}
-          apply={(titles) =>
-            setRows((prev) =>
-              prev.map((r, i) => ({ ...r, title: titles[i] ?? r.title })),
-            )
-          }
-        />
-        {rows.map((r, i) => (
-          <fieldset key={i} className="min-w-0 space-y-2 rounded-xl border p-3">
-            <legend className="px-1 font-medium text-champagne">
-              {t("brief.round", { n: i + 1 })}
-            </legend>
-            <div className="grid grid-cols-[1fr_5.5rem] items-end gap-2">
-              <Input
-                maxLength={100}
-                placeholder={t("brief.name")}
-                aria-label={t("brief.name")}
-                value={r.title}
-                onChange={(e) => change(i, { title: e.target.value })}
-              />
-              <label>
-                {t("brief.time")}
-                <Input
-                  type="number"
-                  min={1}
-                  max={86400}
-                  value={r.seconds || ""}
-                  onChange={(e) =>
-                    change(i, { seconds: Number(e.target.value), sync: false })
-                  }
-                />
+        {mode === "duo" &&
+          share?.(
+            rows.map(({ title, seconds, file }, i) => ({
+              title: title.trim() || (file ? t("pl.round", { n: i + 1 }) : ""),
+              seconds,
+              ...(file && !(file instanceof File) && file.kind === "youtube"
+                ? { youtube: file.value }
+                : file && !(file instanceof File) && file.kind === "ph"
+                  ? { ph: file.value }
+                  : {}),
+            })),
+            {
+              preview,
+              target: (value, selected) => {
+                setTarget(value);
+                setChosen(selected);
+              },
+              back: () => showPreview(false),
+            },
+          )}
+        <div className={preview ? "hidden" : "space-y-3"}>
+          {!remote && (
+            <>
+              {" "}
+              <label className="block">
+                <input
+                  type="checkbox"
+                  checked={extras}
+                  onChange={(e) => setExtras(e.target.checked)}
+                />{" "}
+                {t("brief.extras")}
               </label>
-            </div>
-            {r.file ? (
-              <>
-                <p className="break-all text-xs">
-                  {r.file instanceof File
-                    ? r.file.name
-                    : r.file.kind === "youtube"
-                      ? "YouTube · " + r.file.value
-                      : r.file.kind === "ph"
-                        ? "Pornhub"
-                        : new URL(r.file.value).hostname}
-                </p>
-                <Clip
-                  key={r.file instanceof File ? r.file.name : r.file.value}
-                  file={r.file}
-                  sync={!!r.sync}
-                  onDuration={(seconds) => change(i, { seconds, sync: false })}
-                />
-                {([-1, 1] as const).map((delta) => (
+            </>
+          )}
+          <PlaylistEditor
+            rows={rows}
+            seconds={presets[mode][2]}
+            auto={auto}
+            setAuto={setAuto}
+            rename={(file, old, title) =>
+              setRows((prev) =>
+                prev.map((row) =>
+                  row.file === file && row.title === old
+                    ? { ...row, title }
+                    : row,
+                ),
+              )
+            }
+            update={(next) => {
+              setRows(next);
+              setRights(false);
+            }}
+          />
+          <ScenarioEditor
+            mode={mode}
+            people={people}
+            count={rows.length}
+            apply={(titles) =>
+              setRows((prev) =>
+                prev.map((r, i) => ({ ...r, title: titles[i] ?? r.title })),
+              )
+            }
+          />
+          <div className="flex items-center justify-between pt-2">
+            <h3 className="font-sans text-lg font-bold">
+              {t("brief.rounds")} · {rows.length}
+            </h3>
+            {remote && (
+              <span className="ml-3 text-right text-xs text-muted-foreground">
+                {t("ui.editHint")}
+              </span>
+            )}
+          </div>
+          {rows.map((r, i) => (
+            <fieldset
+              key={i}
+              className="min-w-0 space-y-2 rounded-xl border p-3"
+            >
+              <legend className="px-1 font-medium text-champagne">
+                {t("brief.round", { n: i + 1 })}
+              </legend>
+              <div className="round-entry grid grid-cols-[minmax(0,1fr)_4.7rem] gap-2">
+                <label>
+                  {t("brief.name")}
+                  <textarea
+                    rows={1}
+                    className="round-title"
+                    maxLength={100}
+
+                    aria-label={t("brief.name")}
+                    value={r.title}
+                    onChange={(e) =>
+                      change(i, {
+                        title: e.target.value.replace(/[\r\n]+/g, " "),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  {t("brief.time")}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={86400}
+                    value={r.seconds || ""}
+                    onChange={(e) =>
+                      change(i, {
+                        seconds: Number(e.target.value),
+                        sync: false,
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              {preview ? null : r.file ? (
+                <>
+                  <p className="break-all text-xs">
+                    {r.file instanceof File
+                      ? r.file.name
+                      : r.file.kind === "youtube"
+                        ? "YouTube · " + r.file.value
+                        : r.file.kind === "ph"
+                          ? "Pornhub"
+                          : new URL(r.file.value).hostname}
+                  </p>
+                  <Clip
+                    key={r.file instanceof File ? r.file.name : r.file.value}
+                    file={r.file}
+                    sync={!!r.sync}
+                    onDuration={(seconds) =>
+                      change(i, { seconds, sync: false })
+                    }
+                  />
+                  {([-1, 1] as const).map((delta) => (
+                    <Button
+                      key={delta}
+                      size="sm"
+                      variant="outline"
+                      aria-label={t(delta < 0 ? "pl.up" : "pl.down")}
+                      disabled={!rows[i + delta]}
+                      onClick={() => {
+                        const copy = rows.slice();
+                        copy[i] = rows[i + delta]!;
+                        copy[i + delta] = r;
+                        setRows(copy);
+                      }}
+                    >
+                      {delta < 0 ? "↑" : "↓"}
+                    </Button>
+                  ))}
                   <Button
-                    key={delta}
                     size="sm"
                     variant="outline"
-                    aria-label={t(delta < 0 ? "pl.up" : "pl.down")}
-                    disabled={!rows[i + delta]}
                     onClick={() => {
-                      const copy = rows.slice();
-                      copy[i] = rows[i + delta]!;
-                      copy[i + delta] = r;
-                      setRows(copy);
+                      change(i, { file: undefined, sync: false });
+                      setRights(false);
                     }}
                   >
-                    {delta < 0 ? "↑" : "↓"}
+                    {t("brief.remove")}
                   </Button>
-                ))}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    change(i, { file: undefined, sync: false });
-                    setRights(false);
-                  }}
-                >
-                  {t("brief.remove")}
-                </Button>
-              </>
-            ) : (
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 focus-within:ring-2">
-                <Film className="size-4" />
-                {t("brief.add")}
-                <input
-                  type="file"
-                  className="sr-only"
-                  accept="video/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      change(i, {
-                        file,
-                        sync: true,
-                        title:
-                          r.title.trim() ||
-                          clipTitle(file) ||
-                          t("pl.round", { n: i + 1 }),
-                      });
-                      setRights(false);
-                    }
-                  }}
-                />
-              </label>
-            )}
-          </fieldset>
-        ))}
+                </>
+              ) : (
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 focus-within:ring-2">
+                  <Film className="size-4" />
+                  {t("brief.add")}
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept="video/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        change(i, {
+                          file,
+                          sync: true,
+                          title:
+                            r.title.trim() ||
+                            clipTitle(file) ||
+                            t("pl.round", { n: i + 1 }),
+                        });
+                        setRights(false);
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </fieldset>
+          ))}
+        </div>
       </div>
-      {hasVideo && (
-        <label className="text-sm">
-          <input
-            type="checkbox"
-            checked={rights}
-            onChange={(e) => setRights(e.target.checked)}
-          />{" "}
-          {t("brief.rights")}
-        </label>
-      )}
+      {remote ? (
+        !preview && (
+          <div className="brief-footer">
+            <p role="status">
+              {!chosen
+                ? t("ui.pick")
+                : !named.length
+                  ? t("ui.none")
+                  : !valid
+                    ? t("ui.badTime")
+                    : t("ui.confirm")}
+            </p>
+            <Button
+              disabled={!chosen || !named.length || !valid}
+              onClick={() => showPreview(true)}
+            >
+              <Eye />
+              {t("ui.preview")} · {named.length}
+              <ArrowRight />
+            </Button>
+          </div>
+        )
+      ) : (
+        <div className="brief-footer">
+          {hasVideo && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={rights}
+                onChange={(e) => setRights(e.target.checked)}
+              />{" "}
+              {t("brief.rights")}
+            </label>
+          )}
 
-      <Button disabled={!canStart} onClick={() => go("review")}>
-        {t("brief.review")}
-      </Button>
+          <Button disabled={!canStart} onClick={() => go("review")}>
+            {t("brief.review")}
+            <ArrowRight />
+          </Button>
+        </div>
+      )}
     </>
   );
 }
