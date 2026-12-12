@@ -610,6 +610,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             })),
             {
               preview,
+              localMediaCount: rows.filter(({ file }) => file && (file instanceof File || (file.kind !== "youtube" && file.kind !== "ph"))).length,
               target: (value, selected) => {
                 setTarget(value);
                 setChosen(selected);
