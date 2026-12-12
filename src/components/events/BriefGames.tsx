@@ -1,6 +1,6 @@
 import { PlaylistEditor } from "./PlaylistEditor";
 import { YouTubeClip } from "./YouTubeClip";
-import type { Round, Media } from "@/domain/playlist";
+import { clipTitle, type Round, type Media } from "@/domain/playlist";
 import { ScenarioEditor } from "./ScenarioEditor";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Clapperboard, Film } from "lucide-react";
@@ -84,6 +84,16 @@ function Clip(props: PlayerProps) {
   const { t } = useI18n();
   const [loaded, show] = useState(false);
   if (file instanceof File) return <NativeClip {...props} source={file} />;
+  if (file.kind === "ph")
+    return (
+      <Clip
+        {...props}
+        file={{
+          kind: "web",
+          value: "https://www.pornhub.com/view_video.php?viewkey=" + file.value,
+        }}
+      />
+    );
   if (file.kind === "web")
     return (
       <div className="space-y-2">
@@ -356,7 +366,9 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
               seconds,
               ...(file && !(file instanceof File) && file.kind === "youtube"
                 ? { youtube: file.value }
-                : {}),
+                : file && !(file instanceof File) && file.kind === "ph"
+                  ? { ph: file.value }
+                  : {}),
             })),
           )}
         <div className="grid grid-cols-2 gap-2">
@@ -414,6 +426,15 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
           seconds={presets[mode][2]}
           auto={auto}
           setAuto={setAuto}
+          rename={(file, old, title) =>
+            setRows((prev) =>
+              prev.map((row) =>
+                row.file === file && row.title === old
+                  ? { ...row, title }
+                  : row,
+              ),
+            )
+          }
           update={(next) => {
             setRows(next);
             setRights(false);
@@ -462,7 +483,9 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                     ? r.file.name
                     : r.file.kind === "youtube"
                       ? "YouTube · " + r.file.value
-                      : new URL(r.file.value).hostname}
+                      : r.file.kind === "ph"
+                        ? "Pornhub"
+                        : new URL(r.file.value).hostname}
                 </p>
                 <Clip
                   key={r.file instanceof File ? r.file.name : r.file.value}
@@ -512,7 +535,10 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                       change(i, {
                         file,
                         sync: true,
-                        title: r.title.trim() || t("pl.round", { n: i + 1 }),
+                        title:
+                          r.title.trim() ||
+                          clipTitle(file) ||
+                          t("pl.round", { n: i + 1 }),
                       });
                       setRights(false);
                     }
@@ -573,7 +599,8 @@ export function Play({
         chain &&
         auto &&
         next?.file &&
-        (next.file instanceof File || next.file.kind !== "web") &&
+        (next.file instanceof File ||
+          (next.file.kind !== "web" && next.file.kind !== "ph")) &&
         !document.hidden
       );
       run(follow ? Date.now() + next!.seconds * 1000 : null);

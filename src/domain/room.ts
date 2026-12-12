@@ -1,14 +1,20 @@
 import { z } from "zod";
 export const steps = z
   .array(
-    z.object({
-      youtube: z
-        .string()
-        .regex(/^[A-Za-z0-9_-]{11}$/)
-        .optional(),
-      title: z.string().trim().min(1).max(100),
-      seconds: z.number().int().min(1).max(86400),
-    }),
+    z
+      .object({
+        ph: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{5,40}$/)
+          .optional(),
+        youtube: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{11}$/)
+          .optional(),
+        title: z.string().trim().min(1).max(100),
+        seconds: z.number().int().min(1).max(86400),
+      })
+      .refine((r) => !(r.ph && r.youtube)),
   )
   .min(1)
   .max(14);

@@ -234,7 +234,9 @@ function Request({
             id: i + 1,
             ...(r.youtube
               ? { file: { kind: "youtube" as const, value: r.youtube } }
-              : {}),
+              : r.ph
+                ? { file: { kind: "ph" as const, value: r.ph } }
+                : {}),
           },
         ]
       : [],
@@ -265,6 +267,7 @@ function Request({
             {i + 1}. {r.title} · {displayTime(r.seconds * 1000)}{" "}
             {answer?.[i] && <strong> · {t(`brief.${answer[i]}`)}</strong>}
           </p>
+          {r.ph && <Preview file={{ kind: "ph", value: r.ph }} />}
           {r.youtube && (
             <Preview file={{ kind: "youtube", value: r.youtube }} />
           )}

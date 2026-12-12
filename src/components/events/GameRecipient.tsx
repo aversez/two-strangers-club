@@ -171,13 +171,17 @@ export function GameRecipient({
   const eligible = members.data?.filter(
     (m) => !m.is_demo && !busy.includes(m.id),
   );
-  const videos = draft.map((x) => x.youtube ?? "").join(",") + peer + type;
-  const hasLinks = draft.some((r) => r.youtube);
+  const videos =
+    draft.map((x) => x.youtube ?? (x.ph ? "ph:" + x.ph : "")).join(",") +
+    peer +
+    type;
+  const hasLinks = draft.some((r) => r.youtube || r.ph);
   const rounds = draft
     .filter((x) => x.title.trim())
-    .map(({ title, seconds, youtube }) => ({
+    .map(({ title, seconds, youtube, ph }) => ({
       title: title.trim(),
       seconds,
+      ...(ph && media === videos ? { ph } : {}),
       ...(youtube && media === videos ? { youtube } : {}),
     }));
   const signature = JSON.stringify([type, peer, rounds]);
