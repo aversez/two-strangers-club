@@ -12,12 +12,13 @@ import { BriefShare } from "./BriefShare";
 import { ClubGuide } from "@/components/layout/ClubGuide";
 import { I18nProvider } from "@/i18n";
 import { briefRequests } from "@/lib/room.functions";
-const model = vi.hoisted(() => ({ plan: "plan1", received: false }));
+const model = vi.hoisted(() => ({ plan: "plan1", received: false, noConnections: false, refresh: vi.fn() }));
 vi.mock("@/hooks/use-club", () => ({
   useMe: () => ({ userId: "user", status: "approved", entityId: "me" }),
   useSettings: () => ({}),
   useConnections: () => ({
-    data: [
+    refetch: model.refresh,
+    data: model.noConnections ? [] : [
       {
         id: "ab011330-f33e-4e56-8aba-e1588e5bb987",
         display_name: "Test connection",
@@ -68,6 +69,7 @@ afterEach(() => {
   localStorage.clear();
   model.received = false;
   model.plan = "plan1";
+  model.noConnections = false;
 });
 it("lets a member choose 3 rounds and sends only the selected titles and times", async () => {
   view();
@@ -227,4 +229,29 @@ it("keeps local review separate from an invitation, previews the selected recipi
       .mocked(briefRequests)
       .mock.calls.filter(([x]) => action.parse(x?.data).type === "send"),
   ).toHaveLength(1);
+});
+
+it("keeps the custom game intact when there is no eligible connection", async () => {
+  model.noConnections = true;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <BriefGames share={(draft, flow) => <BriefShare draft={draft} flow={flow} />} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByText("Brief · Games"));
+  const editor = screen.getAllByLabelText("Round activity")[0]!;
+  fireEvent.change(editor, { target: { value: "My custom round" } });
+  fireEvent.click(screen.getByText("Connection"));
+  expect(screen.queryByText("No available connection.", { exact: false })).toBeVisible();
+  expect(screen.queryByRole("link")).toBeNull();
+  fireEvent.click(screen.getByText("Retry"));
+  expect(model.refresh).toHaveBeenCalled();
+  fireEvent.click(screen.getByText("External guest"));
+  expect(editor).toHaveValue("My custom round");
+  fireEvent.click(screen.getByText("Preview invitation · 1"));
+  expect(screen.getByText("My custom round")).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Email" })).toBeVisible();
 });
