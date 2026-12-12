@@ -1,4 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { PlaylistEditor } from "./PlaylistEditor";
+import { YouTubeClip } from "./YouTubeClip";
+import type { Round, Media } from "@/domain/playlist";
+import { ScenarioEditor } from "./ScenarioEditor";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Clapperboard, Film } from "lucide-react";
 import {
   Dialog,
@@ -19,7 +23,6 @@ import {
   type Mode,
 } from "@/domain/brief";
 
-type Round = { title: string; seconds: number; file?: File | undefined };
 function blank(seconds: number): Round {
   return { title: "", seconds };
 }
@@ -68,41 +71,84 @@ export function BriefGames({ share }: ShareProps) {
   );
 }
 
-// Object URLs exist only while the local player is mounted.
-function Clip({
-  file,
-  onDuration,
-  paused = false,
-}: {
-  file: File;
-  onDuration?: (s: number) => void;
+type PlayerProps = {
+  file: Media;
   paused?: boolean;
-}) {
+  onPause?: () => void;
+  onEnd?: () => void;
+  onDuration?: (n: number) => void;
+  sync?: boolean;
+};
+function Clip(props: PlayerProps) {
+  const { file } = props;
   const { t } = useI18n();
-  const video = useRef<HTMLVideoElement>(null);
-  const [length, setLength] = useState(0);
-  const [error, setError] = useState(false);
+  const [loaded, show] = useState(false);
+  if (file instanceof File) return <NativeClip {...props} source={file} />;
+  if (file.kind === "direct")
+    return <NativeClip {...props} source={file.value} />;
+  if (props.paused === undefined && !loaded)
+    return (
+      <Button variant="outline" size="sm" onClick={() => show(true)}>
+        {t("pl.preview")}
+      </Button>
+    );
+  return <YouTubeClip {...props} video={file.value} />;
+}
+function Preview({ file }: { file: Media }) {
+  const [visible, show] = useState(false);
+  const { t } = useI18n();
+  return (
+    <details onToggle={(e) => show(e.currentTarget.open)}>
+      <summary className="cursor-pointer">{t("brief.preview")}</summary>
+      {visible && <Clip file={file} />}
+    </details>
+  );
+}
+function NativeClip({
+  source,
+  paused,
+  onDuration,
+  onEnd,
+  onPause,
+  sync,
+}: PlayerProps & { source: File | string }) {
+  const { t } = useI18n(),
+    video = useRef<HTMLVideoElement>(null);
+  const [length, setLength] = useState(0),
+    [error, setError] = useState(false);
+  const pause = useRef(onPause);
+  pause.current = onPause;
   useEffect(() => {
     const el = video.current!;
-    setError(false);
     setLength(0);
-    const url = URL.createObjectURL(file);
+    setError(false);
+    const url =
+      typeof source === "string" ? source : URL.createObjectURL(source);
     el.src = url;
     return () => {
       el.pause();
       el.removeAttribute("src");
       el.load();
-      URL.revokeObjectURL(url);
+      if (typeof source !== "string") URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [source]);
   useEffect(() => {
-    if (paused) video.current?.pause();
-  }, [paused]);
+    const v = video.current!;
+    let disposed = false;
+    if (paused === true) v.pause();
+    if (paused === false)
+      v.play()?.catch(() => {
+        if (!disposed) pause.current?.();
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [paused, source]);
   return (
     <div className="space-y-2">
       <video
         ref={video}
-        className="max-h-[24dvh] w-full rounded-xl bg-black"
+        className="max-h-[28dvh] w-full rounded-xl bg-black"
         controls={!paused}
         playsInline
         disablePictureInPicture
@@ -111,16 +157,27 @@ function Clip({
         onPlay={(e) => {
           if (paused) e.currentTarget.pause();
         }}
-        onError={() => setError(true)}
+        onPause={(e) => {
+          if (paused === false && !e.currentTarget.ended) onPause?.();
+        }}
+        onEnded={() => {
+          if (paused === false) onEnd?.();
+        }}
+        onError={() => {
+          setError(true);
+          onPause?.();
+        }}
         onLoadedMetadata={(e) => {
-          const s = e.currentTarget.duration;
-          if (Number.isFinite(s) && s > 0) setLength(Math.ceil(s));
-          else setError(true);
+          const s = Math.ceil(e.currentTarget.duration);
+          if (Number.isFinite(s) && s > 0 && s <= 86400) {
+            setLength(s);
+            if (sync) onDuration?.(s);
+          } else setError(true);
         }}
       />
       {error ? (
         <p role="alert">{t("brief.bad")}</p>
-      ) : onDuration && length > 0 && length <= 86400 ? (
+      ) : onDuration && length > 0 ? (
         <Button variant="outline" size="sm" onClick={() => onDuration(length)}>
           {t("brief.duration")} {displayTime(length * 1000)}
         </Button>
@@ -136,6 +193,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
   const [rows, setRows] = useState(() =>
     Array.from({ length: 14 }, () => blank(180)),
   );
+  const [auto, setAuto] = useState(false);
   const [rights, setRights] = useState(false);
   const [extras, setExtras] = useState(false);
   const [votes, setVotes] = useState<Vote[][]>([]);
@@ -163,6 +221,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
         rounds={selection.map((i) => ({ ...rows[i]!, id: i + 1 }))}
         people={people}
         extras={extras && allowAll}
+        auto={auto}
         reset={reset}
       />
     ) : (
@@ -192,19 +251,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                 {displayTime(row.seconds * 1000)}
               </legend>
               <p className="break-words">{row.title}</p>
-              {row.file && (
-                <details
-                  onToggle={(e) => {
-                    if (!e.currentTarget.open)
-                      e.currentTarget.querySelector("video")?.pause();
-                  }}
-                >
-                  <summary className="cursor-pointer">
-                    {t("brief.preview")}
-                  </summary>
-                  <Clip file={row.file} />
-                </details>
-              )}
+              {row.file && <Preview file={row.file} />}
               <div className="flex flex-wrap gap-2">
                 {(["yes", "no", "talk"] as const).map((v) => (
                   <Button
@@ -337,6 +384,26 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
           />{" "}
           {t("brief.extras")}
         </label>
+        <PlaylistEditor
+          rows={rows}
+          seconds={presets[mode][2]}
+          auto={auto}
+          setAuto={setAuto}
+          update={(next) => {
+            setRows(next);
+            setRights(false);
+          }}
+        />
+        <ScenarioEditor
+          mode={mode}
+          people={people}
+          count={rows.length}
+          apply={(titles) =>
+            setRows((prev) =>
+              prev.map((r, i) => ({ ...r, title: titles[i] ?? r.title })),
+            )
+          }
+        />
         {rows.map((r, i) => (
           <fieldset key={i} className="min-w-0 space-y-2 rounded-xl border p-3">
             <legend className="px-1 font-medium text-champagne">
@@ -358,22 +425,48 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                   max={86400}
                   value={r.seconds || ""}
                   onChange={(e) =>
-                    change(i, { seconds: Number(e.target.value) })
+                    change(i, { seconds: Number(e.target.value), sync: false })
                   }
                 />
               </label>
             </div>
             {r.file ? (
               <>
+                <p className="break-all text-xs">
+                  {r.file instanceof File
+                    ? r.file.name
+                    : r.file.kind === "youtube"
+                      ? "YouTube · " + r.file.value
+                      : new URL(r.file.value).hostname}
+                </p>
                 <Clip
+                  key={r.file instanceof File ? r.file.name : r.file.value}
                   file={r.file}
-                  onDuration={(seconds) => change(i, { seconds })}
+                  sync={!!r.sync}
+                  onDuration={(seconds) => change(i, { seconds, sync: false })}
                 />
+                {([-1, 1] as const).map((delta) => (
+                  <Button
+                    key={delta}
+                    size="sm"
+                    variant="outline"
+                    aria-label={t(delta < 0 ? "pl.up" : "pl.down")}
+                    disabled={!rows[i + delta]}
+                    onClick={() => {
+                      const copy = rows.slice();
+                      copy[i] = rows[i + delta]!;
+                      copy[i + delta] = r;
+                      setRows(copy);
+                    }}
+                  >
+                    {delta < 0 ? "↑" : "↓"}
+                  </Button>
+                ))}
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    change(i, { file: undefined });
+                    change(i, { file: undefined, sync: false });
                     setRights(false);
                   }}
                 >
@@ -424,11 +517,13 @@ export function Play({
   rounds,
   people,
   extras,
+  auto = false,
   reset,
 }: {
   rounds: (Round & { id: number })[];
   people: number;
   extras: boolean;
+  auto?: boolean;
   reset: () => void;
 }) {
   const { t } = useI18n();
@@ -442,12 +537,29 @@ export function Play({
   const [started, start] = useState(false);
   const row = rounds[index];
   const leader = ((row?.id ?? 1) - 1 + (mirror === index ? 1 : 0)) % people;
+  const advance = useCallback(
+    (complete: boolean, chain = false) => {
+      if (complete && until !== null && Date.now() <= until) points(score + 2);
+      const next = rounds[index + 1];
+      const follow = !!(chain && auto && next?.file && !document.hidden);
+      run(follow ? Date.now() + next!.seconds * 1000 : null);
+      start(follow);
+      extend(false);
+      time((rounds[index + 1]?.seconds ?? 0) * 1000);
+      setIndex(index + 1);
+    },
+    [until, score, rounds, index, auto],
+  );
   useEffect(() => {
     if (until === null) return;
     function tick() {
       const rem = Math.max(0, until! - Date.now());
       time(rem);
-      if (!rem || document.hidden) run(null);
+      if (!rem || document.hidden) {
+        run(null);
+        if (!rem && auto && rounds[index]?.file && !document.hidden)
+          advance(false, true);
+      }
     }
     const id = window.setInterval(tick, 200);
     document.addEventListener("visibilitychange", tick);
@@ -455,15 +567,7 @@ export function Play({
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [until]);
-  function advance(complete: boolean) {
-    if (complete && until !== null && Date.now() <= until) points(score + 2);
-    run(null);
-    start(false);
-    extend(false);
-    time((rounds[index + 1]?.seconds ?? 0) * 1000);
-    setIndex(index + 1);
-  }
+  }, [until, index, auto, advance, rounds]);
   if (!row)
     return (
       <>
@@ -501,7 +605,25 @@ export function Play({
         <p className="font-serif text-5xl tabular-nums text-champagne">
           {displayTime(left)}
         </p>
-        {row.file && <Clip file={row.file} paused={!until} />}
+        {row.file && (
+          <Clip
+            file={row.file}
+            paused={!until}
+            onPause={() => {
+              if (until !== null) {
+                time(Math.max(0, until - Date.now()));
+                run(null);
+              }
+            }}
+            onEnd={() => {
+              if (auto) advance(false, true);
+              else {
+                run(null);
+                time(0);
+              }
+            }}
+          />
+        )}
         {!left && <p role="status">{t("brief.expired")}</p>}
         {extras && (
           <div className="flex flex-wrap justify-center gap-2">

@@ -40,16 +40,20 @@ it("requires permission, pauses video and releases object URLs on stop", () => {
       revokeObjectURL: release,
     }),
   );
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   const pause = vi
     .spyOn(HTMLMediaElement.prototype, "pause")
     .mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   open();
-  fireEvent.change(document.querySelector("input[type=file]")!, {
-    target: {
-      files: [new File(["test"], "sample.webm", { type: "video/webm" })],
+  fireEvent.change(
+    document.querySelector("input[type=file]:not([multiple])")!,
+    {
+      target: {
+        files: [new File(["test"], "sample.webm", { type: "video/webm" })],
+      },
     },
-  });
+  );
   expect(screen.getByRole("button", { name: "Review rounds" })).toBeDisabled();
   fireEvent.click(screen.getByLabelText(/I have permission/));
   click("Review rounds");

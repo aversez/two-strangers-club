@@ -22,4 +22,5 @@ export type UpcomingSection = (typeof UPCOMING_SECTIONS)[number];
 export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
 export type AppRole = (typeof APP_ROLES)[number];
 export const GAME_MODES = ["solo","duo","group","club","party"] as const;
-export type OptionGroup = "game" | "intentions" | "interests" | "lifestyle" | "travel" | "values" | "personality" | "gender" | "relationship" | "language" | "country" | "visibility" | "field" | "report" | "status" | "role" | "post_kind" | "reaction" | "event_category" | "booking_status" | "audience" | "event_status" | "booking_mode";
+export const GAME_STYLES = ["conversation","mystery","romance","roleplay","challenge","improv"] as const;
+export type OptionGroup = "style" | "game" | "intentions" | "interests" | "lifestyle" | "travel" | "values" | "personality" | "gender" | "relationship" | "language" | "country" | "visibility" | "field" | "report" | "status" | "role" | "post_kind" | "reaction" | "event_category" | "booking_status" | "audience" | "event_status" | "booking_mode";
