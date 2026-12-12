@@ -123,6 +123,7 @@ export const ro: Dictionary = {
   "pl.up": "Mută mai sus",
   "pl.down": "Mută mai jos",
   "pl.auto": "Pornește automat următorul clip aprobat. Fără punctaj automat.",
+  "venice.check": "Testează cu o cerere scurtă",
   "sc.title": "Creează un scenariu cu AI",
   "sc.type": "Tip de joc",
   "sc.details": "Tema, ritmul și ce vreți să evitați. Fără nume sau date private.",

@@ -123,6 +123,7 @@ export const de: Dictionary = {
   "pl.up": "Nach oben",
   "pl.down": "Nach unten",
   "pl.auto": "Nächsten bestätigten Clip automatisch starten. Keine automatischen Punkte.",
+  "venice.check": "Mit einer kurzen Anfrage testen",
   "sc.title": "Spiel mit KI erstellen",
   "sc.type": "Spielart",
   "sc.details": "Thema, Tempo und Grenzen. Keine Namen oder privaten Daten.",

@@ -70,3 +70,37 @@ it("uses the club gateway only when selected", async () => {
     { ok: true, rounds: ["Spune o poveste"] },
   );
 });
+
+it("checks GLM 5.2 at Venice with a single short request", async () => {
+  const { checkVenice } = await import("./venice.server");
+  vi.stubEnv("VENICE_API_KEY", "dummy");
+  const http = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: "OK" } }] }),
+  });
+  vi.stubGlobal("fetch", http);
+  expect(await checkVenice()).toBe("OK");
+  expect(http).toHaveBeenCalledOnce();
+  const [url, options] = http.mock.calls[0]!;
+  expect(url).toBe("https://api.venice.ai/api/v1/chat/completions");
+  expect(options.headers.Authorization).toBe("Bearer dummy");
+  expect(options.redirect).toBe("error");
+  expect(JSON.parse(options.body)).toEqual({
+    model: "zai-org-glm-5-2",
+    max_tokens: 128,
+    stream: false,
+    messages: [{ role: "user", content: "Reply with only the word OK." }],
+  });
+});
+
+it("does not print provider error bodies or accept blank replies", async () => {
+  const { checkVenice } = await import("./venice.server");
+  vi.stubEnv("VENICE_API_KEY", "dummy");
+  const http = vi
+    .fn()
+    .mockResolvedValueOnce(new Response("untrusted", { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ choices: [] }));
+  vi.stubGlobal("fetch", http);
+  await expect(checkVenice()).rejects.toThrow("VENICE_HTTP_401");
+  await expect(checkVenice()).rejects.toThrow("VENICE_EMPTY_REPLY");
+});

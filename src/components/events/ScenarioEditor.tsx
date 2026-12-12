@@ -118,7 +118,7 @@ export function ScenarioEditor({
             className="mt-1 w-full rounded-xl border bg-background p-2"
           >
             <option value="club">{t("sc.club")}</option>
-            <option value="venice">Venice AI · GLM</option>
+            <option value="venice">Venice AI · GLM 5.2</option>
           </select>
         </label>
         <p className="text-xs text-muted-foreground">{t("sc.privacy")}</p>

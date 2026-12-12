@@ -121,6 +121,7 @@ export const en = {
   "pl.up": "Move up",
   "pl.down": "Move down",
   "pl.auto": "Automatically play the next approved clip. No automatic points.",
+  "venice.check": "Test with one short request",
   "sc.title": "Create a game with AI",
   "sc.type": "Game type",
   "sc.details": "Theme, pace and what to avoid. No names or private data.",

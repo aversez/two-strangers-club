@@ -1,3 +1,4 @@
+import { createVeniceClient } from "./venice.server";
 import { parseScenario, type ScenarioInput } from "@/domain/scenario";
 import { GatewayError, PaymentRequiredError, RateLimitError, generateEmbeddings, streamResponse } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -191,8 +192,8 @@ export async function buildAiRecommendations(supabase: Client, locale: Locale): 
 
 export async function buildScenario(client: Client, request: ScenarioInput) {
   const { provider, locale, style, mode, people, count, details } = request;
-  const key = process.env["VENICE_API_KEY"]?.trim();
-  if (provider === "venice" && !key)
+  const venice = provider === "venice" ? createVeniceClient() : null;
+  if (provider === "venice" && !venice)
     return { ok: false, code: "VENICE_MISSING" } as const;
   const claim = await client.rpc("claim_ai_recommendation");
   if (claim.error || !claim.data)
@@ -214,31 +215,14 @@ export async function buildScenario(client: Client, request: ScenarioInput) {
     ].join(" ");
     const content = JSON.stringify({ style, mode, people, details });
     let raw = "";
-    if (provider === "venice") {
-      const res = await fetch("https://api.venice.ai/api/v1/chat/completions", {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(35000),
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model:
-            process.env["VENICE_MODEL"]?.trim() || "glm-5-3-flash-uncensored",
-          stream: false,
-          max_tokens: 2400,
-          messages: [
-            { role: "system", content: instructions },
-            { role: "user", content },
-          ],
-        }),
-      });
-      if (!res.ok) throw Error("PROVIDER");
-      const data = (await res.json()) as {
-        choices?: { message?: { content?: string } }[];
-      };
-      raw = data.choices?.[0]?.message?.content ?? "";
+    if (venice) {
+      raw = await venice.complete(
+        [
+          { role: "system", content: instructions },
+          { role: "user", content },
+        ],
+        2400,
+      );
     } else {
       const stream = await streamResponse({
         model: "openai/gpt-6.1-sol",

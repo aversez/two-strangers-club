@@ -1,3 +1,5 @@
+import { testVenice } from "@/lib/venice.functions";
+import { useMe } from "@/hooks/use-club";
 import {SupporterTiers} from "@/components/events/Options"
 import {PartnerDesk,CommunityPlanner,LiveRoom} from "@/components/events/Partners"
 import { MeetingControls } from "./MeetingControls";
@@ -14,6 +16,8 @@ import { ONLINE_PAYMENT_AVAILABLE } from "@/domain/membership";
 export function InfrastructurePanel({ open }: { open: (tab: string) => void }) {
   const { t, formatDate } = useI18n();
   const cache = useQueryClient();
+  const me = useMe();
+  const venice = useMutation({ mutationFn: () => testVenice(), retry: false });
   const status = useQuery({
     queryKey: ["admin", "infrastructure"],
     queryFn: infrastructure,
@@ -39,6 +43,17 @@ export function InfrastructurePanel({ open }: { open: (tab: string) => void }) {
       <PartnerDesk admin/><CommunityPlanner admin/><LiveRoom admin/><SupporterTiers/><HostAdministration />
       <MeetingControls />
       <ProductionMonitor />
+      {me.isSuperAdmin && (
+        <section className="space-y-2 rounded-2xl border p-4">
+          <h3 className="font-semibold">Venice AI · GLM 5.2</h3>
+          <Button variant="outline" disabled={venice.isPending} onClick={() => venice.mutate()}>
+            {t(venice.isPending ? "common.loading" : "venice.check")}
+          </Button>
+          <p role="status" className="text-sm">
+            {venice.isError ? t("common.error") : venice.data === "VENICE_MISSING" ? t("sc.off") : venice.data}
+          </p>
+        </section>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl">{t("admin.tab_infrastructure")}</h2>
         <Button
