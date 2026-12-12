@@ -60,10 +60,12 @@ function Clip({
   file,
   onDuration,
   paused = false,
+  sessionPlayback = false,
 }: {
   file: File;
   onDuration?: (s: number) => void;
   paused?: boolean;
+  sessionPlayback?: boolean;
 }) {
   const { t } = useI18n();
   const video = useRef<HTMLVideoElement>(null);
@@ -83,17 +85,20 @@ function Clip({
     };
   }, [file]);
   useEffect(() => {
-    if (paused) video.current?.pause();
-  }, [paused]);
+    const el = video.current;
+    if (!el) return;
+    if (paused) el.pause();
+    else if (sessionPlayback) void el.play().catch(() => { /* browser may require a direct tap; controls remain available */ });
+  }, [paused, sessionPlayback, file]);
   return (
     <div className="space-y-2">
       <video
         ref={video}
-        className="max-h-[24dvh] w-full rounded-xl bg-black"
+        className={sessionPlayback ? "max-h-[45dvh] w-full rounded-xl bg-black object-contain" : "max-h-[24dvh] w-full rounded-xl bg-black"}
         controls={!paused}
         playsInline
         disablePictureInPicture
-        disableRemotePlayback
+        disableRemotePlayback={!sessionPlayback}
         preload="metadata"
         onPlay={(e) => {
           if (paused) e.currentTarget.pause();
@@ -125,6 +130,7 @@ function Session({ reset }: { reset: () => void }) {
   );
   const [rights, setRights] = useState(false);
   const [extras, setExtras] = useState(false);
+  const [prepSeconds, setPrepSeconds] = useState(30);
   const [votes, setVotes] = useState<Vote[][]>([]);
   const [step, go] = useState<"edit" | "review" | "play">("edit");
   const [answers, answer] = useState<Vote[]>([]);
@@ -140,6 +146,7 @@ function Session({ reset }: { reset: () => void }) {
     rows.every(
       (r) => Number.isInteger(r.seconds) && r.seconds > 0 && r.seconds <= 86400,
     ) &&
+    Number.isInteger(prepSeconds) && prepSeconds >= 0 && prepSeconds <= 300 &&
     (!hasVideo || rights);
   const scroll =
     "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-1 pb-2 text-sm";
@@ -150,6 +157,7 @@ function Session({ reset }: { reset: () => void }) {
         rounds={selection.map((i) => ({ ...rows[i]!, id: i + 1 }))}
         people={people}
         extras={extras && allowAll}
+        prepSeconds={prepSeconds}
         reset={reset}
       />
     ) : (
@@ -317,6 +325,10 @@ function Session({ reset }: { reset: () => void }) {
           </label>
         </div>
         <label className="block">
+          Preparation / Pregătire (s)
+          <Input type="number" min={0} max={300} value={prepSeconds} onChange={(e) => setPrepSeconds(Number(e.target.value))} />
+        </label>
+        <label className="block">
           <input
             type="checkbox"
             checked={extras}
@@ -409,11 +421,13 @@ function Play({
   rounds,
   people,
   extras,
+  prepSeconds,
   reset,
 }: {
   rounds: (Round & { id: number })[];
   people: number;
   extras: boolean;
+  prepSeconds: number;
   reset: () => void;
 }) {
   const { t } = useI18n();
@@ -422,7 +436,10 @@ function Play({
   const [mirror, swap] = useState<number | null>(null);
   const [jokers, setCards] = useState<number[]>([]);
   const [extended, extend] = useState(false);
-  const [left, time] = useState(rounds[0]!.seconds * 1000);
+  const [preparing, setPreparing] = useState(prepSeconds > 0);
+  const [left, time] = useState((prepSeconds || rounds[0]!.seconds) * 1000);
+  const screen = useRef<HTMLDivElement>(null);
+  const [tv, setTv] = useState(false);
   const [until, run] = useState<number | null>(null);
   const [started, start] = useState(false);
   const row = rounds[index];
@@ -432,7 +449,26 @@ function Play({
     function tick() {
       const rem = Math.max(0, until! - Date.now());
       time(rem);
-      if (!rem || document.hidden) run(null);
+      if (document.hidden) { run(null); return; }
+      if (!rem) {
+        run(null);
+        if (preparing) {
+          setPreparing(false);
+          const duration = rounds[index]!.seconds * 1000;
+          time(duration);
+          run(Date.now() + duration);
+        } else {
+          const next = index + 1;
+          setIndex(next);
+          extend(false);
+          if (rounds[next]) {
+            setPreparing(prepSeconds > 0);
+            const duration = (prepSeconds || rounds[next]!.seconds) * 1000;
+            time(duration);
+            run(Date.now() + duration);
+          }
+        }
+      }
     }
     const id = window.setInterval(tick, 200);
     document.addEventListener("visibilitychange", tick);
@@ -440,13 +476,15 @@ function Play({
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [until]);
+  }, [until, preparing, index, rounds, prepSeconds]);
   function advance(complete: boolean) {
-    if (complete && until !== null && Date.now() <= until) points(score + 2);
+    if (complete && !preparing && until !== null && Date.now() <= until) points((s) => s + 2);
     run(null);
     start(false);
     extend(false);
-    time((rounds[index + 1]?.seconds ?? 0) * 1000);
+    const next = rounds[index + 1];
+    setPreparing(prepSeconds > 0);
+    time(next ? (prepSeconds || next.seconds) * 1000 : 0);
     setIndex(index + 1);
   }
   if (!row)
@@ -460,8 +498,12 @@ function Play({
       </>
     );
   return (
-    <>
+    <div ref={screen} className={tv ? "fixed inset-0 z-[100] flex flex-col gap-3 overflow-auto bg-background p-4 text-foreground sm:p-8" : "flex min-h-0 flex-col gap-3"}>
       <div className="flex items-center justify-between gap-2">
+        <Button type="button" variant="outline" aria-pressed={tv} onClick={() => {
+          if (tv) { setTv(false); if (document.fullscreenElement === screen.current) void document.exitFullscreen().catch(() => {}); }
+          else { setTv(true); void screen.current?.requestFullscreen?.().catch(() => {}); }
+        }}>TV / {tv ? "Exit" : "Full screen"}</Button>
         <p>
           {t("brief.score")} · {score}
         </p>
@@ -486,9 +528,10 @@ function Play({
         <p className="font-serif text-5xl tabular-nums text-champagne">
           {displayTime(left)}
         </p>
-        {row.file && <Clip file={row.file} paused={!until} />}
+        {preparing && <p role="status">Preparation / Pregătire</p>}
+        {!preparing && row.file && <Clip file={row.file} paused={!until} sessionPlayback />}
         {!left && <p role="status">{t("brief.expired")}</p>}
-        {extras && (
+        {extras && !preparing && (
           <div className="flex flex-wrap justify-center gap-2">
             {people > 1 && mirror === null && !started && (
               <Button variant="outline" onClick={() => swap(index)}>
@@ -534,7 +577,7 @@ function Play({
             {t(started ? "brief.resume" : "brief.play")}
           </Button>
         ) : null}
-        {until !== null && (
+        {until !== null && !preparing && (
           <Button variant="outline" onClick={() => advance(true)}>
             {t("brief.done")}
           </Button>
@@ -543,6 +586,6 @@ function Play({
           {t("brief.skip")}
         </Button>
       </div>
-    </>
+    </div>
   );
 }
