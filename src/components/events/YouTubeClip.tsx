@@ -66,7 +66,10 @@ export function YouTubeClip(props: Props) {
   useEffect(() => {
     let closed = false,
       delivered = false,
-      synced = false;
+      synced = false,
+      playlistCued = false;
+    setError(false);
+    duration(0);
     let poll: number | undefined;
     let instance: Player | undefined;
     const host = node.current!;
@@ -86,7 +89,7 @@ export function YouTubeClip(props: Props) {
     function ready(target: Player) {
       if (closed) return;
       if (list) {
-        if (delivered) return;
+        if (delivered || !playlistCued) return;
         const ids = target.getPlaylist()?.filter(isId);
         if (ids?.length) {
           delivered = true;
@@ -115,6 +118,7 @@ export function YouTubeClip(props: Props) {
           ...(video ? { videoId: video } : {}),
           playerVars: {
             playsinline: 1,
+            ...(list ? { listType: "playlist", list } : {}),
             origin: window.location.origin,
             rel: 0,
           },
@@ -135,7 +139,8 @@ export function YouTubeClip(props: Props) {
             onStateChange: ({ data, target }: Event) => {
               if (closed) return;
               if (list) {
-                ready(target);
+                if (data === 5) playlistCued = true;
+                if (playlistCued) ready(target);
                 return;
               }
               if (data === 1 && latest.current.paused) target.pauseVideo();
