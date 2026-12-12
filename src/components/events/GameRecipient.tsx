@@ -13,6 +13,7 @@ import {
 import { InvitationSummary } from "./InvitationSummary";
 export type InviteFlow = {
   preview: boolean;
+  localMediaCount?: number;
   target: (value: "local" | "internal" | "external", selected: boolean) => void;
   back: () => void;
 };
@@ -266,6 +267,8 @@ export function GameRecipient({
   const ready =
     !!rounds.length &&
     consent === signature &&
+    (!hasLinks || media === videos) &&
+    !flow?.localMediaCount &&
     rounds.every(
       (r) => Number.isInteger(r.seconds) && r.seconds > 0 && r.seconds <= 86400,
     );
@@ -385,6 +388,7 @@ export function GameRecipient({
               {t("ui.edit")}
             </button>
           )}
+          {!!flow?.localMediaCount && <p role="alert">{t("game.localOnly")}</p>}
           {hasLinks && (
             <label className="invite-check">
               <input
