@@ -1,3 +1,4 @@
+import { BriefGames } from "@/components/events/BriefGames";
 import {filters,fits} from "@/lib/experience-options"
 import {useOptions,SearchOptions} from "@/components/events/Options"
 import { MemberHosting } from "@/components/events/MemberHosting";
@@ -39,6 +40,7 @@ function ExperiencesPage() {
   return (
     <div>
       <PageHeader title={t("exp.title")} subtitle={t("exp.subtitle")} />
+      {me.status === "approved" && <BriefGames />}
       <MemberHosting />{filter!=="mine"&&<SearchOptions value={criteria} set={change}/>}
       <div role="group" aria-label={t("exp.filter_label")} className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((value) => (

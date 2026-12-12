@@ -21,4 +21,5 @@ export type VisibilityField = (typeof VISIBILITY_FIELDS)[number];
 export type UpcomingSection = (typeof UPCOMING_SECTIONS)[number];
 export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
 export type AppRole = (typeof APP_ROLES)[number];
-export type OptionGroup = "intentions" | "interests" | "lifestyle" | "travel" | "values" | "personality" | "gender" | "relationship" | "language" | "country" | "visibility" | "field" | "report" | "status" | "role" | "post_kind" | "reaction" | "event_category" | "booking_status" | "audience" | "event_status" | "booking_mode";
+export const GAME_MODES = ["solo","duo","group","club","party"] as const;
+export type OptionGroup = "game" | "intentions" | "interests" | "lifestyle" | "travel" | "values" | "personality" | "gender" | "relationship" | "language" | "country" | "visibility" | "field" | "report" | "status" | "role" | "post_kind" | "reaction" | "event_category" | "booking_status" | "audience" | "event_status" | "booking_mode";
