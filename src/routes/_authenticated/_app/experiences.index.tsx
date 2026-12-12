@@ -1,3 +1,5 @@
+import {filters,fits} from "@/lib/experience-options"
+import {useOptions,SearchOptions} from "@/components/events/Options"
 import { MemberHosting } from "@/components/events/MemberHosting";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarHeart, Ticket } from "lucide-react";
@@ -27,14 +29,17 @@ function ExperiencesPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const events = useEvents();
   const bookings = useMyBookings(filter === "mine");
-  const shown = (events.data ?? []).filter((event) => filter !== "signature" || event.is_signature);
+  const [criteria,change]=useState(filters)
+ const options=useOptions((events.data??[]).map(e=>e.id))
+ const setups=new Map(options.data?.map(x=>[x.id,x.config]))
+ const shown=(events.data??[]).filter(event=>!event.is_demo&&(filter!=="signature"||event.is_signature)&&fits(event,setups.get(event.id),criteria))
   const pending = filter === "mine" ? bookings.isPending : events.isPending;
   const failed = filter === "mine" ? bookings.isError : events.isError;
 
   return (
     <div>
       <PageHeader title={t("exp.title")} subtitle={t("exp.subtitle")} />
-      <MemberHosting />
+      <MemberHosting />{filter!=="mine"&&<SearchOptions value={criteria} set={change}/>}
       <div role="group" aria-label={t("exp.filter_label")} className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((value) => (
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={cn("shrink-0 rounded-full border px-4 py-1.5 text-sm transition-colors hover:border-champagne", filter === value ? "border-foreground bg-foreground text-background" : "text-muted-foreground")}>
@@ -43,7 +48,7 @@ function ExperiencesPage() {
         ))}
       </div>
 
-      {filter === "all" && me.status === "approved" && <SuggestedStrip kind="events" />}
+      {filter === "all" && criteria===filters && me.status === "approved" && <SuggestedStrip kind="events" />}
 
       {pending ? (
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

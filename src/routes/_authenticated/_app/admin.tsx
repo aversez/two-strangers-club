@@ -1,3 +1,4 @@
+import {TeamAccess,HelpDesk} from "@/components/admin/Team"
 import {getReferrals,manageReferrals} from "@/lib/invites.functions"
 import {SafetyDesk} from "@/components/events/Safety"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,8 +34,9 @@ import * as platform from "@/services/platform";
 
 export const Route = createFileRoute("/_authenticated/_app/admin")({
   // Convenience only: every admin read and action is checked again by the database.
+  validateSearch:(s:Record<string,unknown>):{member?:string}=>typeof s["member"]==="string"?{member:s["member"]}:{},
   beforeLoad: ({ context }) => {
-    if (!context.me.isStaff && !context.me.isModerator) throw redirect({ to: "/home" });
+    if (!context.me.isStaff && !context.me.isModerator && !context.me.roles.includes("support_agent")) throw redirect({ to: "/home" });
   },
   head: () => ({ meta: [{ title: "Command Center — TWO STRANGERS" }] }),
   component: AdminPage,
@@ -102,11 +104,12 @@ function TextSetting({ id, value, onSave }: { id: string; value: string; onSave:
 function AdminPage() {
   const me = useMe();
   const { t, opt, formatDate } = useI18n();
-  const [search, setSearch] = useState("");
+  const target=Route.useSearch().member
+  const [search, setSearch] = useState(target??"");
 
   // Moderators see the reports only; everything else is for administrators and is refused by the database otherwise.
-  const tabs = me.isStaff ? (["overview", "infrastructure", "members", "verification", "memberships", "payments", "concierge", "reports", "settings", "audit"] as const) : (["reports"] as const);
-  const [activeTab, setActiveTab] = useState<string>(tabs[0]);
+  const tabs = me.isStaff ? (["overview", "infrastructure", "members", "verification", "memberships", "payments", "concierge", "support", "reports", "settings", "audit"] as const) : (me.isModerator?(me.roles.includes("support_agent")?["reports","support"] as const:["reports"] as const):["support"] as const);
+  const [activeTab, setActiveTab] = useState<string>(target&&me.isStaff?"members":tabs[0]);
   const members = useQuery({ queryKey: ["admin", "members"], queryFn: platform.fetchAdminMembers, enabled: me.isStaff });
   const verification = useQuery({ queryKey: ["admin", "verification"], queryFn: platform.fetchVerificationQueue, enabled: me.isStaff });
   const reports = useModerationReports(me.isModerator);
@@ -127,7 +130,7 @@ function AdminPage() {
   const byId = new Map<string, AdminMember>(all.map((m) => [m.id, m]));
   const real = all.filter((m) => !m.is_demo);
   const query = search.trim().toLowerCase();
-  const filtered = real.filter((m) => !query || m.display_name.toLowerCase().includes(query) || (m.email ?? "").toLowerCase().includes(query));
+  const filtered = real.filter((m) => !query || m.id===query || m.display_name.toLowerCase().includes(query) || (m.email ?? "").toLowerCase().includes(query));
   const queue = (verification.data ?? []).filter((v) => v.kind!=="phone" && byId.get(v.profile_id)?.is_demo===false);
   const name = (id: string | null) => (id ? (byId.get(id)?.display_name ?? "—") : "—");
   const openReports = (reports.data ?? []).filter((r) => r.status === "open" || r.status === "reviewing");
@@ -135,7 +138,7 @@ function AdminPage() {
   return (
     <div>
       <PageHeader title={t("admin.title")} subtitle={t("admin.subtitle")} />
-      {me.isStaff&&<SafetyDesk mode="club"/>}<Tabs value={me.isStaff ? activeTab : "reports"} onValueChange={setActiveTab}>
+      {me.isStaff&&<SafetyDesk mode="club"/>}<Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="-mx-5 overflow-x-auto px-5">
           <TabsList className="h-auto rounded-full p-1">
             {tabs.map((tab) => (
@@ -147,7 +150,8 @@ function AdminPage() {
         </div>
 
         {me.isStaff && <TabsContent value="infrastructure" className="mt-6"><InfrastructurePanel open={setActiveTab} /></TabsContent>}
-        <TabsContent value="overview" className="mt-6">
+        {(me.isStaff||me.roles.includes("support_agent"))&&<TabsContent value="support" className="mt-6"><HelpDesk team/></TabsContent>}
+        <TabsContent value="overview" className="mt-6">{me.isStaff&&<TeamAccess/>}
           {members.isPending ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
@@ -223,7 +227,7 @@ function AdminPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                               {ASSIGNABLE_ROLES.map((role) => (
-                                <DropdownMenuCheckboxItem key={role} checked={member.roles.includes(role)} onCheckedChange={(grant) => setRole.mutate({ userId: member.id, role, grant: grant === true })}>
+                                <DropdownMenuCheckboxItem key={role} checked={member.roles.includes(role)} disabled={setRole.isPending||(member.id===me.userId&&role==="super_admin")} onCheckedChange={(grant) => {if(window.confirm(t("team.confirm")+" "+member.display_name+" · "+(grant?"+":"−")+" "+opt("role",role)+"?"))setRole.mutate({ userId: member.id, role, grant: grant === true })}}>
                                   {opt("role", role)}
                                 </DropdownMenuCheckboxItem>
                               ))}
@@ -269,7 +273,7 @@ function AdminPage() {
 
         {me.isStaff && (
           <TabsContent value="memberships" className="mt-6">
-            <AdminMemberships members={all} membersPending={members.isPending} />
+            <AdminMemberships members={real} membersPending={members.isPending} />
           </TabsContent>
         )}
 

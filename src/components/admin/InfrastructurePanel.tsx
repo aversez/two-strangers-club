@@ -1,3 +1,4 @@
+import {SupporterTiers} from "@/components/events/Options"
 import {PartnerDesk,CommunityPlanner,LiveRoom} from "@/components/events/Partners"
 import { MeetingControls } from "./MeetingControls";
 import { ProductionMonitor } from "./ProductionMonitor";
@@ -35,7 +36,7 @@ export function InfrastructurePanel({ open }: { open: (tab: string) => void }) {
   const minutes = Number(job?.schedule.match(/^\*\/(\d+)/)?.[1]) || 5;
   return (
     <section className="space-y-6">
-      <PartnerDesk admin/><CommunityPlanner admin/><LiveRoom admin/><HostAdministration />
+      <PartnerDesk admin/><CommunityPlanner admin/><LiveRoom admin/><SupporterTiers/><HostAdministration />
       <MeetingControls />
       <ProductionMonitor />
       <div className="flex flex-wrap items-center justify-between gap-3">

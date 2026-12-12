@@ -1,3 +1,4 @@
+import {OptionEditor} from "@/components/events/Options"
 import {GroupProgress} from "@/components/events/GroupProgress"
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CalendarPlus, Plus } from "lucide-react";
@@ -73,7 +74,7 @@ function EventsDeskPage() {
                     <span className="flex items-center gap-2 font-medium">
                       {event.title} {event.is_demo && <DemoBadge />}
                     </span>
-                    <span className="text-sm text-muted-foreground">{event.city}</span>
+                    <span className="text-sm text-muted-foreground">{event.city}</span><OptionEditor id={event.id}/>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{eventDateTime(event.starts_at, locale)}</TableCell>
                   <TableCell>{opt("event_status", event.status)}</TableCell>

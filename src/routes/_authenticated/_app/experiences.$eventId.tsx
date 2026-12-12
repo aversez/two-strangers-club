@@ -1,3 +1,4 @@
+import {Logistics} from "@/components/events/Options"
 import {GroupProgress} from "@/components/events/GroupProgress"
 import {SOS} from "@/components/events/Safety"
 import { ReportHostedEvent } from "@/components/events/ReportHostedEvent";
@@ -129,7 +130,7 @@ function ExperiencePage() {
             )}
           </section>
 
-          <TravelDetails id={data.id} starts={data.starts_at} booking={data.my_status === "confirmed" ? data.my_booking_id : null} />
+          <Logistics id={data.id}/><TravelDetails id={data.id} starts={data.starts_at} booking={data.my_status === "confirmed" ? data.my_booking_id : null} />
           <TextBlock title={t("exp.about")} text={data.description} />
           <TextBlock title={t("exp.includes")} text={data.includes} />
           <TextBlock title={t("exp.requirements")} text={data.requirements} />

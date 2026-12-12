@@ -1,3 +1,4 @@
+import {HelpDesk} from "@/components/admin/Team"
 import {Invitations} from "@/components/members/Invitations"
 import {ShortcutSettings} from "@/components/events/Safety"
 import {ProfileMedia} from "@/components/members/ProfileMedia"
@@ -227,7 +228,7 @@ function ProfilePage() {
               </div>
             </dl>
           </Panel>
-          <ShortcutSettings/><VerificationProgress me={me} />
+          <HelpDesk/><ShortcutSettings/><VerificationProgress me={me} />
           <DataPanel />
         </TabsContent>
       </Tabs>

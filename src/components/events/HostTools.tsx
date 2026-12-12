@@ -1,3 +1,4 @@
+import {OptionEditor} from "@/components/events/Options"
 import {SafetyDesk} from "@/components/events/Safety"
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -62,7 +63,7 @@ export function HostTools({
     ],
   }[locale];
   return (
-    <div className="w-full space-y-3">{published&&<SafetyDesk mode="host" id={id}/>}
+    <div className="w-full space-y-3"><OptionEditor id={id}/>{published&&<SafetyDesk mode="host" id={id}/>}
       {published && (
         <Button
           variant="outline"

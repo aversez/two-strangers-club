@@ -1,3 +1,4 @@
+import {InlineAction} from "@/components/admin/Team"
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, Lightbulb, MessageCircle, MoreHorizontal, Sparkles, ThumbsUp, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -83,7 +84,7 @@ function CommentRow({ comment, onReply, isReply }: { comment: PostComment; onRep
           <button type="button" className="font-medium hover:text-foreground" onClick={() => onReply(comment)}>
             {t("community.reply")}
           </button>
-          {comment.is_mine ? (
+          {!comment.is_mine&&<InlineAction kind="comment" id={comment.id}/>}{comment.is_mine ? (
             <button type="button" className="font-medium hover:text-foreground" disabled={remove.isPending} onClick={() => remove.mutate(comment.id)}>
               {t("community.delete")}
             </button>
@@ -206,7 +207,7 @@ export function PostCard({ post, spaceName }: { post: FeedPost; spaceName: strin
           </p>
           <p className="truncate text-xs text-muted-foreground">{meta}</p>
         </div>
-        {post.is_mine ? (
+        {!post.is_mine&&<InlineAction kind="post" id={post.id}/>}{post.is_mine ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={t("community.post_options")}>

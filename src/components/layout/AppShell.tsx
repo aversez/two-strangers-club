@@ -81,7 +81,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <Ticket /> {t("nav.events_desk")}
         </Link>
       )}
-      {(me.isStaff || me.isModerator) && (
+      {(me.isStaff || me.isModerator || me.roles.includes("support_agent")) && (
         <Link to="/admin" className={cn(itemClass, !me.isEventManager && "mt-5")} activeProps={{ className: "active" }} {...(onNavigate ? { onClick: onNavigate } : {})}>
           <ShieldCheck /> {t("nav.admin")}
         </Link>
@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
-            <SOS/><EmergencyCall />
+            {me.isSuperAdmin&&<Link to="/admin" aria-label={t("nav.admin")} className="p-2 text-champagne"><ShieldCheck className="size-5"/></Link>}<SOS/><EmergencyCall />
             <NotificationBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <div className="sticky top-0 z-30 hidden justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
-          <SOS/><EmergencyCall />
+          {me.isSuperAdmin&&<Link to="/admin" aria-label={t("nav.admin")} className="p-2 text-champagne"><ShieldCheck className="size-5"/></Link>}<SOS/><EmergencyCall />
             <NotificationBell />
         </div>
 

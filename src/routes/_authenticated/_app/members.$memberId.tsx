@@ -119,7 +119,7 @@ function MemberPage() {
             <Button variant={isFollowing ? "secondary" : "outline"} className="h-11 rounded-full px-6" aria-pressed={isFollowing} disabled={following.isPending || setFollow.isPending} onClick={() => setFollow.mutate({ targetId: card.id, follow: !isFollowing })}>
               {isFollowing ? <Check /> : <UserPlus />} {t(isFollowing ? "member.following" : "member.follow")}
             </Button>
-            <MemberActions card={card} onHidden={() => void navigate({ to: "/discover" })} />
+            {me.isStaff&&<Button asChild variant="outline"><Link to="/admin" search={{member:card.id}}>{t("nav.admin")}</Link></Button>}<MemberActions card={card} onHidden={() => void navigate({ to: "/discover" })} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label={t("nav.more")} className="rounded-full">
