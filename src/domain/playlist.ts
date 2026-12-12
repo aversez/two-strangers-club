@@ -1,5 +1,5 @@
 export type External = {
-  kind: "youtube" | "playlist" | "direct";
+  kind: "youtube" | "playlist" | "direct" | "web";
   value: string;
 };
 export type Media = File | External;
@@ -10,8 +10,13 @@ export type Round = {
   sync?: boolean;
 };
 export const isId = (s: string) => /^[a-zA-Z0-9_-]{11}$/.test(s);
-export function source(input: string): External {
-  const u = new URL(input.trim());
+export function source(input: string, single = false, web = false): External {
+  const raw = input.trim();
+  const u = new URL(
+    /^(?:(?:www|music|m)\.)?(?:youtube\.com|youtu\.be)\//i.test(raw)
+      ? "https://" + raw
+      : raw,
+  );
   if (
     u.protocol !== "https:" ||
     u.username ||
@@ -37,6 +42,7 @@ export function source(input: string): External {
         u.pathname === "/embed/videoseries" ||
         u.pathname === "/watch" ||
         host === "youtu.be") &&
+      (!single || (u.pathname !== "/watch" && host !== "youtu.be")) &&
       list &&
       /^[a-zA-Z0-9_-]{10,80}$/.test(list)
     )
@@ -54,21 +60,24 @@ export function source(input: string): External {
   }
   if (
     !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host) ||
-    /\.(local|internal|localhost|home|lan)$/i.test(host) ||
-    !/[.](mp4|webm|mov|m4v|ogv)$/i.test(u.pathname)
+    /\.(local|internal|localhost|home|lan)$/i.test(host)
   )
     throw Error("LINK");
+  if (!/[.](mp4|webm|mov|m4v|ogv)$/i.test(u.pathname)) {
+    if (web) return { kind: "web", value: u.href };
+    throw Error("LINK");
+  }
   u.hash = "";
   return { kind: "direct", value: u.href };
 }
-export function batch(input: string) {
+export function batch(input: string, web = false) {
   if (input.includes("#EXT-X-")) throw Error("LINK");
   const lines = input
     .split(/\r?\n/)
     .map((x) => x.trim())
     .filter((x) => x && !x.startsWith("#"));
-  if (!lines.length || lines.length > 14) throw Error("LIMIT");
-  const result = lines.map(source);
+  if (!lines.length || input.length > 32000) throw Error("LIMIT");
+  const result = lines.map((line) => source(line, lines.length > 1, web));
   if (result.length > 1 && result.some((r) => r.kind === "playlist"))
     throw Error("LINK");
   return result;

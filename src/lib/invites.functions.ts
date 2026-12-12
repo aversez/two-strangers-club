@@ -1,3 +1,5 @@
+import { seal, read } from "./room.server";
+import { steps, type Proposal } from "@/domain/room";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
@@ -45,12 +47,26 @@ async function canSponsor(id: string) {
       .eq("key", prefix + id)
       .maybeSingle(),
   ]);
-  return !!approved.data && !!member.data && !blocked.error && !blocked.data;
+  if (!approved.data || member.error || blocked.error || blocked.data)
+    return false;
+  return (
+    !!member.data ||
+    (await db.rpc("has_role", { _user_id: id, _role: "super_admin" })).data ===
+      true
+  );
 }
 export const createInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({ email: emailSchema, vouch: z.literal(true) }).parse(input),
+    z
+      .object({
+        email: emailSchema,
+        vouch: z.literal(true),
+        game: z
+          .object({ rounds: steps, giftPlan: z.string().uuid().optional() })
+          .optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ context, data }) => {
     const issuer = context.userId;
@@ -62,18 +78,45 @@ export const createInvitation = createServerFn({ method: "POST" })
     const code = crypto.randomUUID().replaceAll("-", "");
     const until = Date.now() + 7 * 86400000;
     const key = "admission.pending." + (await digest("code:" + code));
-    const { error } = await db
-      .from("platform_settings")
-      .insert({
-        key,
-        value: {
-          issuer,
-          until,
-          emailTag: await digest("email:" + data.email),
-          vouchedAt: Date.now(),
-        },
-        description: "Single use member invitation",
+    let encrypted;
+    if (data.game) {
+      const actor = await context.supabase.rpc("my_entity_id");
+      if (!actor.data) throw Error("FORBIDDEN");
+      let gift: Proposal["gift"];
+      if (data.game.giftPlan) {
+        const plan = await context.supabase
+          .from("membership_plans")
+          .select("id,name")
+          .eq("id", data.game.giftPlan)
+          .eq("is_active", true)
+          .eq("audience", "individual")
+          .gt("tier_rank", 0)
+          .gt("price_monthly_cents", 0)
+          .single();
+        if (!plan.data || plan.data.name.length > 120) throw Error("INVALID");
+        gift = { id: plan.data.id, name: plan.data.name };
+      }
+      encrypted = await seal(key, {
+        id: crypto.randomUUID(),
+        from: actor.data,
+        to: crypto.randomUUID(),
+        expires: until,
+        rounds: data.game.rounds,
+        answer: null,
+        ...(gift ? { gift } : {}),
       });
+    }
+    const { error } = await db.from("platform_settings").insert({
+      key,
+      value: {
+        issuer,
+        ...encrypted,
+        until,
+        emailTag: await digest("email:" + data.email),
+        vouchedAt: Date.now(),
+      },
+      description: "Single use member invitation",
+    });
     if (error) throw Error("FAILED");
     return { code, until };
   });
@@ -85,7 +128,14 @@ async function lookup(code: string, email: string) {
     .eq("key", key)
     .maybeSingle();
   const value = data?.value as
-    | { issuer: string; until: number; emailTag: string; vouchedAt: number }
+    | {
+        issuer: string;
+        until: number;
+        emailTag: string;
+        vouchedAt: number;
+        iv?: string;
+        payload?: string;
+      }
     | undefined;
   if (
     !value ||
@@ -124,12 +174,25 @@ export const admission = createServerFn({ method: "POST" })
     const entry = await lookup(data.code, user.email.trim().toLowerCase());
     if (!entry || entry.value.issuer === guest) return false;
     const { issuer, vouchedAt } = entry.value;
+    let game;
+    if (entry.value.iv) {
+      const { room } = await read(entry.key, entry.value);
+      if (room.from === guest || room.expires <= Date.now()) return false;
+      game = {
+        gameFrom: room.from,
+        ...(await seal(key, {
+          ...room,
+          to: guest,
+          expires: Date.now() + 7 * 86400000,
+        })),
+      };
+    }
     // One atomic key change consumes the invitation and prevents two sponsors claiming the same guest.
     const claim = await db
       .from("platform_settings")
       .update({
         key,
-        value: { guest, issuer, vouchedAt, claimedAt: Date.now() },
+        value: { guest, issuer, vouchedAt, claimedAt: Date.now(), ...game },
         description: "Member referral",
       })
       .eq("key", entry.key)
@@ -150,13 +213,11 @@ export const manageReferrals = createServerFn({ method: "POST" })
       throw Error("FORBIDDEN");
     const key = "admission.block." + data.member;
     const result = data.block
-      ? await db
-          .from("platform_settings")
-          .upsert({
-            key,
-            value: { by: context.userId, at: Date.now() },
-            description: "Invitations suspended",
-          })
+      ? await db.from("platform_settings").upsert({
+          key,
+          value: { by: context.userId, at: Date.now() },
+          description: "Invitations suspended",
+        })
       : await db.from("platform_settings").delete().eq("key", key);
     if (result.error) throw Error("FAILED");
     return true;
@@ -185,4 +246,21 @@ export const getReferrals = createServerFn({ method: "POST" })
         .filter((x) => x.key.startsWith("admission.block."))
         .map((x) => x.key.slice(16)),
     };
+  });
+
+export const revokeGameInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => codeSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    const key = "admission.pending." + (await digest("code:" + data));
+    const deleted = await db
+      .from("platform_settings")
+      .delete()
+      .eq("key", key)
+      .eq("value->>issuer", context.userId)
+      .not("value->>iv", "is", null)
+      .select("key")
+      .single();
+    if (!deleted.data) throw Error("INVALID");
+    return true;
   });

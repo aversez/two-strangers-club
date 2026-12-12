@@ -30,7 +30,7 @@ function blank(seconds: number): Round {
 type ShareProps = {
   share?:
     | ((
-        rows: Array<{ title: string; seconds: number }>,
+        rows: import("@/domain/room").Proposal["rounds"],
       ) => import("react").ReactNode)
     | undefined;
 };
@@ -84,6 +84,21 @@ function Clip(props: PlayerProps) {
   const { t } = useI18n();
   const [loaded, show] = useState(false);
   if (file instanceof File) return <NativeClip {...props} source={file} />;
+  if (file.kind === "web")
+    return (
+      <div className="space-y-2">
+        <p className="text-xs">{t("pl.webNote")}</p>
+        <a
+          className="inline-block max-w-full break-all rounded-xl border p-3 underline"
+          href={file.value}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => props.onPause?.()}
+        >
+          {t("pl.webOpen")} · {new URL(file.value).hostname} ↗
+        </a>
+      </div>
+    );
   if (file.kind === "direct")
     return <NativeClip {...props} source={file.value} />;
   if (props.paused === undefined && !loaded)
@@ -94,7 +109,7 @@ function Clip(props: PlayerProps) {
     );
   return <YouTubeClip {...props} video={file.value} />;
 }
-function Preview({ file }: { file: Media }) {
+export function Preview({ file }: { file: Media }) {
   const [visible, show] = useState(false);
   const { t } = useI18n();
   return (
@@ -334,6 +349,16 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             ))}
           </select>
         </label>
+        {mode === "duo" &&
+          share?.(
+            rows.map(({ title, seconds, file }, i) => ({
+              title: title.trim() || (file ? t("pl.round", { n: i + 1 }) : ""),
+              seconds,
+              ...(file && !(file instanceof File) && file.kind === "youtube"
+                ? { youtube: file.value }
+                : {}),
+            })),
+          )}
         <div className="grid grid-cols-2 gap-2">
           <label>
             {t("brief.people")}
@@ -484,7 +509,11 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      change(i, { file });
+                      change(i, {
+                        file,
+                        sync: true,
+                        title: r.title.trim() || t("pl.round", { n: i + 1 }),
+                      });
                       setRights(false);
                     }
                   }}
@@ -504,8 +533,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
           {t("brief.rights")}
         </label>
       )}
-      {mode === "duo" &&
-        share?.(rows.map(({ title, seconds }) => ({ title, seconds })))}
+
       <Button disabled={!canStart} onClick={() => go("review")}>
         {t("brief.review")}
       </Button>
@@ -541,7 +569,13 @@ export function Play({
     (complete: boolean, chain = false) => {
       if (complete && until !== null && Date.now() <= until) points(score + 2);
       const next = rounds[index + 1];
-      const follow = !!(chain && auto && next?.file && !document.hidden);
+      const follow = !!(
+        chain &&
+        auto &&
+        next?.file &&
+        (next.file instanceof File || next.file.kind !== "web") &&
+        !document.hidden
+      );
       run(follow ? Date.now() + next!.seconds * 1000 : null);
       start(follow);
       extend(false);

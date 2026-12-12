@@ -120,3 +120,72 @@ it("introduces the club once and reopens benefits on a change of membership", ()
   view();
   expect(screen.getByText("Your plan · Plus")).toBeVisible();
 });
+
+import { GameRecipient } from "./GameRecipient";
+import { createInvitation } from "@/lib/invites.functions";
+vi.mock("@/lib/invites.functions", () => ({
+  createInvitation: vi.fn(async () => ({
+    code: "abcd".repeat(8),
+    until: Date.now() + 10000,
+  })),
+  revokeGameInvite: vi.fn(),
+}));
+function recipient() {
+  const send = vi.fn();
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <GameRecipient
+          busy={[]}
+          draft={[
+            { title: "Film", seconds: 20, youtube: "abcdef12345" },
+            { title: "", seconds: 60 },
+          ]}
+          pending={false}
+          send={send}
+        />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  return send;
+}
+it("sends named rounds only and asks before attaching a YouTube id", () => {
+  const send = recipient();
+  fireEvent.click(screen.getByText("Connection"));
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "ab011330-f33e-4e56-8aba-e1588e5bb987" },
+  });
+  const button = screen.getByText("Send Brief · 1");
+  expect(button).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/I reviewed/));
+  fireEvent.click(button);
+  expect(send.mock.calls[0]?.[1]).toEqual([{ title: "Film", seconds: 20 }]);
+  fireEvent.click(screen.getByLabelText(/I have permission to share/));
+  expect(button).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/I reviewed/));
+  fireEvent.click(button);
+  expect(send.mock.calls[1]?.[1]).toEqual([
+    { title: "Film", seconds: 20, youtube: "abcdef12345" },
+  ]);
+});
+it("creates an external invitation only with a pledge and valid email, without a charge", async () => {
+  recipient();
+  fireEvent.click(screen.getByText("External guest"));
+  const button = screen.getAllByRole("button").at(-1)!;
+  expect(button).toBeDisabled();
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "guest@example.org" },
+  });
+  for (const box of screen.getAllByRole("checkbox").slice(1))
+    fireEvent.click(box);
+  fireEvent.click(button);
+  await screen.findByText(/#invite=/);
+  expect(createInvitation).toHaveBeenCalledWith({
+    data: {
+      email: "guest@example.org",
+      vouch: true,
+      game: { rounds: [{ title: "Film", seconds: 20 }] },
+    },
+  });
+});

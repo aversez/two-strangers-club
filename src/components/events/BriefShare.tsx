@@ -16,7 +16,8 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Play } from "./BriefGames";
+import { GameRecipient } from "./GameRecipient";
+import { Play, Preview } from "./BriefGames";
 import { Send } from "lucide-react";
 
 function useRooms() {
@@ -78,7 +79,7 @@ const topics = [
   "final",
   "after",
 ] as const;
-type Draft = { draft?: Array<{ title: string; seconds: number }> | undefined };
+type Draft = { draft?: Proposal["rounds"] | undefined };
 function Compose({
   busy,
   close,
@@ -217,7 +218,7 @@ const sheet =
 function Request({
   room,
 }: {
-  room: Proposal & { name: string; peer: string };
+  room: Proposal & { name: string; peer: string; external?: boolean };
 }) {
   const { t, locale } = useI18n();
   const [answers, set] = useState<Vote[]>([]);
@@ -226,7 +227,17 @@ function Request({
   const { name, peer, id, answer, rounds } = room;
   const incoming = room.from === peer;
   const yes = rounds.flatMap((r, i) =>
-    answer?.[i] === "yes" ? [{ ...r, id: i + 1 }] : [],
+    answer?.[i] === "yes"
+      ? [
+          {
+            ...r,
+            id: i + 1,
+            ...(r.youtube
+              ? { file: { kind: "youtube" as const, value: r.youtube } }
+              : {}),
+          },
+        ]
+      : [],
   );
   const reviewing = incoming && !answer;
   return (
@@ -242,6 +253,11 @@ function Request({
           date: new Date(room.expires).toLocaleString(locale),
         })}
       </p>
+      {room.gift && (
+        <p>
+          {room.gift.name} · {t("game.unpaid")}
+        </p>
+      )}
       {reviewing && <p>{t("room.vote")}</p>}
       {rounds.map((r, i) => (
         <div key={i} className="space-y-2 border-b py-3">
@@ -249,6 +265,9 @@ function Request({
             {i + 1}. {r.title} · {displayTime(r.seconds * 1000)}{" "}
             {answer?.[i] && <strong> · {t(`brief.${answer[i]}`)}</strong>}
           </p>
+          {r.youtube && (
+            <Preview file={{ kind: "youtube", value: r.youtube }} />
+          )}
           {reviewing && (
             <div className="flex flex-wrap gap-2">
               {(["yes", "no", "talk"] as const).map((v) => (
@@ -276,7 +295,12 @@ function Request({
             disabled={send.isPending || !rounds.every((_, i) => answers[i])}
             onClick={() =>
               send.mutate({
-                data: { type: "reply", id, peer, answer: answers },
+                data: {
+                  type: room.external ? "guestReply" : "reply",
+                  id,
+                  peer,
+                  answer: answers,
+                },
               })
             }
           >
@@ -303,7 +327,11 @@ function Request({
         <Button
           variant="outline"
           disabled={send.isPending}
-          onClick={() => send.mutate({ data: { type: "close", id, peer } })}
+          onClick={() =>
+            send.mutate({
+              data: { type: room.external ? "guestClose" : "close", id, peer },
+            })
+          }
         >
           {t(reviewing ? "room.decline" : "room.withdraw")}
         </Button>
@@ -315,6 +343,18 @@ export function BriefShare({ draft }: Draft) {
   const { t } = useI18n();
   const q = useRooms();
   const [open, show] = useState(false);
+  const direct = useSend(() => {});
+  if (draft)
+    return (
+      <GameRecipient
+        draft={draft}
+        busy={q.data?.map((x) => x.peer) ?? []}
+        pending={direct.isPending}
+        send={(peer, rounds) =>
+          direct.mutate({ data: { type: "send", peer, rounds } })
+        }
+      />
+    );
   return (
     <>
       <Dialog open={open} onOpenChange={show}>

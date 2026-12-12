@@ -4,7 +4,11 @@ import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { GAME_STYLES } from "@/domain/catalog";
 import type { Mode } from "@/domain/brief";
-import { scenarioInput, type ScenarioInput } from "@/domain/scenario";
+import {
+  browserRounds,
+  scenarioInput,
+  type ScenarioInput,
+} from "@/domain/scenario";
 
 export function ScenarioEditor({
   mode,
@@ -19,9 +23,32 @@ export function ScenarioEditor({
 }) {
   const { t, locale, opt } = useI18n();
   const [style, choose] = useState<ScenarioInput["style"]>("conversation");
-  const [provider, select] = useState<ScenarioInput["provider"]>("club");
+  const [provider, select] = useState<ScenarioInput["provider"] | "browser">(
+    "club",
+  );
   const [details, edit] = useState("");
   const [consent, agree] = useState(false);
+  const [pasted, paste] = useState("");
+  const [copied, mark] = useState("");
+  const prompt =
+    t("sc.prompt", {
+      count,
+      mode: opt("game", mode),
+      style: opt("style", style),
+      people,
+    }) +
+    " " +
+    details.trim();
+  const valid = scenarioInput.safeParse({
+    mode,
+    people,
+    count,
+    style,
+    locale,
+    details,
+    provider: "venice",
+    consent: true,
+  }).success;
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [draft, set] = useState<{ rounds: string[]; context: string } | null>(
@@ -112,6 +139,8 @@ export function ScenarioEditor({
             value={provider}
             onChange={(e) => {
               select(e.target.value as typeof provider);
+              set(null);
+              paste("");
               agree(false);
               warn("");
             }}
@@ -119,21 +148,91 @@ export function ScenarioEditor({
           >
             <option value="club">{t("sc.club")}</option>
             <option value="venice">Venice AI · GLM 5.2</option>
+            <option value="browser">{t("sc.web")}</option>
           </select>
         </label>
-        <p className="text-xs text-muted-foreground">{t("sc.privacy")}</p>
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-1 shrink-0"
-            checked={consent}
-            onChange={(e) => agree(e.target.checked)}
-          />
-          {t("sc.confirm")}
-        </label>
-        <Button disabled={!consent || busy} onClick={generate}>
-          {busy ? t("sc.wait") : t("sc.create", { n: count })}
-        </Button>
+        {provider === "browser" ? (
+          <>
+            <p>{t("sc.manual")}</p>
+            <textarea
+              readOnly
+              aria-label={t("sc.copy")}
+              onFocus={(e) => e.target.select()}
+              rows={4}
+              className="w-full rounded-xl border bg-background p-2"
+              value={prompt}
+            />
+            {!valid && <p role="alert">{t("sc.invalid")}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={!valid}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(prompt);
+                    mark(prompt);
+                    warn("");
+                  } catch {
+                    warn(t("sc.copyFail"));
+                  }
+                }}
+              >
+                {t(copied === prompt ? "sc.copied" : "sc.copy")}
+              </Button>
+              <Button asChild>
+                <a
+                  href="https://venice.ai/chat/agent"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("sc.open")} ↗
+                </a>
+              </Button>
+            </div>
+            <textarea
+              rows={5}
+              aria-label={t("sc.answer")}
+              placeholder={t("sc.answer")}
+              maxLength={6000}
+              className="w-full rounded-xl border bg-background p-2 text-base"
+              value={pasted}
+              onChange={(e) => {
+                paste(e.target.value);
+                warn("");
+                set(null);
+              }}
+            />
+            <Button
+              disabled={!pasted.trim()}
+              onClick={() => {
+                try {
+                  set({ rounds: browserRounds(pasted, count), context });
+                  warn("");
+                } catch {
+                  warn(t("sc.wrong", { n: count }));
+                }
+              }}
+            >
+              {t("sc.preview")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">{t("sc.privacy")}</p>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1 shrink-0"
+                checked={consent}
+                onChange={(e) => agree(e.target.checked)}
+              />
+              {t("sc.confirm")}
+            </label>
+            <Button disabled={!consent || busy} onClick={generate}>
+              {busy ? t("sc.wait") : t("sc.create", { n: count })}
+            </Button>
+          </>
+        )}
         {error && <p role="alert">{error}</p>}
         {draft && context === draft.context && (
           <>
@@ -149,6 +248,7 @@ export function ScenarioEditor({
               variant="outline"
               onClick={() => {
                 apply(draft.rounds);
+                paste("");
                 set(null);
                 agree(false);
               }}

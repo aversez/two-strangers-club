@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/i18n";
 import { useMe } from "@/hooks/use-club";
@@ -85,6 +85,13 @@ export function AdmissionGate({ children }: { children: ReactNode }) {
   const me = useMe(),
     { t } = useI18n();
   const [code, set] = useState("");
+  useEffect(() => {
+    try {
+      set(sessionStorage.getItem("ts-member-invite") ?? "");
+    } catch {
+      /* Enter manually. */
+    }
+  }, []);
   const check = useQuery({
     queryKey: ["admission", me.userId],
     queryFn: () => admission({ data: {} }),
@@ -95,7 +102,14 @@ export function AdmissionGate({ children }: { children: ReactNode }) {
   const claim = useMutation({
     mutationFn: () => admission({ data: { code } }),
     onSuccess: (ok) => {
-      if (ok) void check.refetch();
+      if (ok) {
+        try {
+          sessionStorage.removeItem("ts-member-invite");
+        } catch {
+          /* Storage unavailable. */
+        }
+        void check.refetch();
+      }
     },
   });
   if (me.isStaff || check.data) return <>{children}</>;

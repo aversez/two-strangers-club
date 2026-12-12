@@ -2,6 +2,10 @@ import { z } from "zod";
 export const steps = z
   .array(
     z.object({
+      youtube: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{11}$/)
+        .optional(),
       title: z.string().trim().min(1).max(100),
       seconds: z.number().int().min(1).max(86400),
     }),
@@ -19,12 +23,20 @@ export const proposal = z.object({
   to: uuid,
   expires: z.number(),
   rounds: steps,
+  gift: z.object({ id: uuid, name: z.string().max(120) }).optional(),
   answer: votes.nullable(),
 });
 export type Proposal = z.infer<typeof proposal>;
 export const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("list") }),
   z.object({ type: z.literal("send"), peer: uuid, rounds: steps }),
+  z.object({
+    type: z.literal("guestReply"),
+    peer: uuid,
+    id: uuid,
+    answer: votes,
+  }),
+  z.object({ type: z.literal("guestClose"), peer: uuid, id: uuid }),
   z.object({ type: z.literal("reply"), peer: uuid, id: uuid, answer: votes }),
   z.object({ type: z.literal("close"), peer: uuid, id: uuid }),
 ]);

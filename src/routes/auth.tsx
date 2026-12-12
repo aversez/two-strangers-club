@@ -2,7 +2,7 @@ import {preflightInvitation} from "@/lib/invites.functions"
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -65,6 +65,13 @@ function AuthPage() {
   const mode: AuthMode = search.mode ?? "signin";
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code,setCode]=useState("")
+  useEffect(()=>{
+    const invite=window.location.hash.match(/^#invite=([a-f0-9]{32})$/)?.[1];
+    if(mode==="signup"&&invite){
+      setCode(invite);
+      window.history.replaceState(window.history.state,"",location.pathname+location.search);
+    }
+  },[mode]);
   const [resetSent, setResetSent] = useState(false);
   const form = useForm<Credentials>({ resolver: zodResolver(mode === "reset" ? emailSchema : credentialsSchema), defaultValues: { email: "", password: "" } });
   const { errors, isSubmitting } = form.formState;
@@ -80,6 +87,7 @@ function AuthPage() {
       if(!await preflightInvitation({data:{email,code}}).catch(()=>false))return void toast.error(t("ref.invalid"))
       const { data, error } = await supabase.auth.signUp({ email, password: password ?? "", options: { emailRedirectTo: `${window.location.origin}/auth` } });
       if (error) return void toast.error(error.message);
+      try {sessionStorage.setItem("ts-member-invite",code.trim())} catch { /* The original code still works manually. */ }
       if (data.session) return void navigate({ to: "/home" });
       setSentTo(email);
       return;

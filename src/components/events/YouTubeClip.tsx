@@ -46,6 +46,8 @@ function youtube() {
 type Props = {
   video?: string;
   list?: string;
+  sync?: boolean;
+  onFailure?: () => void;
   onList?: (ids: string[]) => void;
   paused?: boolean;
   onPause?: () => void;
@@ -62,13 +64,20 @@ export function YouTubeClip(props: Props) {
     [length, duration] = useState(0);
   const { video, list, paused } = props;
   useEffect(() => {
-    let closed = false;
+    let closed = false,
+      delivered = false,
+      synced = false;
+    let poll: number | undefined;
     let instance: Player | undefined;
     const host = node.current!;
     const child = document.createElement("div");
     host.replaceChildren(child);
     function fail() {
-      if (!closed) {
+      if (!closed && !delivered) {
+        clearInterval(poll);
+        clearTimeout(limit);
+        if (list) delivered = true;
+        latest.current.onFailure?.();
         setError(true);
         latest.current.onPause?.();
       }
@@ -77,14 +86,23 @@ export function YouTubeClip(props: Props) {
     function ready(target: Player) {
       if (closed) return;
       if (list) {
-        const ids = target.getPlaylist();
-        if (ids?.length && ids.every(isId)) {
+        if (delivered) return;
+        const ids = target.getPlaylist()?.filter(isId);
+        if (ids?.length) {
+          delivered = true;
+          clearInterval(poll);
           clearTimeout(limit);
           latest.current.onList?.(ids);
         }
       } else {
         const s = Math.ceil(target.getDuration());
-        if (s > 0 && s <= 86400) duration(s);
+        if (s > 0 && s <= 86400) {
+          duration(s);
+          if (latest.current.sync && !synced) {
+            synced = true;
+            latest.current.onDuration?.(s);
+          }
+        }
       }
     }
     void youtube()
@@ -104,8 +122,11 @@ export function YouTubeClip(props: Props) {
             onReady: ({ target }: Event) => {
               if (closed) return;
               player.current = target;
-              if (list) target.cuePlaylist({ list, listType: "playlist" });
-              else {
+              if (list) {
+                if (delivered) return;
+                poll = window.setInterval(() => ready(target), 300);
+                target.cuePlaylist({ list, listType: "playlist" });
+              } else {
                 clearTimeout(limit);
                 ready(target);
                 if (latest.current.paused === false) target.playVideo();
@@ -134,6 +155,7 @@ export function YouTubeClip(props: Props) {
       .catch(fail);
     return () => {
       closed = true;
+      clearInterval(poll);
       clearTimeout(limit);
       player.current = null;
       instance?.destroy();

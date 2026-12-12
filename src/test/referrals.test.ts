@@ -27,7 +27,11 @@ vi.mock("@tanstack/react-start", () => ({
         (f: (x: unknown) => unknown) =>
         ({ data }: { data: unknown }) =>
           f({
-            context: { userId: state.id, claims: { email: state.email } },
+            context: {
+              userId: state.id,
+              claims: { email: state.email },
+              supabase: { rpc: async () => ({ data: state.id }) },
+            },
             data: parse(data),
           }),
     };
@@ -126,4 +130,34 @@ it("suspension blocks new and outstanding invitations", async () => {
   state.rows.set("admission.block.issuer", {});
   expect(await preflightInvitation({ data: { code, email } })).toBe(false);
   await expect(issue()).rejects.toThrow("FORBIDDEN");
+});
+
+import { read } from "@/lib/room.server";
+it("rebinds an encrypted guest game to a single verified account without a paid entitlement", async () => {
+  const issuer = crypto.randomUUID(),
+    guest = crypto.randomUUID();
+  state.id = issuer;
+  state.rows.set("admission.member." + issuer, {});
+  const rounds = [
+    { title: "Private round", seconds: 41, youtube: "abc12345678" },
+  ];
+  const { code } = await createInvitation({
+    data: { email, vouch: true, game: { rounds } },
+  });
+  expect(JSON.stringify([...state.rows])).not.toContain("Private round");
+  state.id = guest;
+  state.email = "wrong@example.org";
+  expect(await admission({ data: { code } })).toBe(false);
+  state.email = email;
+  expect(await admission({ data: { code } })).toBe(true);
+  const key = "admission.member." + guest;
+  const record = state.rows.get(key);
+  expect(record).toMatchObject({ guest, issuer, gameFrom: issuer });
+  expect(JSON.stringify(record)).not.toContain("abc12345678");
+  const { room } = await read(key, record);
+  expect(room).toMatchObject({ from: issuer, to: guest, rounds, answer: null });
+  expect(room.gift).toBeUndefined();
+  state.id = crypto.randomUUID();
+  expect(await admission({ data: { code } })).toBe(false);
+  await expect(read("admission.member." + state.id, record)).rejects.toThrow();
 });

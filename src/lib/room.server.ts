@@ -43,6 +43,103 @@ export async function read(key: string, raw: unknown) {
   };
 }
 
+type Item = Proposal & { peer: string; name: string; external?: boolean };
+type Action = z.infer<typeof action>;
+
+// Guest games live inside the original referral, so redeeming a code is atomic.
+// Only the two parties can see the game. A referral never creates a connection.
+async function guestRooms(
+  ctx: Context,
+  me: string,
+  input: Extract<Action, { type: "list" | "guestReply" | "guestClose" }>,
+) {
+  const out: Item[] = [];
+  let query = db
+    .from("platform_settings")
+    .select("key,value")
+    .like("key", "admission.member.%")
+    .not("value->>iv", "is", null)
+    .or("value->>gameFrom.eq." + me + ",value->>guest.eq." + me);
+  if (input.type !== "list")
+    query = query.in("key", [
+      "admission.member." + me,
+      "admission.member." + input.peer,
+    ]);
+  const records = await query;
+  if (records.error) throw Error("FAILED");
+  const waiting = [];
+  for (const entry of records.data) {
+    const value = z
+      .object({
+        guest: z.string().uuid(),
+        issuer: z.string().uuid(),
+        gameFrom: z.string().uuid(),
+        vouchedAt: z.number(),
+        claimedAt: z.number(),
+      })
+      .parse(entry.value);
+    const { gameFrom, ...referral } = value;
+    if (
+      entry.key !== "admission.member." + value.guest ||
+      (gameFrom !== me && value.guest !== me)
+    )
+      continue;
+    const { iv, room } = await read(entry.key, entry.value);
+    if (room.from !== gameFrom || room.to !== value.guest) continue;
+    const peer = room.to === me ? room.from : room.to;
+    if (input.type !== "list" && (peer !== input.peer || input.id !== room.id))
+      continue;
+    const expired = room.expires <= Date.now();
+    if (expired || input.type === "guestClose") {
+      // Keep the membership and the sponsor audit after a withdrawal.
+      const result = await db
+        .from("platform_settings")
+        .update({ value: referral })
+        .eq("key", entry.key)
+        .eq("value->>iv", iv)
+        .select("key");
+      if (result.error) throw Error("FAILED");
+      if (input.type === "guestClose" && result.data.length) return out;
+      continue;
+    }
+    waiting.push({ room, peer, iv, key: entry.key, value });
+  }
+  for (let i = 0; i < waiting.length; i += 40) {
+    const chunk = waiting.slice(i, i + 40);
+    const visible = await ctx.supabase.rpc("member_cards", {
+      _ids: chunk.map((x) => x.peer),
+    });
+    if (visible.error) throw Error("FAILED");
+    for (const entry of chunk) {
+      const { room, peer, key, value, iv } = entry;
+      const card = visible.data.find((x) => x.id === peer && !x.is_demo);
+      if (!card) continue;
+      if (input.type === "list") {
+        out.push({ ...room, peer, name: card.display_name, external: true });
+        continue;
+      }
+      if (input.type !== "guestReply") continue;
+      const [blocked, ok] = await Promise.all([
+        db.rpc("is_blocked_between", { _a: me, _b: peer }),
+        db.rpc("is_approved", { _profile_id: peer }),
+      ]);
+      if (blocked.error || blocked.data || !ok.data) throw Error("FORBIDDEN");
+      const next = respond(room, me, input.id, input.answer, Date.now());
+      const saved = await db
+        .from("platform_settings")
+        .update({ value: { ...value, ...(await seal(key, next)) } })
+        .eq("key", key)
+        .eq("value->>iv", iv)
+        .select("key")
+        .single();
+      if (!saved.data) throw Error("STALE");
+      return out;
+    }
+  }
+  if (input.type !== "list") throw Error("INVALID");
+  return out;
+}
+
 export async function rooms(ctx: Context, input: z.infer<typeof action>) {
   const [approved, actor] = await Promise.all([
     ctx.supabase.rpc("is_approved", { _profile_id: ctx.userId }),
@@ -50,6 +147,8 @@ export async function rooms(ctx: Context, input: z.infer<typeof action>) {
   ]);
   const me = actor.data;
   if (!approved.data || !me) throw Error("FORBIDDEN");
+  if (input.type === "guestClose" || input.type === "guestReply")
+    return guestRooms(ctx, me, input);
   const edges = await ctx.supabase
     .from("connections")
     .select("id,profile_a,profile_b")
@@ -62,7 +161,8 @@ export async function rooms(ctx: Context, input: z.infer<typeof action>) {
     if (peer !== me && (input.type === "list" || input.peer === peer))
       peers.set("brief.v1." + edge.id, peer);
   }
-  const out: Array<Proposal & { peer: string; name: string }> = [];
+  const out: Item[] =
+    input.type === "list" ? await guestRooms(ctx, me, input) : [];
   const keys = [...peers.keys()];
   if (!keys.length && input.type !== "list") throw Error("FORBIDDEN");
   for (let i = 0; i < keys.length; i += 40) {

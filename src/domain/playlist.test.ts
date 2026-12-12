@@ -83,3 +83,41 @@ describe("scenario privacy", () => {
     expect(() => parseScenario('{"rounds":["<script>"]}', 1)).toThrow();
   });
 });
+
+import { browserRounds } from "./scenario";
+it("preserves individual watch links even if copied from the same YouTube playlist", () => {
+  expect(
+    batch(
+      "youtu.be/abcdef01234?list=PLabcdefghij\nhttps://www.youtube.com/watch?v=abcd5678901&list=PLabcdefghij",
+    ),
+  ).toEqual([
+    { kind: "youtube", value: "abcdef01234" },
+    { kind: "youtube", value: "abcd5678901" },
+  ]);
+});
+it("accepts numbered Venice browser answers and JSON, rejecting wrong counts, links or markup", () => {
+  expect(browserRounds("1. Primul pas\n2) Ultima rundă", 2)).toEqual([
+    "Primul pas",
+    "Ultima rundă",
+  ]);
+  expect(browserRounds('{"rounds":["Pasul 1"]}', 1)).toEqual(["Pasul 1"]);
+  for (const x of [
+    "un rând",
+    "https://example.com\nPasul doi",
+    "<b>test</b>\nPasul doi",
+  ])
+    expect(() => browserRounds(x, 2)).toThrow();
+});
+it("requires a separate decision to open external pages and keeps invalid schemes out", () => {
+  const page = "https://video.example/watch/5";
+  expect(() => batch(page)).toThrow();
+  expect(batch(page, true)).toEqual([{ kind: "web", value: page }]);
+  for (const unsafe of [
+    "http://video.example/watch",
+    "https://127.0.0.1/",
+    "https://user:pass@example.org/",
+    "data:text/html,test",
+    "javascript:alert(1)",
+  ])
+    expect(() => batch(unsafe, true)).toThrow();
+});

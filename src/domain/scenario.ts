@@ -40,3 +40,14 @@ export function parseScenario(text: string, n: number) {
     .parse(result).rounds;
 }
 export type ScenarioInput = z.infer<typeof scenarioInput>;
+
+export function browserRounds(input: string, count: number) {
+  const text = input.trim();
+  if (!text || text.length > 6000) throw Error("INVALID");
+  if (/^(?:\{|\x60{3})/.test(text)) return parseScenario(text, count);
+  const rounds = text
+    .split(/\r?\n/)
+    .map((x) => x.trim().replace(/^(?:\d+[.)]|[-*•])\s+/, ""))
+    .filter(Boolean);
+  return parseScenario(JSON.stringify({ rounds }), count);
+}
