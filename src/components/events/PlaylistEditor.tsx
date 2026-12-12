@@ -99,26 +99,13 @@ export function PlaylistEditor({
     );
     set("");
   }
-  async function importText(input: string, html = "") {
+  async function importText(input: string) {
     manual("");
     offer(false);
     const token = ++attempt.current;
     load("");
     try {
-      if (
-        html &&
-        html.length < 1800000 &&
-        /pornhub\.com|youtu(?:be\.com|\.be)/i.test(html) &&
-        !/^https?:\/\/\S+$/i.test(input.trim())
-      ) {
-        const { readLinks } = await import("@/domain/video-links");
-        if (token !== attempt.current) return;
-        const links = readLinks(html, "clipboard");
-        if (links.length) {
-          add(links);
-          return;
-        }
-      }
+      // Only import the explicit text selection, never links from unrelated clipboard markup.
       const address = listAddress(input);
       if (address) warn(t("pl.fetch"));
       const entries = address ? await remoteList(address) : batch(input);
@@ -242,7 +229,7 @@ export function PlaylistEditor({
               return;
             e.preventDefault();
             set(text.slice(0, 32000));
-            void importText(text, e.clipboardData.getData("text/html"));
+            void importText(text);
           }}
           onKeyDown={(e) => {
             if (
@@ -287,9 +274,9 @@ export function PlaylistEditor({
             key={request}
             list={list}
             onFailure={() => warn(t("pl.retry"))}
-            onList={(ids) =>
-              add(ids.map((value) => ({ kind: "youtube", value })))
-            }
+            onList={(ids) => {
+              if (current.current.rows && ids.length) add(ids.map((value) => ({ kind: "youtube", value })));
+            }}
           />
         )}
         <label className="flex items-start gap-2">
