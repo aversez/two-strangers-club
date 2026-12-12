@@ -18,7 +18,6 @@ export type InviteFlow = {
 };
 import { useState, useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useMe, useConnections } from "@/hooks/use-club";
 import { usePlans } from "@/hooks/use-membership";
 import { createInvitation, revokeGameInvite } from "@/lib/invites.functions";
@@ -244,6 +243,8 @@ export function GameRecipient({
   const eligible = members.data?.filter(
     (m) => !m.is_demo && !busy.includes(m.id),
   );
+  const [search, setSearch] = useState("");
+  const matching = eligible?.filter((m) => m.id === peer || m.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const videos =
     draft.map((x) => x.youtube ?? (x.ph ? "ph:" + x.ph : "")).join(",") +
     peer +
@@ -294,6 +295,7 @@ export function GameRecipient({
                     agree("");
                     include("");
                     select("");
+                    setSearch("");
                     flow?.target(item, item !== "internal");
                   }}
                 >
@@ -307,34 +309,51 @@ export function GameRecipient({
               );
             })}
           </div>
-          {type === "internal" &&
-            (members.isError ? (
-              <p role="alert">{t("common.error")}</p>
-            ) : eligible?.length === 0 ? (
-              <Link to="/connections" className="block underline">
-                {t("room.connect")}
-              </Link>
-            ) : (
-              <select
-                aria-label={t("nav.connections")}
-                value={peer}
-                disabled={pending}
-                onChange={(e) => {
-                  select(e.target.value);
-                  agree("");
-                  include("");
-                  flow?.target("internal", !!e.target.value);
-                }}
-                className="w-full rounded-xl border bg-background p-2"
-              >
-                <option value="">{t("room.peer")}</option>
-                {eligible?.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.display_name}
-                  </option>
-                ))}
-              </select>
-            ))}
+          {type === "internal" && (
+            <div className="space-y-2 rounded-xl border p-3">
+              {members.isError ? (
+                <p role="alert">{t("common.error")}</p>
+              ) : !members.data ? (
+                <p role="status">{t("common.loading")}</p>
+              ) : eligible?.length === 0 ? (
+                <p role="status">{t("room.connect")}</p>
+              ) : (
+                <>
+                  {eligible && eligible.length > 5 && (
+                    <Input value={search} onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t("room.peer")} aria-label={t("room.peer")} />
+                  )}
+                  <select
+                    aria-label={t("nav.connections")}
+                    value={peer}
+                    disabled={pending}
+                    onChange={(e) => {
+                      select(e.target.value);
+                      agree("");
+                      include("");
+                      flow?.target("internal", !!e.target.value);
+                    }}
+                    className="min-h-11 w-full rounded-xl border bg-background p-2 text-base"
+                  >
+                    <option value="">{t("room.peer")}</option>
+                    {matching?.map((m) => (
+                      <option key={m.id} value={m.id}>{m.display_name}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+              {(members.isError || eligible?.length === 0) && (
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" disabled={members.isFetching || pending}
+                    onClick={() => void members.refetch()}>{t("room.retry")}</Button>
+                  <Button type="button" variant="outline" disabled={pending} onClick={() => {
+                    choose("external"); select(""); agree(""); include(""); setSearch("");
+                    flow?.target("external", true);
+                  }}>{t("game.external")}</Button>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
       {type !== "local" && (!flow || review) && (
