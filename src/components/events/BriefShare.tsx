@@ -144,18 +144,19 @@ function Compose({ busy, draft }: Draft & { busy: string[] }) {
           </DialogDescription>
         </div>
       </div>
-      {members.isError ? (
-        <p>{t("common.error")}</p>
-      ) : eligible?.length === 0 ? (
-        <Link to="/connections" className="underline">
-          {t("room.connect")}
-        </Link>
-      ) : (
-        <>
+      <>
           <div className="brief-scroll space-y-4 overflow-y-auto">
+            {(members.isError || eligible?.length === 0) && (
+              <div className="space-y-2 rounded-xl border p-3" role="status">
+                <p>{t(members.isError ? "common.error" : "room.connect")}</p>
+                <Button type="button" variant="outline" disabled={members.isFetching || send.isPending}
+                  onClick={() => void members.refetch()}>{t("room.retry")}</Button>
+              </div>
+            )}
             <select
               aria-label={t("nav.connections")}
               value={peer}
+              disabled={send.isPending || !eligible?.length}
               onChange={(e) => setPeer(e.target.value)}
               className="w-full rounded-xl border bg-card p-2"
             >
@@ -281,7 +282,6 @@ function Compose({ busy, draft }: Draft & { busy: string[] }) {
             </Button>
           </div>
         </>
-      )}
     </>
   );
 }
