@@ -50,7 +50,7 @@ export const de: Dictionary = {
   "room.failed": "Prüfe die Verbindung und bereits offene Vorschläge.",
   "room.retry": "Erneut versuchen",
   "room.peer": "Kontakt wählen",
-  "room.connect": "Wähle einen Kontakt ohne aktiven Brief. Kontakte ansehen.",
+  "room.connect": "Kein verfügbarer Kontakt. Aktualisiere die Liste oder wähle hier einen externen Gast.",
   "room.hint": "Wähle nur aus, womit du einverstanden bist. Titel und Zeiten werden 24 Stunden ohne Videos geteilt. Paare teilen eine Liste.",
   "room.vote": "Dein Gegenüber sieht gesendete Antworten. Nur Ja zählt. Du kannst jederzeit zurückziehen.",
   "room.received": "Brief erhalten",
