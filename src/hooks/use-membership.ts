@@ -1,3 +1,4 @@
+import {useEffect,useRef} from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -15,7 +16,7 @@ export function usePlans() {
 }
 
 export function useMyMembership() {
-  return useQuery({ queryKey: [...KEY, "mine"], queryFn: membership.fetchMyMembership });
+  return useQuery({ queryKey: [...KEY, "mine"], queryFn: membership.fetchMyMembership,refetchInterval:30000,refetchOnWindowFocus:"always" });
 }
 
 export function useAdminMemberships(enabled: boolean) {
@@ -70,7 +71,7 @@ export function useSettlePayment() {
 
 /** Rights of the member's current plan. Empty until loaded, so nothing is shown as unlocked by mistake. */
 export function useMyEntitlements() {
-  return useQuery({ queryKey: [...KEY, "rights"], queryFn: membership.fetchMyEntitlements, staleTime: 60_000 });
+  return useQuery({ queryKey: [...KEY, "rights"], queryFn: membership.fetchMyEntitlements, staleTime: 15_000,refetchInterval:30000,refetchOnWindowFocus:"always" });
 }
 
 export function useMyConciergeRequests(enabled: boolean) {
@@ -98,4 +99,17 @@ export function useAnswerConciergeRequest() {
     },
     onError,
   });
+}
+
+export function usePlanSync(){
+ const plan=useMyMembership(),rights=useMyEntitlements(),qc=useQueryClient()
+ const snapshot=JSON.stringify([plan.data,rights.data])
+ const prior=useRef<string|null>(null)
+ useEffect(()=>{
+ if(!plan.isSuccess||!rights.isSuccess)return
+ if(prior.current!==null&&prior.current!==snapshot){
+ for(const key of ["events","host","cards","recommendations","settings"])void qc.invalidateQueries({queryKey:[key]})
+ }
+ prior.current=snapshot
+ },[snapshot,qc,plan.isSuccess,rights.isSuccess])
 }

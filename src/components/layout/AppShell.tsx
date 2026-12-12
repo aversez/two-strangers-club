@@ -1,3 +1,5 @@
+import {SOS} from "@/components/events/Safety"
+import {usePlanSync} from "@/hooks/use-membership"
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, BookHeart, CalendarHeart, Compass, Crown, Gem, Home, LogOut, MapPin, Menu, MessageCircle, Plane, ShieldCheck, Sparkles, Ticket, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
@@ -128,7 +130,7 @@ const BOTTOM = [
 function EmergencyCall() {
   const { locale } = useI18n();
   const label = { ro: "Urgență · apelează 112", de: "Notruf 112 anrufen", en: "Emergency · call 112" }[locale];
-  return <a href="tel:112" aria-label={label} title={label} className="inline-flex min-h-11 items-center rounded-full border border-destructive/50 px-3 text-sm font-semibold text-foreground">SOS · 112</a>;
+  return <a href="tel:112" aria-label={label} title={label} className="inline-flex min-h-11 items-center rounded-full border border-destructive/50 px-3 text-sm font-semibold text-foreground">112</a>;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -136,6 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const unread = useUnreadCounts();
+  usePlanSync();
   useInboxRealtime();
   usePushDispatch();
   const banner: TranslationKey | null = me.status === "approved" ? null : me.status === "rejected" ? "status.banner_rejected" : me.status === "suspended" ? "status.banner_suspended" : "status.banner_review";
@@ -158,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
-            <EmergencyCall />
+            <SOS/><EmergencyCall />
             <NotificationBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
@@ -181,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <div className="sticky top-0 z-30 hidden justify-end border-b bg-background/90 px-8 py-2 backdrop-blur-md lg:flex">
-          <EmergencyCall />
+          <SOS/><EmergencyCall />
             <NotificationBell />
         </div>
 

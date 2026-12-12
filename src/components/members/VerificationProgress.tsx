@@ -1,3 +1,4 @@
+import {VerifyActions} from "./VerifyActions"
 import { Check, Circle, Clock } from "lucide-react";
 
 import type { Me } from "@/domain/types";
@@ -13,8 +14,8 @@ export function VerificationProgress({ me }: { me: Me }) {
     const row = me.verification.find((v) => v.kind === kind);
     if (row?.status === "approved" || row?.status === "not_required") return "done";
     if (row?.status === "submitted") return "review";
-    // No external phone, photo or identity check is connected yet; staff can still approve a step by hand.
-    return "unavailable";
+
+    return me.status==="approved"?"pending":"unavailable";
   };
   const agreements = Boolean(me.privateDetails?.terms_accepted_at && me.privateDetails.privacy_accepted_at && me.privateDetails.guidelines_accepted_at);
   const steps: { label: TranslationKey; state: StepState }[] = [
@@ -51,7 +52,7 @@ export function VerificationProgress({ me }: { me: Me }) {
             <span className="text-xs text-muted-foreground">{t(stateLabel[step.state])}</span>
           </li>
         ))}
-      </ul>
+      </ul><VerifyActions me={me}/>
     </section>
   );
 }

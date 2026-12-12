@@ -1,3 +1,4 @@
+import {GroupProgress} from "@/components/events/GroupProgress"
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CalendarPlus, Plus } from "lucide-react";
 import { useState } from "react";
@@ -28,7 +29,7 @@ function EventsDeskPage() {
   const { t, opt, locale } = useI18n();
   const events = useAdminEvents();
   const [open, setOpen] = useState<Open>(null);
-  const all = events.data ?? [];
+  const all = (events.data ?? []).filter(e=>!e.is_demo);
   // Looked up from the fresh list so an open dialog always shows current numbers.
   const selected: AdminEvent | null = open && open.kind !== "new" ? (all.find((event) => event.id === open.id) ?? null) : null;
 
@@ -77,7 +78,7 @@ function EventsDeskPage() {
                   <TableCell className="whitespace-nowrap">{eventDateTime(event.starts_at, locale)}</TableCell>
                   <TableCell>{opt("event_status", event.status)}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {event.seats_taken} / {event.capacity}
+                    {event.seats_taken} / {event.capacity}<GroupProgress event={event}/>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{event.applied_count}</TableCell>
                   <TableCell className="text-right tabular-nums">{event.waitlist_count}</TableCell>

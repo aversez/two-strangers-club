@@ -146,6 +146,7 @@ function DiscoverPage() {
   const navigate = Route.useNavigate();
   const approved = me.status === "approved";
   const { data: settings } = useSettings();
+  const [nickname,setNickname]=useState("")
   const cards = useDiscoverCards(approved);
 
   const rights = useMyEntitlements();
@@ -168,7 +169,7 @@ function DiscoverPage() {
   const limited = baseLimit > 0 && rights.data !== undefined && !hasRight(rights.data, "discovery.extended");
 
   const ranked = applyAdvancedFilters(
-    (cards.data ?? []).filter((card) => !search.intention || card.intentions.includes(search.intention)).map((card) => ({ card, match: matchFor(me, card, settings) })),
+    (cards.data ?? []).filter(card=>!card.is_demo&&card.display_name.toLowerCase().includes(nickname.trim().toLowerCase())).filter((card) => !search.intention || card.intentions.includes(search.intention)).map((card) => ({ card, match: matchFor(me, card, settings) })),
     filters,
   ).sort((a, b) => (b.match.percent ?? -1) - (a.match.percent ?? -1));
 
@@ -179,7 +180,7 @@ function DiscoverPage() {
         <EmptyState icon={<Lock />} title={t("discover.locked_title")} text={t("discover.locked_text")} />
       ) : (
         <>
-          <SuggestedStrip kind="members" />
+          <SuggestedStrip kind="members" /><Input className="mb-4 rounded-full" type="search" value={nickname} onChange={e=>setNickname(e.target.value)} aria-label={t("club.name")} placeholder={t("club.name")}/>
           <div className="mb-6 flex flex-wrap items-center gap-3">
             <div className="w-full max-w-xs">
             <Select

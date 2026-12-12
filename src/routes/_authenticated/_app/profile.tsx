@@ -1,3 +1,4 @@
+import {ProfileMedia} from "@/components/members/ProfileMedia"
 import { ProfileReviews } from "@/components/members/Meetings";
 import { DataPanel } from "@/components/account/DataPanel";
 import { useQueryClient } from "@tanstack/react-query";
@@ -149,7 +150,7 @@ function ProfilePage() {
           <Panel title={t("plans.title")} text={t("plans.text")}>
             <PlansPanel idPrefix="profile-plans" showForYouLink />
           </Panel>
-          {me.status === "approved" && <ProfileReviews profile={me.entityId} />}
+          {me.status === "approved" && <><ProfileMedia own profile={me.entityId} photos={me.profile.photos}/><ProfileReviews profile={me.entityId} /></>}
         </TabsContent>
 
         <TabsContent value="privacy" className="mt-6 space-y-6">

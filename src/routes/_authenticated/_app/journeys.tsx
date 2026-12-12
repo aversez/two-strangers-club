@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/_app/journeys")({
 });
 const trips: EventCategory[] = [
   "group_travel",
+  "cultural",
   "wellness_retreat",
   "luxury_weekend",
   "adventure",

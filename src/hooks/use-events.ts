@@ -10,11 +10,11 @@ import * as events from "@/services/events";
 const KEY = ["events"] as const;
 
 export function useEvents() {
-  return useQuery({ queryKey: [...KEY, "list"], queryFn: events.fetchEvents });
+  return useQuery({ queryKey: [...KEY, "list"], refetchInterval:30000,queryFn: events.fetchEvents });
 }
 
 export function useEvent(eventId: string) {
-  return useQuery({ queryKey: [...KEY, "detail", eventId], queryFn: () => events.fetchEvent(eventId), enabled: eventId !== "", retry: false });
+  return useQuery({ queryKey: [...KEY, "detail", eventId], refetchInterval:15000,queryFn: () => events.fetchEvent(eventId), enabled: eventId !== "", retry: false });
 }
 
 export function useMyBookings(enabled: boolean) {

@@ -40,7 +40,7 @@ export function MemberHosting() {
   const { t, locale, opt } = useI18n();
   const cache = useQueryClient();
   const terms = useQuery({
-    queryKey: ["host", "terms"],
+    queryKey: ["host", "terms"],refetchInterval:30000,
     queryFn: () => call<Terms>("host_terms"),
   });
   const mine = useQuery({

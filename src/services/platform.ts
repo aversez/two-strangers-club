@@ -118,7 +118,7 @@ export async function setMemberRole(userId: string, role: AppRole, grant: boolea
 }
 
 export async function fetchVerificationQueue(): Promise<VerificationRequestRow[]> {
-  return unwrap(await supabase.from("verification_requests").select("*").in("status", ["pending", "submitted"]).order("created_at", { ascending: false }).limit(200)) ?? [];
+  return unwrap(await supabase.from("verification_requests").select("*").in("status", ["pending", "submitted"]).neq("kind","phone").order("created_at", { ascending: false }).limit(200)) ?? [];
 }
 
 export async function setVerificationStatus(id: string, status: "approved" | "rejected", reviewerId: string): Promise<void> {

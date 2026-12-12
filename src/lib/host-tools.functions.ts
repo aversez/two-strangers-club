@@ -68,22 +68,243 @@ export const requestFilm = createServerFn({ method: "POST" })
     const { profileId, event } = await authorize(context.supabase, data.id);
     if (new Date(event.starts_at).getTime() <= Date.now())
       throw new Error("EVENT_UNAVAILABLE");
-    const { error } = await supabaseAdmin
-      .from("concierge_requests")
-      .insert({
-        id: data.requestId,
-        profile_id: profileId,
-        subject: ("Film · " + event.title).slice(0, 120),
-        details: [
-          event.id,
-          event.starts_at,
-          data.equipment,
-          data.venue,
-          data.notes,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      });
+    const { error } = await supabaseAdmin.from("concierge_requests").insert({
+      id: data.requestId,
+      profile_id: profileId,
+      subject: ("Film · " + event.title).slice(0, 120),
+      details: [
+        event.id,
+        event.starts_at,
+        data.equipment,
+        data.venue,
+        data.notes,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
     if (error && error.code !== "23505") throw new Error("REQUEST_FAILED");
     return true;
   });
+
+// A signed routing tag prevents an ordinary concierge request from reaching a host.
+async function tag(id: string, booking: string, profile: string) {
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!key) throw Error("UNAVAILABLE");
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return btoa(
+    String.fromCharCode(
+      ...new Uint8Array(
+        await crypto.subtle.sign(
+          "HMAC",
+          k,
+          enc.encode(["sos", id, booking, profile].join(":")),
+        ),
+      ),
+    ),
+  ).slice(0, 22);
+}
+export const raiseSOS = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        event: z.string().uuid().optional(),
+        host: z.boolean(),
+        message: z.string().trim().max(250),
+      })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const profile = (await context.supabase.rpc("my_entity_id")).data;
+    if (!profile || (!data.event && data.host)) throw Error("FORBIDDEN");
+    const db: SupabaseClient = supabaseAdmin;
+    const id = crypto.randomUUID();
+    let subject = "SOS · Club",
+      place = "";
+    if (data.event) {
+      const { data: b } = await db
+        .from("event_bookings")
+        .select("id,seats,events!inner(title,city,host_profile_id,status)")
+        .eq("event_id", data.event)
+        .eq("profile_id", profile)
+        .eq("status", "confirmed")
+        .maybeSingle();
+      const e = Array.isArray(b?.events) ? b?.events[0] : b?.events;
+      if (
+        !b ||
+        !e ||
+        e.status !== "published" ||
+        (data.host && !e.host_profile_id)
+      )
+        throw Error("UNAVAILABLE");
+      subject = data.host
+        ? "SOS · " + data.event + " · " + (await tag(id, b.id, profile))
+        : "SOS · Club";
+      place = [e.title, e.city, b.id, b.seats].join(" · ");
+    }
+    const { error } = await db.from("concierge_requests").insert({
+      id,
+      profile_id: profile,
+      subject,
+      details: JSON.stringify({ message: data.message, place }),
+    });
+    if (error) throw Error("FAILED");
+    await refreshSafety(
+      data.host && data.event ? ["club", data.event] : ["club"],
+    );
+    return id;
+  });
+export const safetyDesk = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        mode: z.enum(["member", "club", "host"]),
+        id: z.string().uuid().optional(),
+        ack: z.string().uuid().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const db: SupabaseClient = supabaseAdmin;
+    if (data.mode !== "club" && !data.id) throw Error("FORBIDDEN");
+    const host = data.mode === "host";
+    if (host) {
+      if (!data.id) throw Error("FORBIDDEN");
+      await authorize(context.supabase, data.id);
+    }
+    if (
+      data.mode === "club" &&
+      !(await context.supabase.rpc("is_staff", { _user_id: context.userId }))
+        .data
+    )
+      throw Error("FORBIDDEN");
+    const bookings = host
+      ? await db
+          .from("event_bookings")
+          .select(
+            "id,profile_id,status,seats,checked_in_at,created_at,attendee_nickname,attendee_visibility",
+          )
+          .eq("event_id", data.id)
+          .order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (bookings.error) throw Error("UNAVAILABLE");
+    let q = db
+      .from("concierge_requests")
+      .select("id,subject,details,status,staff_reply,created_at,profile_id")
+      .like("subject", host ? "SOS · " + data.id + " · %" : "SOS · %")
+      .order("created_at", { ascending: false });
+    if (data.mode === "member")
+      q = q
+        .eq("id", data.id)
+        .eq("profile_id", (await context.supabase.rpc("my_entity_id")).data);
+    else q = q.in("status", ["open", "in_progress"]);
+    const { data: rows, error } = await q.limit(100);
+    if (error) throw Error("UNAVAILABLE");
+    const alerts = [];
+    for (const row of rows) {
+      const b = bookings.data?.find(
+        (b) => b.profile_id === row.profile_id && b.status === "confirmed",
+      );
+      if (
+        host &&
+        (!b ||
+          !row.subject.endsWith(
+            " · " + (await tag(row.id, b.id, b.profile_id)),
+          ))
+      )
+        continue;
+      let details;
+      try {
+        details = JSON.parse(row.details);
+      } catch {
+        continue;
+      }
+      if (
+        typeof details?.message !== "string" ||
+        typeof details.place !== "string"
+      )
+        continue;
+      if (
+        data.ack === row.id &&
+        data.mode !== "member" &&
+        row.status === "open"
+      ) {
+        const res = await db
+          .from("concierge_requests")
+          .update({ status: "in_progress", handled_by: context.userId })
+          .eq("id", row.id)
+          .eq("status", "open");
+        if (res.error) throw Error("UNAVAILABLE");
+        row.status = "in_progress";
+        const route = String(row.subject).split(" · ")[1];
+        await refreshSafety([
+          "club",
+          row.id,
+          ...(route && route !== "Club" ? [route] : []),
+        ]);
+      }
+      alerts.push({
+        id: String(row.id),
+        message: String(details.message),
+        place: host ? b?.id.slice(0, 8) : String(details.place),
+        at: String(row.created_at),
+        status: String(row.status),
+        reply: host ? null : (row.staff_reply as string | null),
+      });
+    }
+    return {
+      topic: await safetyTopic(data.mode === "club" ? "club" : data.id!),
+      alerts,
+      bookings: (bookings.data ?? []).map((b) => ({
+        ref: String(b.id).slice(0, 8),
+        name:
+          b.attendee_visibility === "nickname"
+            ? String(b.attendee_nickname ?? "")
+            : "",
+        status: String(b.status),
+        seats: Number(b.seats),
+        checked: Boolean(b.checked_in_at),
+        at: String(b.created_at),
+      })),
+    };
+  });
+
+// No incident or booking information travels over Broadcast. Only authenticated reads return data.
+async function safetyTopic(scope: string) {
+  return (
+    "safety-" +
+    (await tag("refresh", scope, "v1")).replace(/[^a-zA-Z0-9]/g, "_")
+  );
+}
+async function refreshSafety(scopes: string[]) {
+  try {
+    const messages = await Promise.all(
+      scopes.map(async (scope) => ({
+        topic: await safetyTopic(scope),
+        event: "refresh",
+        payload: {},
+      })),
+    );
+    const key = process.env["SUPABASE_SERVICE_ROLE_KEY"]!;
+    await fetch(process.env["SUPABASE_URL"] + "/realtime/v1/api/broadcast", {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ messages }),
+      signal: AbortSignal.timeout(1300),
+    });
+  } catch {
+    /* The durable request remains visible via polling. */
+  }
+}

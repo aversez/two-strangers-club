@@ -1,3 +1,4 @@
+import {GroupProgress} from "@/components/events/GroupProgress"
 import { Link } from "@tanstack/react-router";
 
 import { DemoBadge } from "@/components/common/controls";
@@ -39,7 +40,7 @@ export function EventCard({ event, eager = false }: { event: EventSummary; eager
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-5">
         <p className="eyebrow">{eventDateTime(event.starts_at, locale)}</p>
-        <h3 className="mt-2 text-2xl">{event.title}</h3>
+        <h3 className="mt-2 text-2xl">{event.title}</h3><GroupProgress event={event}/>
         <p className="mt-1 text-sm text-muted-foreground">
           {event.city} · {opt("event_category", event.category)}
         </p>
