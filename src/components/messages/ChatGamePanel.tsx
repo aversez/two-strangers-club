@@ -26,7 +26,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
     refetchOnWindowFocus:true,
     retry:false,
   });
-  const game = query.data?.game;
+  const game = query.isError ? null : query.data?.game;
   const actor = query.data?.me ?? me.entityId;
   const live = !!game && !["finished","stopped"].includes(game.status);
   const approved = useQuery({
@@ -38,6 +38,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
   const existing = approved.data?.find((r) => !r.external && r.peer === conversation.other_id && r.expires > Date.now() && r.answer?.some((v) => v === "yes"));
   const mutate = useMutation({
     mutationFn:(data:ChatGameAction) => chatGame({data}),
+    onMutate:async () => { await cache.cancelQueries({queryKey}); },
     onSuccess: (result, input) => {
       cache.setQueryData(queryKey,result);
       if (input.type === "create") {
@@ -49,6 +50,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
       if (input.type === "answer") setAnswer("");
     },
     onError:() => {void query.refetch();},
+    onSettled:() => {void cache.invalidateQueries({queryKey});},
   });
   useEffect(() => { if (game?.id && game.status === "invited") show(true); }, [game?.id,game?.status]);
   useEffect(() => {setAnswer("");}, [game?.id,game?.index]);
