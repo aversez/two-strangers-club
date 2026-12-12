@@ -48,7 +48,7 @@ export const en = {
   "room.failed": "Check your connection and any existing proposal.",
   "room.retry": "Retry",
   "room.peer": "Choose a connection",
-  "room.connect": "Choose a connection without an active Brief. See connections.",
+  "room.connect": "No available connection. Refresh the list or choose an external guest in this game.",
   "room.hint": "Select only what you agree to. Titles and times are shared for 24 hours without video files. Couples share a list.",
   "room.vote": "Your partner will see submitted choices. Only Yes includes a round. You can withdraw anytime.",
   "room.received": "Brief received",
