@@ -1,3 +1,4 @@
+import {ClubGuide} from "./ClubGuide"
 import {SOS,SafetyProvider} from "@/components/events/Safety"
 import {usePlanSync} from "@/hooks/use-membership"
 import { useQueryClient } from "@tanstack/react-query";
@@ -193,7 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t(banner)}
           </div>
         )}
-        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-8 sm:px-8 lg:pb-16 lg:pt-12">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-8 sm:px-8 lg:pb-16 lg:pt-12"><ClubGuide key={me.userId}/>{children}</main>
       </div>
 
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">

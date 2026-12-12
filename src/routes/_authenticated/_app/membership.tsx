@@ -1,3 +1,4 @@
+import {TrialPanel} from "@/components/membership/Trials"
 import { createFileRoute } from "@tanstack/react-router";
 import { Crown, Info } from "lucide-react";
 import { useState } from "react";
@@ -77,6 +78,7 @@ function MembershipPage() {
     <div>
       <PageHeader title={t("mem.title")} subtitle={t("mem.subtitle")} />
 
+      <TrialPanel/>
       <section aria-labelledby="current-plan" className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8">
         <Crown className="size-5 text-champagne" aria-hidden="true" />
         <h2 id="current-plan" className="mt-4 text-sm uppercase tracking-[0.2em] opacity-70">

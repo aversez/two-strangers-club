@@ -24,7 +24,14 @@ function blank(seconds: number): Round {
   return { title: "", seconds };
 }
 
-export function BriefGames() {
+type ShareProps = {
+  share?:
+    | ((
+        rows: Array<{ title: string; seconds: number }>,
+      ) => import("react").ReactNode)
+    | undefined;
+};
+export function BriefGames({ share }: ShareProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [session, reset] = useState(0);
@@ -49,7 +56,13 @@ export function BriefGames() {
             {t("brief.info")}
           </DialogDescription>
         </div>
-        {open && <Session key={session} reset={() => reset((n) => n + 1)} />}
+        {open && (
+          <Session
+            share={share}
+            key={session}
+            reset={() => reset((n) => n + 1)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -116,7 +129,7 @@ function Clip({
   );
 }
 
-function Session({ reset }: { reset: () => void }) {
+function Session({ reset, share }: { reset: () => void } & ShareProps) {
   const { t, opt } = useI18n();
   const [mode, setMode] = useState<Mode>("duo");
   const [people, setPeople] = useState<number>(2);
@@ -398,6 +411,8 @@ function Session({ reset }: { reset: () => void }) {
           {t("brief.rights")}
         </label>
       )}
+      {mode === "duo" &&
+        share?.(rows.map(({ title, seconds }) => ({ title, seconds })))}
       <Button disabled={!canStart} onClick={() => go("review")}>
         {t("brief.review")}
       </Button>
@@ -405,7 +420,7 @@ function Session({ reset }: { reset: () => void }) {
   );
 }
 
-function Play({
+export function Play({
   rounds,
   people,
   extras,

@@ -1,0 +1,122 @@
+import { action } from "@/domain/room";
+import { it, expect, vi, afterEach } from "vitest";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BriefShare } from "./BriefShare";
+import { ClubGuide } from "@/components/layout/ClubGuide";
+import { I18nProvider } from "@/i18n";
+import { briefRequests } from "@/lib/room.functions";
+const model = vi.hoisted(() => ({ plan: "plan1", received: false }));
+vi.mock("@/hooks/use-club", () => ({
+  useMe: () => ({ userId: "user", status: "approved", entityId: "me" }),
+  useSettings: () => ({}),
+  useConnections: () => ({
+    data: [
+      {
+        id: "ab011330-f33e-4e56-8aba-e1588e5bb987",
+        display_name: "Test connection",
+      },
+    ],
+  }),
+}));
+vi.mock("@/hooks/use-membership", () => ({
+  useMyMembership: () => ({ data: { plan_id: model.plan, name: "Plus" } }),
+  useMyEntitlements: () => ({ data: [] }),
+  usePlans: () => ({ data: [] }),
+}));
+vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
+vi.mock("@/lib/room.functions", () => ({
+  briefRequests: vi.fn(async () =>
+    model.received
+      ? [
+          {
+            id: "ec2185b0-6c8c-4368-bb08-2620f710ff3d",
+            peer: "ab011330-f33e-4e56-8aba-e1588e5bb987",
+            from: "ab011330-f33e-4e56-8aba-e1588e5bb987",
+            to: "me",
+            name: "Test connection",
+            expires: Date.now() + 1e6,
+            answer: null,
+            rounds: [{ title: "Test round", seconds: 120 }],
+          },
+        ]
+      : [],
+  ),
+}));
+function view() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <ClubGuide />
+        <BriefShare />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  localStorage.clear();
+  model.received = false;
+  model.plan = "plan1";
+});
+it("lets a member choose 3 rounds and sends only the selected titles and times", async () => {
+  view();
+  fireEvent.click(screen.getByText("Send Brief"));
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "ab011330-f33e-4e56-8aba-e1588e5bb987" },
+  });
+  fireEvent.click(screen.getByText("3 Rounds"));
+  fireEvent.click(screen.getByText("Send · 3"));
+  await waitFor(() =>
+    expect(
+      vi
+        .mocked(briefRequests)
+        .mock.calls.map(([x]) => action.parse(x?.data))
+        .some(
+          (x) =>
+            x.type === "send" &&
+            x.peer === "ab011330-f33e-4e56-8aba-e1588e5bb987" &&
+            x.rounds.length === 3,
+        ),
+    ).toBe(true),
+  );
+});
+it("requires a decision before replying on a second device", async () => {
+  model.received = true;
+  view();
+  fireEvent.click(await screen.findByText(/Brief received/));
+  const send = screen.getByText("Send choices");
+  expect(send).toBeDisabled();
+  fireEvent.click(screen.getByText("Discuss"));
+  fireEvent.click(send);
+  await waitFor(() =>
+    expect(
+      vi
+        .mocked(briefRequests)
+        .mock.calls.map(([x]) => action.parse(x?.data))
+        .some((x) => x.type === "reply" && x.answer[0] === "talk"),
+    ).toBe(true),
+  );
+});
+it("introduces the club once and reopens benefits on a change of membership", () => {
+  view();
+  expect(screen.getByText("Start with your profile")).toBeVisible();
+  fireEvent.click(screen.getByText("Dismiss tour"));
+  cleanup();
+  view();
+  expect(screen.queryByText("Start with your profile")).toBeNull();
+  cleanup();
+  model.plan = "plan2";
+  view();
+  expect(screen.getByText("Your plan · Plus")).toBeVisible();
+});

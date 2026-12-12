@@ -1,3 +1,4 @@
+import {TrialSettings} from "@/components/membership/Trials"
 import {TeamAccess,HelpDesk} from "@/components/admin/Team"
 import {getReferrals,manageReferrals} from "@/lib/invites.functions"
 import {SafetyDesk} from "@/components/events/Safety"
@@ -273,6 +274,7 @@ function AdminPage() {
 
         {me.isStaff && (
           <TabsContent value="memberships" className="mt-6">
+            {me.isSuperAdmin && <TrialSettings/>}
             <AdminMemberships members={real} membersPending={members.isPending} />
           </TabsContent>
         )}

@@ -1,0 +1,61 @@
+import { z } from "zod";
+export const steps = z
+  .array(
+    z.object({
+      title: z.string().trim().min(1).max(100),
+      seconds: z.number().int().min(1).max(86400),
+    }),
+  )
+  .min(1)
+  .max(14);
+const uuid = z.string().uuid();
+const votes = z
+  .array(z.enum(["yes", "no", "talk"]))
+  .min(1)
+  .max(14);
+export const proposal = z.object({
+  id: uuid,
+  from: uuid,
+  to: uuid,
+  expires: z.number(),
+  rounds: steps,
+  answer: votes.nullable(),
+});
+export type Proposal = z.infer<typeof proposal>;
+export const action = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("list") }),
+  z.object({ type: z.literal("send"), peer: uuid, rounds: steps }),
+  z.object({ type: z.literal("reply"), peer: uuid, id: uuid, answer: votes }),
+  z.object({ type: z.literal("close"), peer: uuid, id: uuid }),
+]);
+export function respond(
+  room: Proposal,
+  me: string,
+  id: string,
+  answer: NonNullable<Proposal["answer"]>,
+  now: number,
+): Proposal {
+  if (
+    room.id !== id ||
+    room.expires <= now ||
+    room.to !== me ||
+    room.answer ||
+    room.rounds.length !== answer.length
+  )
+    throw Error("INVALID");
+  return { ...room, answer };
+}
+export const durations = [
+  660, 905, 256, 473, 509, 559, 753, 622, 1318, 579, 524, 939, 609, 910,
+];
+export function deal(cents: number, percent: number) {
+  if (
+    !Number.isSafeInteger(cents) ||
+    cents <= 0 ||
+    !Number.isInteger(percent) ||
+    percent < 0 ||
+    percent > 80
+  )
+    throw Error("INVALID");
+  return Math.ceil((cents * (100 - percent)) / 100);
+}
