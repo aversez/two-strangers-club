@@ -115,7 +115,7 @@ function Compose({ busy, draft }: Draft & { busy: string[] }) {
   } | null>(null);
   const send = useSend();
   const eligible = members.data?.filter(
-    (m) => !m.is_demo && !busy.includes(m.id),
+    (m) => !m.is_demo,
   );
   const selected = rounds
     .filter((r) => r.selected)
@@ -163,10 +163,11 @@ function Compose({ busy, draft }: Draft & { busy: string[] }) {
               <option value="">{t("room.peer")}</option>
               {eligible?.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.display_name}
+                  {m.display_name}{busy.includes(m.id) ? ` · ${t("room.active")}` : ""}
                 </option>
               ))}
             </select>
+            {peer && busy.includes(peer) && <p role="status">{t("room.activeHint")}</p>}
             <div className="flex gap-2">
               {[3, 7, 14]
                 .filter((n) => n <= rounds.length)
@@ -253,7 +254,7 @@ function Compose({ busy, draft }: Draft & { busy: string[] }) {
             <Button
               disabled={
                 send.isPending ||
-                !eligible?.some((m) => m.id === peer) ||
+                !eligible?.some((m) => m.id === peer) || busy.includes(peer) ||
                 !selected.length ||
                 selected.some(
                   (r) =>
@@ -472,6 +473,8 @@ export function BriefShare({ draft, flow, launcher }: Draft) {
   const q = useRooms();
   const [open, show] = useState(false);
   const direct = useSend();
+  const activeRooms = (q.data ?? []).filter((x) => !x.external && x.expires > Date.now());
+  const busy = activeRooms.map((x) => x.peer);
   const [delivered, setDelivered] = useState<{
     name: string;
     rounds: Proposal["rounds"];
@@ -482,8 +485,13 @@ export function BriefShare({ draft, flow, launcher }: Draft) {
       <GameRecipient
         draft={draft}
         flow={flow}
-        busy={q.data?.map((x) => x.peer) ?? []}
+        busy={busy}
         pending={direct.isPending}
+        refreshRooms={() => { void q.refetch(); }}
+        onCloseActive={(peer) => {
+          const room = activeRooms.find((x) => x.peer === peer);
+          if (room) direct.mutate({ data: { type: "close", id: room.id, peer } });
+        }}
         send={(peer, rounds, name) =>
           direct.mutate(
             { data: { type: "send", peer, rounds } },
@@ -515,7 +523,7 @@ export function BriefShare({ draft, flow, launcher }: Draft) {
               </Button>
             </DialogTrigger>
             <DialogContent className={sheet}>
-              <Compose draft={draft} busy={q.data?.map((x) => x.peer) ?? []} />
+              <Compose draft={draft} busy={busy} />
             </DialogContent>
           </Dialog>
         </div>
