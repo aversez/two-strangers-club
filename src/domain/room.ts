@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const steps = z
+const storedSteps = z
   .array(
     z
       .object({
@@ -18,6 +18,8 @@ export const steps = z
   )
   .min(1)
   .max(14);
+// Legacy stored invitations can still be closed, but new invitations cannot carry blocked media.
+export const steps = storedSteps.refine((rounds) => rounds.every((round) => !round.ph));
 const uuid = z.string().uuid();
 const votes = z
   .array(z.enum(["yes", "no", "talk"]))
@@ -28,7 +30,7 @@ export const proposal = z.object({
   from: uuid,
   to: uuid,
   expires: z.number(),
-  rounds: steps,
+  rounds: storedSteps,
   gift: z.object({ id: uuid, name: z.string().max(120) }).optional(),
   answer: votes.nullable(),
 });
