@@ -18,7 +18,8 @@ export function ScenarioEditor({ mode, people, count, apply, chat = false }: {
   const [number, setNumber] = useState(Math.max(3, Math.min(5,count)));
   const available = SCENARIO_LIBRARY.filter(x => x.situations.includes(situation) && (category === "all" || x.category === category) && !(x.category === "romance" && people !== 2));
   const selected = available.find(x => x.id === selectedId) ?? available[0];
-  const rounds = selected ? prepareScenario(selected.id,situation,people,pace,locale,number) : [];
+  const validPeople = Number.isInteger(people) && people >= 1 && people <= 32 && (situation === "solo" ? people === 1 : people >= 2) && (!(situation === "first_date" || situation === "couple") || people === 2);
+  const rounds = selected && validPeople ? prepareScenario(selected.id,situation,people,pace,locale,number) : [];
   const total = rounds.reduce((a,b)=>a+b.seconds,0);
   return (
     <details className="rounded-2xl border bg-card p-3">
@@ -42,7 +43,7 @@ export function ScenarioEditor({ mode, people, count, apply, chat = false }: {
               {Object.entries(PACE).map(([key,label])=><option key={key} value={key}>{label[locale]}</option>)}
             </select>
           </label>
-          <label className="block text-sm">{t("brief.rounds")}
+          <label className="block text-sm">{t("library.roundCount")}
             <select className="mt-1 min-h-11 w-full rounded-xl border bg-background p-2" value={number} onChange={e=>setNumber(Number(e.target.value))}>
               {[3,4,5].map(x=><option key={x} value={x}>{x}</option>)}
             </select>
