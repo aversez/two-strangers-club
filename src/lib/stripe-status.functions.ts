@@ -12,7 +12,9 @@ export const stripeStatus = createServerFn({ method: "POST" })
     const signingSecret = Boolean(
       process.env["STRIPE_WEBHOOK_SECRET"]?.startsWith("whsec_"),
     );
-    if (!/^(sk|rk)_live_/.test(key))
+    // Do not assume that the legal operator owns a different company's account.
+    const expectedAccount = process.env["STRIPE_EXPECTED_ACCOUNT_ID"] ?? "";
+    if (!/^(sk|rk)_live_/.test(key) || !/^acct_[A-Za-z0-9]+$/.test(expectedAccount))
       return { state: "missing", signingSecret } as const;
     try {
       const result = await fetch("https://api.stripe.com/v1/account", {
@@ -26,7 +28,7 @@ export const stripeStatus = createServerFn({ method: "POST" })
       };
       return {
         state:
-          account.id !== "acct_1SCzk7F6ndrqslzD"
+          account.id !== expectedAccount
             ? "wrong_account"
             : account.charges_enabled
               ? "connected"
