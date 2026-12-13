@@ -18,12 +18,12 @@ describe("game media", () => {
       "PLabcdefghij",
     );
   });
-  it("accepts a simple M3U but not an adaptive stream or arbitrary web page", () => {
+  it("accepts YouTube M3U lists but not arbitrary remote media", () => {
     expect(
       batch(
-        "#EXTM3U\n#EXTINF:30,Video\nhttps://videos.example/a.mp4?abc=1\r\nhttps://videos.example/b.webm",
+        "#EXTM3U\n#EXTINF:30,Video\nhttps://youtu.be/abcDEF01_23\r\nhttps://youtu.be/abcdef01234",
       ).map((x) => x.kind),
-    ).toEqual(["direct", "direct"]);
+    ).toEqual(["youtube", "youtube"]);
     for (const url of [
       "#EXT-X-STREAM-INF\nhttps://videos.example/one.mp4",
       "http://media.example/video.mp4",
@@ -38,7 +38,7 @@ describe("game media", () => {
   it("preserves established titles and fills empty slots in selection order", () => {
     const first = new File(["a"], "one.mp4"),
       second = new File(["b"], "two.mp4");
-    const link = source("https://videos.example/a.mp4");
+    const link = source("https://youtu.be/abcDEF01_23");
     const setup = [
       { title: "one", seconds: 10 },
       { title: "two", seconds: 9, file: link },
@@ -108,10 +108,10 @@ it("accepts numbered Venice browser answers and JSON, rejecting wrong counts, li
   ])
     expect(() => browserRounds(x, 2)).toThrow();
 });
-it("requires a separate decision to open external pages and keeps invalid schemes out", () => {
+it("rejects external pages even with legacy web mode", () => {
   const page = "https://video.example/watch/5";
   expect(() => batch(page)).toThrow();
-  expect(batch(page, true)).toEqual([{ kind: "web", value: page }]);
+  expect(() => batch(page, true)).toThrow();
   for (const unsafe of [
     "http://video.example/watch",
     "https://127.0.0.1/",
