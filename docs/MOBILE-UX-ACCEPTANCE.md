@@ -1,0 +1,33 @@
+# TWO STRANGERS — Native mobile UX / acceptance plan
+Date: 2026-12-13. Owner: AVERSEZ UG (haftungsbeschränkt). Draft for engineering, not a released native app.
+
+## Architecture and delivery constraints
+- React Native + Expo via FluxNative for native clients; existing GitHub web client and Supabase remain authoritative. Do not copy production secrets or service-role credentials into client code. Use shared TypeScript contracts and authenticated API endpoints; TanStack server functions are not automatically a stable native REST interface.
+- Maintain one account, invitation and connection state, and same entitlements across platforms. All data operations enforce server-side authentication and row-level access. Implement API versioning, schema validation, retry/idempotency and offline resynchronization.
+- Work on release branch, build/test before merging. Use FluxNative MCP via the user's local Codex; list available tools/projects read-only first. No commercial purchases, deployment, paid builds or app-store submission without approval.
+
+## Mobile information architecture
+Keep five consistent primary destinations: Home, Discover, Experiences, Messages, Profile. Connections accessible directly from Home and Discover; on Profile show a clear link to invitation history and verification. Use native tab navigation with labels and selected state; on tablets adapt to rail/sidebar. No extra permanent bottom tabs for administrative functions.
+- Home: current priorities, add/scan, invitations, upcoming event, recommendations; one obvious primary action.
+- Discover: intentions, filters, explainable match factors; member preview, send a connection request explicitly. Never infer consent from matching.
+- Connections: received/sent/connected, invitations, saved, blocked. On phones replace long scrolling tabs with logical subgroups (Requests / Connections / Invitations plus overflow). Existing web uses scrolling tabs; native must improve discoverability.
+- Experiences: game library and events as distinct destinations; game flow situation → category → participants → preview → consent → share/start. Preserve draft when switching recipients or opening permissions. No forced timer for chat answers.
+- Messages: unread counts, quick reply, voice draft, chat-game card and safe report/block access. Use native keyboard avoidance and keep composer accessible. Voice preview/retry must be ported and tested.
+- Profile: completion, edit visibility, verification with explicit states, invitation history, security and account deletion.
+
+## QR and invitations
+Current review branch includes web scanner, member invite QR, game guest QR, profile QR and owner-only history. Native scanner: Expo Camera QR-only, request permission only at action, offer manual/paste entry when unavailable, stop on result/cancel/background, reject malformed or third-party URLs. Never execute arbitrary scanned URLs. Profile code opens a preview after user action; no automatic request, friendship or proof of identity. Keep event tickets and meeting codes separate.
+Membership invitation: signed-in approved eligible sponsor enters recipient email and agrees to pledge. Server generates seven-day single-use email-bound token. Share with system share sheet; never call created/delivered unless supported by evidence. History shows created, claimed, expired with dates, masked address, type; old records may lack recipient. A claim is not membership approval. Revoked game invitations currently disappear from history; durable revocation/delivery/approval audit is separate work. Do not expose raw tokens, HMACs or other sponsors' history. Add pagination and retention/erasure to production plan; no implicit permission to track recipient opens. 
+Native invitation deep links: use verified Universal Links/App Links for twostrangers.club, validate URL before opening, preserve pending claim safely through sign-in, never log invite secrets. Confirm server authorization and email match at redemption; camera frames stay on device.
+
+## Design and accessibility
+Apple HIG buttons https://developer.apple.com/design/human-interface-guidelines/buttons : >=44×44 pt target. Android adaptive app quality https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2 : >=48 dp targets. Adopt 48 logical units minimum across common controls, safe-area insets, edge-to-edge without obstructing system gestures, adaptive layout, stable tab labels. Apple tab bars https://developer.apple.com/design/human-interface-guidelines/tab-bars ; Android layout https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns ; Expo camera https://docs.expo.dev/versions/latest/sdk/camera/.
+- Preserve premium visual identity: champagne accent, dark evening/ivory themes, readable body typography, restrained animations. Verify contrast (WCAG AA 4.5:1 normal text), support font scaling, VoiceOver/TalkBack, reduced motion, focus order, descriptive labels and visible errors. Never rely on color alone.
+- Show loading, offline, empty, error, disabled, retry, success for each flow; no success before server response. Keep progress and drafts across navigation. Confirm destructive actions. Localize RO/DE/EN including native permission descriptions.
+- Mobile target tests: 320px small layout, typical 390/412 logical pixels, large fonts, tablets, light/dark, keyboard open, rotation, low bandwidth, offline, camera denied, permission revoked, back gestures. Verify actual iOS and Android on real devices, not just responsive web.
+
+## Human task-based usability gates
+Test with at least 5 people per iteration (mixed experience; qualitative not statistical). Give tasks without instructions: invite friend, find whom invited, scan profile and send request, find Monica in connections, create game and return without losing it, join game then pause, send and retry voice, report/block, change visibility, cancel membership. Measure task success, time, taps, navigation mistakes, accessibility and perceived safety. Target >=90% task completion in a later measured sample, no critical privacy/security errors, invite and history reachable in <=2 navigation actions from Home. These are goals, not achieved measurements.
+
+## Security / release gates
+Owner isolation tests for invitation history with two users; test expiry, duplicate and cross-account redemption; validate current platform_settings RLS before deploying and review retention, deletion/export. Add independent age/identity assurance, moderation, rate limiting, consent, native billing validation, privacy/store disclosures, real device tests. Web code currently staged only; native build, real camera behavior, production DB and store approval unverified.
