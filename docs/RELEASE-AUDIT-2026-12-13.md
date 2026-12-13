@@ -97,3 +97,10 @@ https://www.gesetze-im-internet.de/ttdsg/__25.html
 https://www.gesetze-im-internet.de/vsbg/__36.html
 https://www.gesetze-im-internet.de/bfsg/__3.html
 https://www.die-medienanstalten.de/service/rechtsgrundlagen/jugendmedienschutz-staatsvertrag/
+
+
+## Product decision — 13 December 2026 (supersedes earlier operator and scope assumptions)
+- User confirmed AVERSEZ UG (haftungsbeschränkt) as intended operating company, rather than a new Two Strangers UG. The Aversez website and public register mirrors show conflicting addresses; confirm a current official extract and service address before releasing documents. Verify corporate scope and payment provider approval specifically for adult dating. Do not enable payments merely because an Aversez live Stripe account exists.
+- User explicitly confirmed dating and matchmaking are core features. Keep the existing dating intention, compatible-member recommendations, singles events, couple profiles and non-explicit romance games. Keep adults-only registration. Declare Dating and Relationships honestly; Apple announces a minimum 18+ rating from November 16, 2026 (https://developer.apple.com/news/?id=yxkh08us); Google Play restricts minor access for core dating (https://support.google.com/googleplay/android-developer/answer/16302250).
+- Stage real removal of explicit-source functionality across parser, editor, playback and server fetch; reject explicit-provider IDs in new invitation schema. Keep legacy stored proposal shape so old invitations can be closed, not played via that provider. Restrict new external video links to YouTube; local M3U/TXT can carry YouTube links; private local clips still exist. YouTube links and user uploads are not inherently safe: implement moderation/approved catalog, age and copyright checks before commercial release. AI scenario prompt prohibits explicit content and paid intimacy; prompt alone is not moderation.
+- No changes to main, existing user profiles or live payment configuration in this follow-up. Tests added/updated, not executed or certified.
