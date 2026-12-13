@@ -1,6 +1,7 @@
 import type { Dictionary } from "./en";
 
 export const ro: Dictionary = {
+  "library.roundCount": "Runde în scenariu",
   "trust.status": "Lansarea comercială este în pregătire. Măsurile planificate nu sunt prezentate ca fiind complet operaționale sau auditate independent.",
   "trust.privacy": "Politica de confidențialitate",
   "trust.legal": "Regulile comunității",
