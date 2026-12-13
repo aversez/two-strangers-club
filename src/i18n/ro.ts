@@ -1,6 +1,9 @@
 import type { Dictionary } from "./en";
 
 export const ro: Dictionary = {
+  "library.resumeConsent": "Pauză. Pregătiți să continue: {n}/{total}. Toți trebuie să accepte.",
+  "library.safety": "Siguranță și raportare",
+  "library.reportMember": "Raportează {name}",
   "library.roundCount": "Runde în scenariu",
   "trust.status": "Lansarea comercială este în pregătire. Măsurile planificate nu sunt prezentate ca fiind complet operaționale sau auditate independent.",
   "trust.privacy": "Politica de confidențialitate",
