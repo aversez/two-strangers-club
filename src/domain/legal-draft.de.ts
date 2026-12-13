@@ -5,12 +5,12 @@ import type { LegalSlug } from "./legal";
  * conditional on confirmation of the legal entity, actual processing and sales.
  * Missing details must never be replaced with invented data.
  */
-export const LEGAL_DRAFT_VERSION = "2026-12-13-review-3";
+export const LEGAL_DRAFT_VERSION = "2026-12-13-review-4";
 export const LEGAL_DRAFT_READY = false;
 export const operator = {
   intendedName: "AVERSEZ UG (haftungsbeschränkt)",
   registeredNameConfirmed: false,
-  address: "[Geschäftsanschrift vor Freigabe bestätigen: Unternehmenswebsite Otto-Hahn-Straße 50, Registerdaten Frankfurter Straße 44, jeweils 63303 Dreieich]",
+  address: "Frankfurter Straße 44, 63303 Dreieich, Deutschland",
   representative: "Petru-Andrei Drugă",
   registry: "Amtsgericht Offenbach am Main, HRB 51726",
   email: "info@aversez.de",
