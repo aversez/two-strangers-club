@@ -439,11 +439,15 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             mode={mode}
             people={people}
             count={rows.length}
-            apply={(titles) =>
-              setRows((prev) =>
-                prev.map((r, i) => ({ ...r, title: titles[i] ?? r.title })),
-              )
-            }
+            apply={(prepared) => {
+              if (rows.some(r => r.file || r.title.trim()) && !window.confirm(t("library.replace"))) return;
+              setRows(prepared);
+              setRights(false);
+              setVotes([]);
+              answer([]);
+              setClipOk(false);
+              keep(true);
+            }}
           />
           <div className="flex items-center justify-between pt-2">
             <h3 className="font-sans text-lg font-bold">
