@@ -5,7 +5,7 @@ import type { LegalSlug } from "./legal";
  * conditional on confirmation of the legal entity, actual processing and sales.
  * Missing details must never be replaced with invented data.
  */
-export const LEGAL_DRAFT_VERSION = "2026-12-13-review-2";
+export const LEGAL_DRAFT_VERSION = "2026-12-13-review-3";
 export const LEGAL_DRAFT_READY = false;
 export const operator = {
   intendedName: "AVERSEZ UG (haftungsbeschränkt)",
@@ -53,7 +53,7 @@ export const legalDraft: Record<LegalSlug, LegalSection[]> = {
       "Chat-Spiele sind für berechtigte Gesprächsteilnehmer vorgesehen; Antworten werden nach dem jeweiligen Spielablauf angezeigt. Die Löschung von Spielsitzungen und Antworten ist auch in Sicherungen und bei Kontolöschung nach Maßgabe der gesetzlichen Pflichten zu regeln.",
     ]},
     { heading: "5. Empfehlungen und Standort", paragraphs: [
-      "Empfehlungen können auf freiwilligen Angaben zu Interessen, Aktivitäten und Einstellungen beruhen. [Vor Freigabe: verwendete Daten, Modellanbieter, Logik, Empfänger, Speicherfristen und Ausschluss sensibler Merkmale verifizieren.] Die Empfehlungen dürfen keine rechtlich oder ähnlich erheblichen Entscheidungen ohne erforderliche Schutzmaßnahmen treffen (Art. 22 DSGVO).",
+      "Empfehlungen können auf freiwilligen Angaben zu Interessen, Aktivitäten und Einstellungen beruhen. [Vor Freigabe: verwendete Daten, Modellanbieter, Logik, Empfänger, Speicherfristen und Ausschluss sensibler Merkmale verifizieren.] Die Kontaktvorschläge können auch der Partnersuche dienen; eine Kontaktaufnahme erfolgt freiwillig. Die Empfehlungen dürfen keine rechtlich oder ähnlich erheblichen Entscheidungen ohne erforderliche Schutzmaßnahmen treffen (Art. 22 DSGVO).",
       "Standortfunktionen sind optional und sollen mit einer gesonderten Freigabe, begrenzter Genauigkeit und einer jederzeit verfügbaren Deaktivierung funktionieren. Vor der Aktivierung werden Zweck, Empfänger, Aufbewahrung und Rechtsgrundlage erläutert.",
     ]},
     { heading: "6. Zahlungen, technische Dienste und Empfänger", paragraphs: [
@@ -74,7 +74,7 @@ export const legalDraft: Record<LegalSlug, LegalSection[]> = {
   ],
   terms: [
     { heading: "1. Anbieter und Vertrag", paragraphs: [
-      "Anbieter ist die im Impressum benannte Gesellschaft. Two Strangers ist eine Plattform zur freiwilligen sozialen Vernetzung volljähriger Personen, zur Kommunikation und zur Organisation gemeinsamer Aktivitäten und Erlebnisse, nicht zur romantischen Partnervermittlung. Ein Anspruch auf bestimmte Kontakte, Antworten, Treffen oder Erfolg besteht nicht.",
+      "Anbieter ist die im Impressum benannte Gesellschaft. Two Strangers ist eine Plattform zur freiwilligen sozialen Vernetzung volljähriger Personen, zur Kommunikation und zur Organisation gemeinsamer Aktivitäten und Erlebnisse sowie freiwilligen Datings und kompatibilitätsbasierter Kontaktvorschläge. Ein Anspruch auf bestimmte Kontakte, Antworten, Treffen oder Erfolg besteht nicht.",
       "Ein Konto setzt Volljährigkeit, zutreffende erforderliche Angaben und die Annahme der Nutzungsbedingungen voraus. Kostenpflichtige Verträge entstehen erst nach einer klaren Bestellübersicht und ausdrücklicher zahlungspflichtiger Bestellung bzw. Bestätigung durch den zuständigen App-Store.",
     ]},
     { heading: "2. Konto und Verhalten", paragraphs: [
