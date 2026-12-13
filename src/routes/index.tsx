@@ -16,9 +16,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "TWO STRANGERS — The best stories begin with two strangers" },
-      { name: "description", content: "A private community for meaningful connections, extraordinary experiences and people who are open to more. For verified adults, singles and couples." },
+      { name: "description", content: "Private social and dating club for adults, singles and couples. Compatibility, consent, privacy and shared experiences." },
       { property: "og:title", content: "TWO STRANGERS — Private Social & Experiences Club" },
-      { property: "og:description", content: "A private community for meaningful connections, extraordinary experiences and people who are open to more." },
+      { property: "og:description", content: "A private social and dating club for adults. Meaningful connections, mutual respect and shared experiences." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -166,6 +166,42 @@ function Landing() {
             </ul>
           </div>
         </div>
+      </section>
+
+      <section id="trust" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 sm:py-24">
+        <p className="eyebrow">{t("trust.nav")}</p>
+        <h2 className="mt-4 max-w-3xl text-4xl leading-tight sm:text-5xl">{t("trust.title")}</h2>
+        <p className="mt-5 max-w-3xl text-muted-foreground">{t("trust.intro")}</p>
+        <h3 className="mt-10 text-2xl">{t("trust.values")}</h3>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {([["trust.v1_title","trust.v1_text",HeartHandshake],["trust.v2_title","trust.v2_text",Eye],["trust.v3_title","trust.v3_text",Users],["trust.v4_title","trust.v4_text",ShieldCheck]] as const).map(([title,text,Icon])=>
+            <article key={title} className="rounded-3xl border bg-card p-6">
+              <Icon className="size-5 text-champagne" aria-hidden="true"/>
+              <h4 className="mt-3 text-xl">{t(title)}</h4><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(text)}</p>
+            </article>
+          )}
+        </div>
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <article className="rounded-3xl border bg-card p-6 sm:p-8">
+            <Fingerprint className="size-6 text-champagne" aria-hidden="true"/>
+            <h3 className="mt-4 text-2xl">{t("trust.checks")}</h3>
+            <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm text-muted-foreground">{(["trust.check1","trust.check2","trust.check3"] as const).map(key=><li key={key}>{t(key)}</li>)}</ol>
+          </article>
+          <article className="rounded-3xl border bg-card p-6 sm:p-8">
+            <ShieldCheck className="size-6 text-champagne" aria-hidden="true"/>
+            <h3 className="mt-4 text-2xl">{t("trust.safe")}</h3>
+            <ul className="mt-4 list-disc space-y-3 pl-5 text-sm text-muted-foreground">{(["trust.safe1","trust.safe2","trust.safe3"] as const).map(key=><li key={key}>{t(key)}</li>)}</ul>
+          </article>
+        </div>
+        <article className="mt-6 rounded-3xl border border-champagne/50 bg-card p-6 sm:p-8">
+          <h3 className="text-3xl">{t("trust.games")}</h3>
+          <p className="mt-3 max-w-2xl text-muted-foreground">{t("trust.games_text")}</p>
+        </article>
+        <div className="mt-6 flex flex-wrap gap-4 text-sm">
+          <Link to="/legal/$slug" params={{slug:"guidelines"}} className="underline underline-offset-4">{t("trust.legal")}</Link>
+          <Link to="/legal/$slug" params={{slug:"privacy"}} className="underline underline-offset-4">{t("trust.privacy")}</Link>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">{t("trust.status")}</p>
       </section>
 
       <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8 sm:py-24">
