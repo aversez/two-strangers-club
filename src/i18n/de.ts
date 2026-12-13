@@ -1,6 +1,7 @@
 import type { Dictionary } from "./en";
 
 export const de: Dictionary = {
+  "library.roundCount": "Szenario-Runden",
   "trust.status": "Die kommerzielle Freigabe ist in Vorbereitung. Geplante Schutzmaßnahmen werden nicht als vollständig aktiv oder unabhängig geprüft dargestellt.",
   "trust.privacy": "Datenschutzinformationen",
   "trust.legal": "Community-Regeln",
