@@ -3,6 +3,7 @@ import { Bookmark, Inbox, Send, ShieldOff, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { DemoBadge, EmptyState, PageHeader } from "@/components/common/controls";
+import { Invitations, InviteHistory, ConnectionCodes } from "@/components/members/Invitations";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/en";
 import type { RequestWithCard } from "@/services/members";
 
-const TABS = ["received", "sent", "connected", "saved", "blocked"] as const;
+const TABS = ["received", "sent", "connected", "invitations", "saved", "blocked"] as const;
 type TabKey = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/_app/connections")({
@@ -170,6 +171,7 @@ function ConnectionsPage() {
     received: t("conn.tab_received") + (openReceived ? ` (${openReceived})` : ""),
     sent: t("conn.tab_sent"),
     connected: t("conn.tab_connections"),
+    invitations: t("invite.history"),
     saved: t("conn.tab_saved"),
     blocked: t("conn.tab_blocked"),
   };
@@ -177,11 +179,12 @@ function ConnectionsPage() {
   return (
     <div>
       <PageHeader title={t("conn.title")} subtitle={t("conn.subtitle")} />
+      {me.status==="approved"&&<div className="mb-5 grid gap-3 sm:grid-cols-2"><ConnectionCodes/><Invitations history={false}/></div>}
       <Tabs value={search.tab ?? "received"} onValueChange={(tab) => void navigate({ to: ".", search: { tab: tab as TabKey } })}>
         <div className="-mx-5 overflow-x-auto px-5">
           <TabsList className="h-auto rounded-full p-1">
             {TABS.map((tab) => (
-              <TabsTrigger key={tab} value={tab} className="rounded-full px-4 py-1.5">
+              <TabsTrigger key={tab} value={tab} className="min-h-12 rounded-full px-4 py-2">
                 {labels[tab]}
               </TabsTrigger>
             ))}
@@ -229,6 +232,7 @@ function ConnectionsPage() {
             ))
           )}
         </TabsContent>
+        <TabsContent value="invitations" className="mt-6"><InviteHistory/></TabsContent>
         <TabsContent value="saved" className="mt-6 space-y-4">
           {saved.isPending ? (
             <ListSkeleton />
