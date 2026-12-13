@@ -19,7 +19,7 @@ Status: not started. Starts after the web MVP is closed (see `roadmap.md`). Both
 | Push notifications | APNs through Firebase Cloud Messaging | Firebase Cloud Messaging | Firebase project (owner declined the connection on 7 Dec 2026; needed here). Server side (`dispatchPush`, `push-content`) is already built and unchanged |
 | Photo and video upload | Photo library + camera permissions, compression before upload | Same | Existing private buckets (`profile-photos`, `post-media`, `chat-media`) and their folder rules |
 | Voice messages | Microphone permission, AAC recording | Same | Existing `chat-media` rule; recorded format must play on web too |
-| Deep links | Universal Links (`/experiences/:id`, `/messages?c=`, `/members/:id`, password reset, couple invite) | App Links, same paths | A custom domain for the club (none yet) and its association files |
+| Deep links | Universal Links (`/experiences/:id`, `/messages?c=`, `/members/:id`, password reset, couple invite) | App Links, same paths | `twostrangers.club` is connected; both platforms still need their association files |
 | QR ticket scanning | Camera | Camera | Events desk check-in function (`admin_check_in`) already exists |
 | Memberships | **In-app purchase (StoreKit)** — Apple does not allow outside payment for digital membership benefits bought in the app | **Google Play Billing**, same rule | Store products mirroring `membership_plans`; purchase receipts verified on the server and applied through `payment_transition` |
 | Experience tickets and journeys | Real-world services: card payment (Stripe) is allowed in the app | Same | Web checkout connected first |
@@ -32,7 +32,7 @@ Status: not started. Starts after the web MVP is closed (see `roadmap.md`). Both
 1. Apple Developer Program and Google Play Console accounts in the company's name.
 2. Firebase project for push (also unlocks web push).
 3. Whether membership prices in the stores equal web prices (stores keep a commission) — affects `membership_plans` (a store price per plan).
-4. A custom domain (also needed for email and deep links).
+4. Finish DNS verification for the connected club domain and configure the iOS/Android association files for deep links.
 
 ## Order of work (after the web MVP)
 

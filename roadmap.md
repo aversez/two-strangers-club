@@ -75,7 +75,7 @@ Checked read-only as the owner (no rows changed; the one database change replace
 - Phone sign-in / phone verification: needs an SMS provider decision
 - Apple sign-in: needs the owner's Apple Developer credentials
 - Identity + photo verification: needs an external provider choice
-- Email delivery of notifications: waits until the owner has a domain (none yet, answered 7 Dec 2026)
+- Email infrastructure (13 Dec 2026): `twostrangers.club` is connected; branded authentication emails and the managed app-email template system are built. DNS verification is still pending, so delivery is not active yet; monitor More → Emails. Feature-specific notification triggers and app-email templates remain to be wired.
 - Push notifications: built, switched off until the owner connects a Firebase project (declined on 7 Dec 2026), never tested end to end
 - Community extras: home-page highlights
 - Before publishing: decide whether the "Demo content" switch stays on for the development preview (the published site hides demo content either way); the owner account still has 2 demo connections and 2 demo conversations, visible only in the preview
