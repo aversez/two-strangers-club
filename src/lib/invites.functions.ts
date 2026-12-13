@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { z } from "zod";
+import { maskRecipient } from "@/domain/invite-code";
 const emailSchema = z.string().trim().email().max(254).toLowerCase();
 const codeSchema = z
   .string()
@@ -110,6 +111,8 @@ export const createInvitation = createServerFn({ method: "POST" })
       key,
       value: {
         issuer,
+        recipientHint: maskRecipient(data.email),
+        kind: data.game ? "game" : "member",
         ...encrypted,
         until,
         emailTag: await digest("email:" + data.email),
@@ -133,6 +136,8 @@ async function lookup(code: string, email: string) {
         until: number;
         emailTag: string;
         vouchedAt: number;
+        recipientHint?: string;
+        kind?: "game" | "member";
         iv?: string;
         payload?: string;
       }
@@ -192,7 +197,7 @@ export const admission = createServerFn({ method: "POST" })
       .from("platform_settings")
       .update({
         key,
-        value: { guest, issuer, vouchedAt, claimedAt: Date.now(), ...game },
+        value: { guest, issuer, vouchedAt, claimedAt: Date.now(), ...(entry.value.recipientHint ? {recipientHint:entry.value.recipientHint} : {}), kind:entry.value.kind ?? (game ? "game" : "member"), ...game },
         description: "Member referral",
       })
       .eq("key", entry.key)
@@ -263,4 +268,31 @@ export const revokeGameInvite = createServerFn({ method: "POST" })
       .single();
     if (!deleted.data) throw Error("INVALID");
     return true;
+  });
+
+/** Owner-scoped, minimized history. Never expose invitation secrets, email hashes or other sponsors. */
+export const myInvitations = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .handler(async ({context}) => {
+    const {data,error}=await db.from("platform_settings").select("key,value")
+      .eq("value->>issuer",context.userId)
+      .or("key.like.admission.pending.%,key.like.admission.member.%")
+      .order("value->>vouchedAt",{ascending:false})
+      .limit(100);
+    if(error) throw Error("FAILED");
+    const now=Date.now();
+    return (data??[]).map(row=>{
+      const v=row.value as {issuer?:string;recipientHint?:string;kind?:string;iv?:string;gameFrom?:string;vouchedAt?:number;claimedAt?:number;until?:number};
+      if(v.issuer!==context.userId) throw Error("FORBIDDEN");
+      const claimed=row.key.startsWith(prefix);
+      return {
+        id:row.key,
+        recipient:typeof v.recipientHint==="string" ? v.recipientHint.slice(0,254):null,
+        kind:v.kind==="game" || !!v.iv || !!v.gameFrom ? "game" as const : "member" as const,
+        created:typeof v.vouchedAt==="number"?v.vouchedAt:null,
+        claimed:typeof v.claimedAt==="number"?v.claimedAt:null,
+        until:typeof v.until==="number"?v.until:null,
+        status:claimed?"claimed" as const : typeof v.until==="number"&&v.until>now?"pending" as const:"expired" as const,
+      };
+    });
   });
