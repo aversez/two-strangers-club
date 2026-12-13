@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const uuid = z.string().uuid();
 const prompts = z.array(z.string().trim().min(1).max(160)).min(1).max(14);
+const suggestedSeconds = z.array(z.number().int().min(30).max(3600)).min(1).max(14);
 const response = z.object({ member: uuid, text: z.string().max(500), skipped: z.boolean() });
 export const chatGameState = z.object({
   id: uuid,
@@ -9,6 +10,7 @@ export const chatGameState = z.object({
   players: z.array(uuid).min(2).max(32),
   accepted: z.array(uuid),
   prompts,
+  suggestedSeconds: suggestedSeconds.optional(),
   rounds: z.array(z.array(response)).max(14),
   index: z.number().int().min(0).max(14),
   status: z.enum(["invited", "playing", "paused", "finished", "stopped"]),
@@ -18,7 +20,7 @@ export type ChatGame = z.infer<typeof chatGameState>;
 const target = { conversation: uuid, id: uuid };
 export const chatGameAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("get"), conversation: uuid }),
-  z.object({ type: z.literal("create"), conversation: uuid, prompts }),
+  z.object({ type: z.literal("create"), conversation: uuid, prompts, suggestedSeconds: suggestedSeconds.optional() }).refine(x => !x.suggestedSeconds || x.suggestedSeconds.length === x.prompts.length),
   z.object({ type: z.literal("accept"), ...target }),
   z.object({ type: z.literal("stop"), ...target }),
   z.object({ type: z.literal("pause"), ...target }),
@@ -26,9 +28,10 @@ export const chatGameAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("answer"), ...target, round: z.number().int().min(0).max(13), text: z.string().trim().max(500), skipped: z.boolean() }),
 ]);
 export type ChatGameAction = z.infer<typeof chatGameAction>;
-export function newChatGame(id: string, owner: string, players: string[], questions: string[], now: number): ChatGame {
+export function newChatGame(id: string, owner: string, players: string[], questions: string[], now: number, durations?: number[]): ChatGame {
   if (!players.includes(owner) || new Set(players).size !== players.length) throw Error("FORBIDDEN");
-  return chatGameState.parse({ id, owner, players, accepted: [owner], prompts: questions,
+  if (durations && durations.length !== questions.length) throw Error("INVALID");
+  return chatGameState.parse({ id, owner, players, accepted: [owner], prompts: questions, suggestedSeconds:durations,
     rounds: questions.map(() => []), index: 0, status: "invited", expires: now + 86400000 });
 }
 export function transition(game: ChatGame, member: string, input: Exclude<ChatGameAction, {type:"get"|"create"}>, now: number): ChatGame {
