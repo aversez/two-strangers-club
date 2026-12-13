@@ -162,11 +162,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
-            {me.isSuperAdmin&&<Link to="/admin" aria-label={t("nav.admin")} className="p-2 text-champagne"><ShieldCheck className="size-5"/></Link>}<SOS/><EmergencyCall />
+            {me.isSuperAdmin&&<Link to="/admin" aria-label={t("nav.admin")} className="inline-flex min-h-12 min-w-12 items-center justify-center text-champagne"><ShieldCheck className="size-5"/></Link>}<SOS/><EmergencyCall />
             <NotificationBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" aria-label={t("nav.more")}>
+              <Button type="button" variant="ghost" size="icon" className="min-h-12 min-w-12" aria-label={t("nav.more")}>
                 <Menu />
               </Button>
             </SheetTrigger>
@@ -194,13 +194,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t(banner)}
           </div>
         )}
-        <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 sm:px-8 lg:pb-16 lg:pt-9"><ClubGuide key={me.userId}/>{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 lg:pb-16 lg:pt-9"><ClubGuide key={me.userId}/>{children}</main>
       </div>
 
       <nav aria-label="Primary" className="club-dock fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         {BOTTOM.map((item) => {
           const Icon = item.icon;
-          const className = "flex flex-col items-center gap-1 py-2.5 text-[0.625rem] font-medium text-muted-foreground [&.active]:text-foreground [&_svg]:size-5 [&.active_svg]:text-champagne";
+          const className = "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[0.6875rem] font-medium text-muted-foreground [&.active]:text-foreground [&_svg]:size-5 [&.active_svg]:text-champagne";
           return (
             <Link key={item.label} to={item.to} className={cn(className, "relative")} activeProps={{ className: "active" }}>
               <Icon /> {t(item.label)}
