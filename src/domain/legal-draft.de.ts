@@ -5,27 +5,27 @@ import type { LegalSlug } from "./legal";
  * conditional on confirmation of the legal entity, actual processing and sales.
  * Missing details must never be replaced with invented data.
  */
-export const LEGAL_DRAFT_VERSION = "2026-12-13-review-1";
+export const LEGAL_DRAFT_VERSION = "2026-12-13-review-2";
 export const LEGAL_DRAFT_READY = false;
 export const operator = {
-  intendedName: "Two Strangers UG (haftungsbeschränkt)",
+  intendedName: "AVERSEZ UG (haftungsbeschränkt)",
   registeredNameConfirmed: false,
-  address: "[Ladungsfähige Geschäftsanschrift bestätigen]",
-  representative: "[Geschäftsführung bestätigen]",
-  registry: "[Registergericht und HRB bestätigen]",
-  email: "[Funktionsfähige Kontakt-E-Mail bestätigen]",
-  telephone: "[Kontakt-Telefon bzw. unmittelbaren Kontaktweg bestätigen]",
+  address: "[Geschäftsanschrift vor Freigabe bestätigen: Unternehmenswebsite Otto-Hahn-Straße 50, Registerdaten Frankfurter Straße 44, jeweils 63303 Dreieich]",
+  representative: "Petru-Andrei Drugă",
+  registry: "Amtsgericht Offenbach am Main, HRB 51726",
+  email: "info@aversez.de",
+  telephone: "Telefon: +49 322 122 439 98",
   vat: "[USt-IdNr. / W-IdNr., soweit vorhanden, bestätigen]",
-  privacyContact: "[Datenschutzkontakt und ggf. Datenschutzbeauftragte/n bestätigen]",
-  safetyContact: "[Meldestelle und Kinderschutzkontakt bestätigen]",
-  authority: "[Zuständige Datenschutzaufsichtsbehörde bestätigen]",
+  privacyContact: "info@aversez.de (ggf. Datenschutzbeauftragte/n gesondert bestätigen)",
+  safetyContact: "info@aversez.de (dedizierten Meldeprozess und Kinderschutzkontakt vor Freigabe bestätigen)",
+  authority: "Der Hessische Beauftragte für Datenschutz und Informationsfreiheit, Postfach 3163, 65021 Wiesbaden; https://datenschutz.hessen.de/",
 } as const;
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 export const legalDraft: Record<LegalSlug, LegalSection[]> = {
   impressum: [
     { heading: "Anbieterkennzeichnung nach § 5 DDG", paragraphs: [
-      operator.intendedName + " (vorgesehene Firma; Registereintrag noch zu bestätigen)",
+      operator.intendedName,
       operator.address, "Vertreten durch: " + operator.representative,
       "Handelsregister: " + operator.registry,
       "E-Mail: " + operator.email, operator.telephone, operator.vat,
@@ -74,7 +74,7 @@ export const legalDraft: Record<LegalSlug, LegalSection[]> = {
   ],
   terms: [
     { heading: "1. Anbieter und Vertrag", paragraphs: [
-      "Anbieter ist die im Impressum benannte Gesellschaft. Two Strangers ist eine Plattform zur freiwilligen sozialen Vernetzung volljähriger Personen, zur Kommunikation und zur Organisation gemeinsamer Erlebnisse. Ein Anspruch auf bestimmte Kontakte, Antworten, Treffen oder Erfolg besteht nicht.",
+      "Anbieter ist die im Impressum benannte Gesellschaft. Two Strangers ist eine Plattform zur freiwilligen sozialen Vernetzung volljähriger Personen, zur Kommunikation und zur Organisation gemeinsamer Aktivitäten und Erlebnisse, nicht zur romantischen Partnervermittlung. Ein Anspruch auf bestimmte Kontakte, Antworten, Treffen oder Erfolg besteht nicht.",
       "Ein Konto setzt Volljährigkeit, zutreffende erforderliche Angaben und die Annahme der Nutzungsbedingungen voraus. Kostenpflichtige Verträge entstehen erst nach einer klaren Bestellübersicht und ausdrücklicher zahlungspflichtiger Bestellung bzw. Bestätigung durch den zuständigen App-Store.",
     ]},
     { heading: "2. Konto und Verhalten", paragraphs: [
@@ -97,7 +97,7 @@ export const legalDraft: Record<LegalSlug, LegalSection[]> = {
   guidelines: [
     { heading: "Respekt, Volljährigkeit und Sicherheit", paragraphs: [
       "Teilnahme erst ab 18 Jahren. Kein Grooming, keine sexualisierte Darstellung Minderjähriger, keine Ausbeutung, keine Belästigung, keine Hassrede, keine Drohungen, kein Betrug und keine Veröffentlichung fremder personenbezogener Daten ohne Rechtsgrundlage.",
-      "In der vorgesehenen Store-konformen Version sind pornografische Inhalte, entsprechende Links, nicht einvernehmliche intime Bilder und Angebote sexueller Handlungen gegen Geld, Geschenke oder andere Vorteile untersagt. Keine irreführenden Profile.",
+      "Auf der Plattform sind pornografische Inhalte, entsprechende Links, nicht einvernehmliche intime Bilder und Angebote sexueller Handlungen gegen Geld, Geschenke oder andere Vorteile untersagt. Keine irreführenden Profile.",
       "Jede Teilnahme an Spielen, Treffen oder Aufnahmen ist freiwillig. Jeder Teilnehmer kann ablehnen, überspringen, pausieren oder abbrechen, ohne Nachteile oder Zahlungsforderungen.",
     ]},
     { heading: "Meldungen, Kinderschutz und Beschwerden", paragraphs: [
