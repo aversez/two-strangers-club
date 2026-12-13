@@ -8,6 +8,7 @@ import { useMe } from "@/hooks/use-club";
 import type { ConversationSummary, ConversationMember } from "@/domain/social";
 import type { ChatGameAction } from "@/domain/chat-game";
 import { chatGame } from "@/lib/chat-game.functions";
+import { ReportDialog } from "@/components/members/MemberDialogs";
 import { ScenarioEditor } from "@/components/events/ScenarioEditor";
 import { displayTime } from "@/domain/brief";
 import { briefRequests } from "@/lib/room.functions";
@@ -112,7 +113,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
         <progress className="h-1 w-full" value={current.length} max={game.players.length}/>
         <p role="status">{t("chatGame.responses",{n:current.length,total:game.players.length})}</p>
         <p className="text-xs text-muted-foreground">{t("chatGame.reveal")}</p>
-        {game.status === "paused" ? <p>{t("chatGame.paused")}</p> : answered ? <p>{t("chatGame.waitAnswer")}</p> : <>
+        {game.status === "paused" ? <p role="status">{t("library.resumeConsent",{n:game.resumeReady?.length ?? 0,total:game.players.length})}</p> : answered ? <p>{t("chatGame.waitAnswer")}</p> : <>
           <label className="block">{t("chatGame.answer")}
             <Textarea value={answer} maxLength={500} rows={2} onChange={(e) => setAnswer(e.target.value)} />
           </label>
@@ -122,10 +123,11 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
           </div>
         </>}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => act(game.status === "paused" ? "resume" : "pause")}>{t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={pending || (game.status === "paused" && !!game.resumeReady?.includes(actor))} onClick={() => act(game.status === "paused" ? "resume" : "pause")}>{t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
           <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => act("stop")}>{t("brief.stop")}</Button>
         </div>
       </div>}
+      {live && game && <details className="rounded-xl border p-3"><summary className="cursor-pointer font-semibold">{t("library.safety")}</summary><p className="mt-2 text-xs text-muted-foreground">{t("library.consent")}</p><div className="mt-2 flex flex-wrap gap-2">{game.players.filter(id=>id!==actor).map(id=><ReportDialog key={id} targetId={id} trigger={<Button type="button" size="sm" variant="outline">{t("library.reportMember",{name:name(id)})}</Button>}/>)}</div></details>}
       {game && game.index > 0 && <div className="space-y-2">
         {game.rounds.slice(0,game.index).map((round,i) => <details key={i} open={i === game.index-1} className="rounded-xl border p-3">
           <summary className="cursor-pointer break-words font-semibold">{game.prompts[i]}</summary>
