@@ -29,16 +29,6 @@ export function source(input: string, single = false, web = false): External {
   )
     throw Error("LINK");
   const host = u.hostname;
-  if (/^(?:(?:www|m|[a-z]{2})\.)?pornhub\.com$/i.test(host)) {
-    const list = u.pathname.match(/^\/playlist\/(\d{1,15})\/?$/)?.[1];
-    if (list) return { kind: "phList", value: list };
-    const id =
-      u.pathname === "/view_video.php"
-        ? u.searchParams.get("viewkey")
-        : u.pathname.match(/^\/embed\/([a-zA-Z0-9_-]+)\/?$/)?.[1];
-    if (!id || !/^[a-zA-Z0-9_-]{5,40}$/.test(id)) throw Error("LINK");
-    return { kind: "ph", value: id };
-  }
   if (
     [
       "youtube.com",
@@ -71,17 +61,8 @@ export function source(input: string, single = false, web = false): External {
     if (!id || !isId(id)) throw Error("LINK");
     return { kind: "youtube", value: id };
   }
-  if (
-    !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host) ||
-    /\.(local|internal|localhost|home|lan)$/i.test(host)
-  )
-    throw Error("LINK");
-  if (!/[.](mp4|webm|mov|m4v|ogv)$/i.test(u.pathname)) {
-    if (web) return { kind: "web", value: u.href };
-    throw Error("LINK");
-  }
-  u.hash = "";
-  return { kind: "direct", value: u.href };
+  // Only the supported YouTube provider; no arbitrary websites or direct remote media.
+  throw Error("LINK");
 }
 export function cleanTitle(text: string) {
   return text
