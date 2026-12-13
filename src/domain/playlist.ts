@@ -11,10 +11,10 @@ export type Round = {
   sync?: boolean;
 };
 export const isId = (s: string) => /^[a-zA-Z0-9_-]{11}$/.test(s);
-export function source(input: string, single = false, web = false): External {
+export function source(input: string, single = false, _web = false): External {
   const raw = input.trim();
   const u = new URL(
-    /^(?:(?:www|music|m)\.)?(?:youtube\.com|youtu\.be|pornhub\.com)\//i.test(
+    /^(?:(?:www|music|m)\.)?(?:youtube\.com|youtu\.be)\//i.test(
       raw,
     )
       ? "https://" + raw
@@ -123,49 +123,9 @@ export function batch(input: string, web = false, base?: string) {
   return result;
 }
 
-export function listAddress(input: string) {
-  const line = input.trim();
-  if (!/^https:\/\/\S+$/i.test(line)) return;
-  const item = source(line, false, true);
-  if (
-    item.kind === "web" &&
-    /\.(?:m3u8?|txt)$/i.test(new URL(item.value).pathname)
-  )
-    return item.value;
-  return undefined;
-}
+export function listAddress(_input: string): string | undefined { return undefined; }
 
-export async function remoteList(url: string) {
-  const address = listAddress(url);
-  if (!address) throw Error("LINK");
-  // Only from the visitor's browser, with CORS, without cookies or redirects.
-  const response = await fetch(address, {
-    credentials: "omit",
-    mode: "cors",
-    referrerPolicy: "no-referrer",
-    redirect: "error",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok || !response.body) throw Error("LINK");
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let raw = "",
-    size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 32000) throw Error("LIMIT");
-      raw += decoder.decode(value, { stream: true });
-    }
-    const items = batch(raw + decoder.decode(), false, address);
-    if (items.some((x) => x.kind === "phList")) throw Error("LINK");
-    return items;
-  } finally {
-    await reader.cancel().catch(() => {});
-  }
-}
+export async function remoteList(_url: string): Promise<External[]> { throw Error("LINK"); }
 
 export async function videoName(id: string) {
   if (!isId(id)) return "";
