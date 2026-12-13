@@ -1,4 +1,5 @@
 export const en = {
+  "library.roundCount": "Scenario rounds",
   "trust.status": "We are preparing the commercial release. Planned safeguards are not represented as fully operational or independently audited.",
   "trust.privacy": "Privacy information",
   "trust.legal": "Community guidelines",
