@@ -62,7 +62,7 @@ export function InvitationSummary({
               {(r.youtube || r.ph) && (
                 <small className="mt-1 flex items-center gap-1 text-muted-foreground">
                   <Video size={14} />
-                  {r.youtube ? "YouTube" : "Pornhub"}
+                  {r.youtube ? "YouTube" : t("pl.error")}
                 </small>
               )}
             </span>
