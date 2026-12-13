@@ -12,6 +12,6 @@ describe("legal review package", () => {
   it("does not mark an unverified operator or draft texts as approved", () => {
     expect(operator.registeredNameConfirmed).toBe(false);
     expect(LEGAL_DRAFT_READY).toBe(false);
-    expect(operator.intendedName).toBe("Two Strangers UG (haftungsbeschränkt)");
+    expect(operator.intendedName).toBe("AVERSEZ UG (haftungsbeschränkt)");
   });
 });
