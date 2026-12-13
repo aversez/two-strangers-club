@@ -22,7 +22,12 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
   const query = useQuery({
     queryKey,
     queryFn: () => chatGame({ data: {type:"get",conversation:conversation.id} }),
-    refetchInterval: 3000,
+    // Active sessions stay responsive; idle chats do not generate constant server/database work.
+    refetchInterval: (q) => {
+      const current = q.state.data?.game;
+      return current && !["finished", "stopped"].includes(current.status) ? 3000 : open ? 15000 : 60000;
+    },
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus:true,
     retry:false,
   });
