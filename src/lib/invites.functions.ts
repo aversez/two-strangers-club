@@ -281,12 +281,12 @@ export const myInvitations = createServerFn({method:"POST"})
       .limit(100);
     if(error) throw Error("FAILED");
     const now=Date.now();
-    return (data??[]).map(row=>{
+    return Promise.all((data??[]).map(async row=>{
       const v=row.value as {issuer?:string;recipientHint?:string;kind?:string;iv?:string;gameFrom?:string;vouchedAt?:number;claimedAt?:number;until?:number};
       if(v.issuer!==context.userId) throw Error("FORBIDDEN");
       const claimed=row.key.startsWith(prefix);
       return {
-        id:row.key,
+        id:await digest("history:"+row.key),
         recipient:typeof v.recipientHint==="string" ? v.recipientHint.slice(0,254):null,
         kind:v.kind==="game" || !!v.iv || !!v.gameFrom ? "game" as const : "member" as const,
         created:typeof v.vouchedAt==="number"?v.vouchedAt:null,
@@ -294,5 +294,5 @@ export const myInvitations = createServerFn({method:"POST"})
         until:typeof v.until==="number"?v.until:null,
         status:claimed?"claimed" as const : typeof v.until==="number"&&v.until>now?"pending" as const:"expired" as const,
       };
-    });
+    }));
   });
