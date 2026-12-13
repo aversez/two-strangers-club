@@ -107,3 +107,9 @@ https://www.die-medienanstalten.de/service/rechtsgrundlagen/jugendmedienschutz-s
 
 ## Address confirmation — 13 December 2026
 The user confirmed Frankfurter Straße 44, 63303 Dreieich, Germany as the correct Aversez UG business address. The legal draft uses that address consistently via the shared operator object. Reconcile any outdated company website details separately; remaining legal review and production release gates still apply.
+
+## Trust presentation and curated game library
+- Public home copy and navigation now explicitly describe adult dating, compatibility, consent, values, practical safety, membership review and the actual Aversez operator. Distinguish planned safeguards from currently implemented controls; no certification or E2EE promise.
+- Eight editorial scenarios with five original rounds each in RO/DE/EN. Configuration: supported situation, category, participant count, pace and 3–5 rounds. Duration = per-round fixed time plus time per participant, scaled by pace and rounded up to 15 seconds (minimum 30 seconds). Estimates exclude review and breaks. No paid AI calls; older scenario generation endpoint disabled pending moderation. AI matchmaking remains.
+- Brief game editor uses the proposed per-round timers and preserves approval/review. Chat scenarios store optional advisory seconds, never impose a forced answer deadline. All participants must approve a resume after pausing; reporting controls target participants using the existing member-report flow. Neither control is a replacement for full moderation and individual couple consent enforcement.
+- Manual text and media still require policy enforcement, actual moderation and device testing; no claim that content filtering or age assurance is complete. Native apps and production database unchanged. All changes remain in draft PR #3.
