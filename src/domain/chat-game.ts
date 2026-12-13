@@ -9,6 +9,7 @@ export const chatGameState = z.object({
   owner: uuid,
   players: z.array(uuid).min(2).max(32),
   accepted: z.array(uuid),
+  resumeReady: z.array(uuid).optional(),
   prompts,
   suggestedSeconds: suggestedSeconds.optional(),
   rounds: z.array(z.array(response)).max(14),
@@ -42,8 +43,12 @@ export function transition(game: ChatGame, member: string, input: Exclude<ChatGa
     const accepted = [...new Set([...game.accepted, member])];
     return { ...game, accepted, status: accepted.length === game.players.length ? "playing" : "invited" };
   }
-  if (input.type === "pause" && game.status === "playing") return { ...game, status: "paused" };
-  if (input.type === "resume" && game.status === "paused") return { ...game, status: "playing" };
+  if (input.type === "pause" && game.status === "playing") return { ...game, status: "paused", resumeReady: [] };
+  if (input.type === "resume" && game.status === "paused") {
+    const resumeReady = [...new Set([...(game.resumeReady ?? []), member])];
+    const ready = game.players.every(p => resumeReady.includes(p));
+    return { ...game, resumeReady, status: ready ? "playing" : "paused" };
+  }
   if (input.type !== "answer" || game.status !== "playing" || input.round !== game.index) throw Error("STALE");
   if (!input.skipped && !input.text.trim()) throw Error("INVALID");
   const current = game.rounds[game.index]!;
