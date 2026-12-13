@@ -1,4 +1,7 @@
 export const en = {
+  "library.resumeConsent": "Paused. Ready to resume: {n}/{total}. Everyone must agree.",
+  "library.safety": "Safety and reporting",
+  "library.reportMember": "Report {name}",
   "library.roundCount": "Scenario rounds",
   "trust.status": "We are preparing the commercial release. Planned safeguards are not represented as fully operational or independently audited.",
   "trust.privacy": "Privacy information",
