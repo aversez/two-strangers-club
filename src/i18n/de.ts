@@ -1,6 +1,9 @@
 import type { Dictionary } from "./en";
 
 export const de: Dictionary = {
+  "library.resumeConsent": "Pausiert. Bereit zum Fortsetzen: {n}/{total}. Alle müssen zustimmen.",
+  "library.safety": "Sicherheit und Meldungen",
+  "library.reportMember": "{name} melden",
   "library.roundCount": "Szenario-Runden",
   "trust.status": "Die kommerzielle Freigabe ist in Vorbereitung. Geplante Schutzmaßnahmen werden nicht als vollständig aktiv oder unabhängig geprüft dargestellt.",
   "trust.privacy": "Datenschutzinformationen",
