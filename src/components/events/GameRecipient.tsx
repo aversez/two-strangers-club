@@ -18,7 +18,8 @@ export type InviteFlow = {
   back: () => void;
 };
 import { useState, useEffect, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe, useConnections } from "@/hooks/use-club";
 import { usePlans } from "@/hooks/use-membership";
 import { createInvitation, revokeGameInvite } from "@/lib/invites.functions";
@@ -30,6 +31,8 @@ import { Input } from "@/components/ui/input";
 type Rounds = Proposal["rounds"];
 function GuestForm({ rounds, ready }: { rounds: Rounds; ready: boolean }) {
   const { t, locale } = useI18n();
+  const cache=useQueryClient();
+  const me=useMe();
   const [email, setEmail] = useState("");
   const [vouch, setVouch] = useState(false);
   const [gift, setGift] = useState("");
@@ -46,12 +49,14 @@ function GuestForm({ rounds, ready }: { rounds: Rounds; ready: boolean }) {
         },
       }),
     retry: false,
+    onSuccess:()=>void cache.invalidateQueries({queryKey:["my-invitations",me.userId]}),
   });
   const revoke = useMutation({
     mutationFn: (code: string) => revokeGameInvite({ data: code }),
     retry: false,
     onSuccess: () => {
       issue.reset();
+      void cache.invalidateQueries({queryKey:["my-invitations",me.userId]});
       setVouch(false);
       setCopy(false);
       fail(false);
@@ -88,6 +93,8 @@ function GuestForm({ rounds, ready }: { rounds: Rounds; ready: boolean }) {
             timeStyle: "short",
           })}
         </p>
+        <p className="text-sm">{t("invite.notSent")}</p>
+        <div className="mx-auto w-fit rounded-xl bg-white p-3"><QRCodeSVG value={link} size={180} marginSize={4}/></div>
         <code className="block break-all select-all rounded-lg bg-muted p-2 text-xs">
           {link}
         </code>
