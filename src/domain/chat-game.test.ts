@@ -43,3 +43,15 @@ describe("shared chat games", () => {
     expect(() => transition(create(),b,{...target,type:"accept"},86400000)).toThrow();
   });
 });
+
+it("requires unanimous resume approval after a pause and preserves advisory durations",()=>{
+  const game=newChatGame(id,a,[a,b,c],["Question one","Question two"],0,[90,120]);
+  expect(game.suggestedSeconds).toEqual([90,120]);
+  expect(()=>newChatGame(id,a,[a,b,c],["Question one"],0,[90,120])).toThrow();
+  const paused=transition(started(),b,{...target,type:"pause"},3);
+  const first=transition(paused,a,{...target,type:"resume"},4);
+  expect(first.status).toBe("paused");
+  const second=transition(first,b,{...target,type:"resume"},5);
+  expect(second.status).toBe("paused");
+  expect(transition(second,c,{...target,type:"resume"},6).status).toBe("playing");
+});
