@@ -70,9 +70,12 @@ export function TicketScanner({ onTicket, meeting = false, kind }: { meeting?: b
       scan();
     }
 
+    const onVisibility=()=>{if(document.hidden)setActive(false);};
+    document.addEventListener("visibilitychange",onVisibility);
     void start().catch(fail);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange",onVisibility);
       clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
       preview.srcObject = null;
