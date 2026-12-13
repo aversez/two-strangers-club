@@ -67,7 +67,7 @@ export async function playChatGame(context: Context, data: ChatGameAction): Prom
     let next: ChatGame;
     if (data.type === "create") {
       if (available && current!.status !== "finished" && current!.status !== "stopped") throw Error("EXISTS");
-      next = newChatGame(crypto.randomUUID(),me,players,data.prompts,now);
+      next = newChatGame(crypto.randomUUID(),me,players,data.prompts,now,data.suggestedSeconds);
     } else {
       if (!available || !current) throw Error("STALE");
       next = transition(current,me,data,now);
