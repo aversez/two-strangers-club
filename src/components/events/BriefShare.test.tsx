@@ -252,7 +252,8 @@ it("keeps the custom game intact when there is no eligible connection", async ()
   fireEvent.click(screen.getByText("External guest"));
   expect(editor).toHaveValue("My custom round");
   fireEvent.click(screen.getByText("Preview invitation · 1"));
-  expect(screen.getByText("My custom round")).toBeVisible();
+  // Scope the assertion to the rendered invitation; the editor remains mounted to preserve its draft.
+  expect(screen.getByText("My custom round", { selector: ".invite-summary li span" })).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Email" })).toBeVisible();
 });
 
