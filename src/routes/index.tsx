@@ -1,3 +1,4 @@
+import { GUIDE } from "@/domain/experience-guide";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Eye, Fingerprint, HeartHandshake, ShieldCheck, Users } from "lucide-react";
 
@@ -50,7 +51,8 @@ const FAQ = [
 const DEMO_FACES = ["/demo/a3.jpg", "/demo/a2.jpg", "/demo/b7.jpg", "/demo/a9.jpg", "/demo/b8.jpg", "/demo/a6.jpg"];
 
 function Landing() {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
+  const guide=GUIDE[locale];
   return (
     <div className="bg-background">
       <section className="relative isolate flex min-h-[92svh] flex-col text-[oklch(0.96_0.012_85)]">
@@ -74,6 +76,12 @@ function Landing() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8" aria-label={guide.journey}>
+        <p className="eyebrow">TWO STRANGERS ORIGINALS</p>
+        <h2 className="mt-4 text-4xl">{guide.journey}</h2><p className="mt-4 max-w-2xl text-muted-foreground">{guide.intro}</p>
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{guide.steps.map((step,i)=><li className="ts-panel" key={step}><span className="text-champagne font-display text-3xl">{i+1}</span><strong>{step}</strong></li>)}</ol>
+        <p className="mt-6 text-sm text-muted-foreground">{guide.free}</p>
+      </section>
       <section id="philosophy" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 sm:py-28">
         <div className="grid gap-12 lg:grid-cols-[5fr_6fr]">
           <div>
