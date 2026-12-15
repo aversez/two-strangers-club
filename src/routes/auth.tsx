@@ -1,4 +1,6 @@
 import {preflightInvitation} from "@/lib/invites.functions"
+import { TicketScanner } from "@/components/events/TicketScanner";
+import { parseInviteCode } from "@/domain/invite-code";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
@@ -84,10 +86,10 @@ function AuthPage() {
       return;
     }
     if (mode === "signup") {
-      if(!await preflightInvitation({data:{email,code}}).catch(()=>false))return void toast.error(t("ref.invalid"))
+      if(!await preflightInvitation({data:{email,code:parseInviteCode(code,window.location.origin)??code}}).catch(()=>false))return void toast.error(t("ref.invalid"))
       const { data, error } = await supabase.auth.signUp({ email, password: password ?? "", options: { emailRedirectTo: `${window.location.origin}/auth` } });
       if (error) return void toast.error(error.message);
-      try {sessionStorage.setItem("ts-member-invite",code.trim())} catch { /* The original code still works manually. */ }
+      try {sessionStorage.setItem("ts-member-invite",parseInviteCode(code,window.location.origin)??code.trim())} catch { /* The original code still works manually. */ }
       if (data.session) return void navigate({ to: "/home" });
       setSentTo(email);
       return;
@@ -162,7 +164,7 @@ function AuthPage() {
               ) : (
                 <form onSubmit={onSubmit} noValidate className={mode === "reset" ? "mt-8 space-y-4" : "space-y-4"}>
                   <div className="space-y-1.5">
-                    {mode==="signup"&&<><Label htmlFor="invite-code">{t("ref.code")}</Label><Input autoComplete="off" id="invite-code" value={code} onChange={e=>setCode(e.target.value)}/></>}<Label htmlFor="email">{t("auth.email")}</Label>
+                    {mode==="signup"&&<><Label htmlFor="invite-code">{t("ref.code")}</Label><Input autoComplete="off" id="invite-code" value={code} onChange={e=>setCode(e.target.value)}/><TicketScanner kind="invite" onTicket={setCode}/></>}<Label htmlFor="email">{t("auth.email")}</Label>
                     <Input id="email" type="email" autoComplete="email" className="h-11" aria-invalid={Boolean(errors.email)} {...form.register("email")} />
                     {errors.email && <p className="text-xs text-destructive">{t("auth.email_invalid")}</p>}
                   </div>

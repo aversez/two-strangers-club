@@ -4,6 +4,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { z } from "zod";
+import { maskRecipient } from "@/domain/invite-code";
+import { digest, canSponsor, createMemberInvitation, invitationHistory, revokeMemberInvitation, invitationId } from "./invitation-store.server";
 const emailSchema = z.string().trim().email().max(254).toLowerCase();
 const codeSchema = z
   .string()
@@ -11,50 +13,6 @@ const codeSchema = z
   .toLowerCase()
   .regex(/^[a-f0-9]{32}$/);
 const prefix = "admission.member.";
-async function digest(input: string) {
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!key) throw Error("UNAVAILABLE");
-  const enc = new TextEncoder();
-  const secret = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  return Array.from(
-    new Uint8Array(
-      await crypto.subtle.sign(
-        "HMAC",
-        secret,
-        enc.encode("invite-v1:" + input),
-      ),
-    ),
-    (n) => n.toString(16).padStart(2, "0"),
-  ).join("");
-}
-async function canSponsor(id: string) {
-  const [approved, blocked, member] = await Promise.all([
-    db.rpc("is_approved", { _profile_id: id }),
-    db
-      .from("platform_settings")
-      .select("key")
-      .eq("key", "admission.block." + id)
-      .maybeSingle(),
-    db
-      .from("platform_settings")
-      .select("key")
-      .eq("key", prefix + id)
-      .maybeSingle(),
-  ]);
-  if (!approved.data || member.error || blocked.error || blocked.data)
-    return false;
-  return (
-    !!member.data ||
-    (await db.rpc("has_role", { _user_id: id, _role: "super_admin" })).data ===
-      true
-  );
-}
 export const createInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
@@ -70,6 +28,7 @@ export const createInvitation = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const issuer = context.userId;
+    if (!data.game) return createMemberInvitation(issuer, String(context.claims["email"] ?? ""), data.email);
     if (
       !(await canSponsor(issuer)) ||
       String(context.claims["email"]).toLowerCase() === data.email
@@ -110,6 +69,8 @@ export const createInvitation = createServerFn({ method: "POST" })
       key,
       value: {
         issuer,
+        recipientHint: maskRecipient(data.email),
+        kind: data.game ? "game" : "member",
         ...encrypted,
         until,
         emailTag: await digest("email:" + data.email),
@@ -133,6 +94,9 @@ async function lookup(code: string, email: string) {
         until: number;
         emailTag: string;
         vouchedAt: number;
+        recipientHint?: string;
+        invitationId?: string;
+        kind?: "game" | "member";
         iv?: string;
         payload?: string;
       }
@@ -192,7 +156,7 @@ export const admission = createServerFn({ method: "POST" })
       .from("platform_settings")
       .update({
         key,
-        value: { guest, issuer, vouchedAt, claimedAt: Date.now(), ...game },
+        value: { guest, issuer, vouchedAt, claimedAt: Date.now(), ...(entry.value.invitationId ? {invitationId:entry.value.invitationId} : {}), ...(entry.value.recipientHint ? {recipientHint:entry.value.recipientHint} : {}), kind:entry.value.kind ?? (game ? "game" : "member"), ...game },
         description: "Member referral",
       })
       .eq("key", entry.key)
@@ -264,3 +228,7 @@ export const revokeGameInvite = createServerFn({ method: "POST" })
     if (!deleted.data) throw Error("INVALID");
     return true;
   });
+
+/** Owner-scoped, minimized history. Never expose invitation secrets or email hashes. */
+export const myInvitations=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(({context})=>invitationHistory(context.userId));
+export const revokeInvitation=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(input=>invitationId.parse(input)).handler(({context,data})=>revokeMemberInvitation(context.userId,data));

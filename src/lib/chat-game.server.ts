@@ -55,11 +55,19 @@ export async function playChatGame(context: Context, data: ChatGameAction): Prom
     const current = previous?.game;
     const sameRoster = current && current.players.length === players.length && current.players.every((p,i) => p === players[i]);
     const available = !!current && sameRoster && current.expires > now;
-    if (data.type === "get") return { game:available ? gameView(current!,me) : null, me };
+    if (data.type === "get") {
+      // Expiration must remove the stored payload, not merely hide it in the UI.
+      // Compare-and-delete prevents racing with a newer invitation.
+      if (previous && current && current.expires <= now) {
+        const removal = await db.from("platform_settings").delete().eq("key",storageKey).eq("value->>iv",previous.iv);
+        if (removal.error) throw Error("FAILED");
+      }
+      return { game:available ? gameView(current!,me) : null, me };
+    }
     let next: ChatGame;
     if (data.type === "create") {
       if (available && current!.status !== "finished" && current!.status !== "stopped") throw Error("EXISTS");
-      next = newChatGame(crypto.randomUUID(),me,players,data.prompts,now);
+      next = newChatGame(crypto.randomUUID(),me,players,data.prompts,now,data.suggestedSeconds);
     } else {
       if (!available || !current) throw Error("STALE");
       next = transition(current,me,data,now);

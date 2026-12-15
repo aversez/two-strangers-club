@@ -1,6 +1,6 @@
 import {LiveRoom} from "@/components/events/Partners"
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Crown, Mail } from "lucide-react";
+import { ArrowRight, Crown, Mail, ScanLine, UserPlus } from "lucide-react";
 
 import { CLUB_SECTIONS } from "@/components/layout/AppShell";
 import { matchFor } from "@/components/members/match";
@@ -42,7 +42,7 @@ function HomePage() {
         <p className="eyebrow">{t("brand.tagline")}</p>
         <h1 className="mt-3 text-5xl sm:text-6xl">{t(greeting, { name: me.profile.display_name })}</h1>
         <p className="mt-3 text-muted-foreground">{t("home.subtitle")}</p>
-      </header>{approved&&<LiveRoom/>}
+      </header>{approved&&<div className="grid gap-2 sm:grid-cols-2"><Button asChild variant="outline" className="min-h-12 justify-start rounded-2xl"><Link to="/connections"><ScanLine className="size-5"/>{t("invite.addScan")}</Link></Button><Button asChild variant="outline" className="min-h-12 justify-start rounded-2xl"><Link to="/connections" search={{tab:"invitations"}}><UserPlus className="size-5"/>{t("invite.history")}</Link></Button></div>}{approved&&<LiveRoom/>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="requests-title" className="rounded-3xl border bg-card p-6">

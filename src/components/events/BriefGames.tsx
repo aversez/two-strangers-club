@@ -87,33 +87,7 @@ function Clip(props: PlayerProps) {
   const { t } = useI18n();
   const [loaded, show] = useState(false);
   if (file instanceof File) return <NativeClip {...props} source={file} />;
-  if (file.kind === "ph")
-    return (
-      <Clip
-        {...props}
-        file={{
-          kind: "web",
-          value: "https://www.pornhub.com/view_video.php?viewkey=" + file.value,
-        }}
-      />
-    );
-  if (file.kind === "web")
-    return (
-      <div className="space-y-2">
-        <p className="text-xs">{t("pl.webNote")}</p>
-        <a
-          className="inline-block max-w-full break-all rounded-xl border p-3 underline"
-          href={file.value}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => props.onPause?.()}
-        >
-          {t("pl.webOpen")} · {new URL(file.value).hostname} ↗
-        </a>
-      </div>
-    );
-  if (file.kind === "direct")
-    return <NativeClip {...props} source={file.value} />;
+  if (file.kind !== "youtube") return <p role="alert">{t("pl.error")}</p>;
   if (props.paused === undefined && !loaded)
     return (
       <Button variant="outline" size="sm" onClick={() => show(true)}>
@@ -465,11 +439,15 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
             mode={mode}
             people={people}
             count={rows.length}
-            apply={(titles) =>
-              setRows((prev) =>
-                prev.map((r, i) => ({ ...r, title: titles[i] ?? r.title })),
-              )
-            }
+            apply={(prepared) => {
+              if (rows.some(r => r.file || r.title.trim()) && !window.confirm(t("library.replace"))) return;
+              setRows(prepared);
+              setRights(false);
+              setVotes([]);
+              answer([]);
+              setClipOk(false);
+              keep(true);
+            }}
           />
           <div className="flex items-center justify-between pt-2">
             <h3 className="font-sans text-lg font-bold">
@@ -529,9 +507,7 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
                       ? r.file.name
                       : r.file.kind === "youtube"
                         ? "YouTube · " + r.file.value
-                        : r.file.kind === "ph"
-                          ? "Pornhub"
-                          : new URL(r.file.value).hostname}
+                        : t("pl.error")}
                   </p>
                   <Clip
                     key={r.file instanceof File ? r.file.name : r.file.value}
@@ -604,13 +580,11 @@ function Session({ reset, share }: { reset: () => void } & ShareProps) {
               seconds,
               ...(file && !(file instanceof File) && file.kind === "youtube"
                 ? { youtube: file.value }
-                : file && !(file instanceof File) && file.kind === "ph"
-                  ? { ph: file.value }
-                  : {}),
+                : {}),
             })),
             {
               preview,
-              localMediaCount: rows.filter(({ file }) => file && (file instanceof File || (file.kind !== "youtube" && file.kind !== "ph"))).length,
+              localMediaCount: rows.filter(({ file }) => file && (file instanceof File || file.kind !== "youtube")).length,
               target: (value, selected) => {
                 setTarget(value);
                 setChosen(selected);

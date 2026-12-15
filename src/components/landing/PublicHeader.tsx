@@ -23,6 +23,7 @@ export function PublicHeader({ overlay = false }: { overlay?: boolean }) {
           <Wordmark className="max-sm:[&>span:last-child]:tracking-[0.2em]" />
         </Link>
         <nav className="flex items-center gap-1">
+          <a href="/#trust" className="hidden rounded-full px-3 py-2 text-sm font-medium hover:underline md:block">{t("trust.nav")}</a>
           <LanguageSwitcher className="hover:bg-white/10 hover:text-inherit" />
           <ThemeToggle className="hover:bg-white/10 hover:text-inherit max-sm:hidden" />
           {signedIn ? (
@@ -46,8 +47,13 @@ export function PublicFooter() {
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Wordmark />
+        <nav className="flex flex-wrap gap-3" aria-label={t("landing.legal_title")}>
+          <a href="/#trust" className="underline underline-offset-4">{t("trust.nav")}</a>
+          <Link to="/legal/$slug" params={{slug:"impressum"}} className="underline underline-offset-4">{t("legal.impressum")}</Link>
+          <Link to="/legal/$slug" params={{slug:"guidelines"}} className="underline underline-offset-4">{t("trust.legal")}</Link>
+        </nav>
         <p>
-          © {new Date().getFullYear()} TWO STRANGERS. {t("landing.footer_rights")}
+          © {new Date().getFullYear()} TWO STRANGERS. {t("landing.footer_rights")} · AVERSEZ UG (haftungsbeschränkt)
         </p>
       </div>
     </footer>

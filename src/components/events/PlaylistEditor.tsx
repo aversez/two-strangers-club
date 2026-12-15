@@ -6,8 +6,6 @@ import {
   batch,
   merge,
   clipTitle,
-  listAddress,
-  remoteList,
   videoName,
   type Media,
   type Round,
@@ -33,8 +31,6 @@ export function PlaylistEditor({
   const [value, set] = useState(""),
     [list, load] = useState(""),
     [note, warn] = useState("");
-  const [external, offer] = useState(false);
-  const [unreadable, manual] = useState("");
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -49,8 +45,6 @@ export function PlaylistEditor({
   const current = useRef({ rows, update, seconds });
   current.current = { rows, update, seconds };
   function add(files: Media[]) {
-    manual("");
-    offer(false);
     load("");
     const { rows, update, seconds } = current.current;
     const free = 14 - rows.filter((r) => r.file).length;
@@ -65,26 +59,6 @@ export function PlaylistEditor({
       const file = r.file;
       if (!file || !clips.includes(file) || r.title.trim()) return r;
       const title = clipTitle(file) || t("pl.round", { n: i + 1 });
-      if (
-        !(file instanceof File) &&
-        file.kind === "ph" &&
-        !file.label &&
-        files.length > 1
-      ) {
-        const key = "ph:" + file.value;
-        const name =
-          pending.get(key) ??
-          import("@/lib/public-video.functions")
-            .then((m) =>
-              m.publicVideoLinks({ data: { kind: "ph", id: file.value } }),
-            )
-            .then((links) => links[0]?.label ?? "")
-            .catch(() => "");
-        pending.set(key, name);
-        void name.then((label) => {
-          if (active.current && label) rename(file, title, label);
-        });
-      }
       if (!(file instanceof File) && file.kind === "youtube" && !file.label) {
         const name = pending.get(file.value) ?? videoName(file.value);
         pending.set(file.value, name);
@@ -101,40 +75,12 @@ export function PlaylistEditor({
     set("");
   }
   async function importText(input: string) {
-    manual("");
-    offer(false);
     const token = ++attempt.current;
     load("");
     try {
       // Only import the explicit text selection, never links from unrelated clipboard markup.
-      const address = listAddress(input);
-      if (address) warn(t("pl.fetch"));
-      const entries = address ? await remoteList(address) : batch(input);
+      const entries = batch(input);
       if (token !== attempt.current) return;
-      if (
-        entries[0]?.kind === "phList" ||
-        (entries.length === 1 && entries[0]?.kind === "ph" && !entries[0].label)
-      ) {
-        const item = entries[0],
-          kind = entries[0].kind;
-        warn(t("pl.fetch"));
-        const links = await import("@/lib/public-video.functions")
-          .then((m) => m.publicVideoLinks({ data: { kind, id: item.value } }))
-          .catch(() => []);
-        if (token !== attempt.current) return;
-        if (links.length) {
-          add(links);
-          return;
-        }
-        if (kind === "ph") {
-          add([item]);
-          return;
-        }
-        manual("https://www.pornhub.com/playlist/" + item.value);
-        warn(t("pl.phFail"));
-        set("");
-        return;
-      }
       if (entries[0]?.kind === "playlist") {
         listAttempt.current = token;
         retry((n) => n + 1);
@@ -143,19 +89,6 @@ export function PlaylistEditor({
       } else add(entries);
     } catch {
       if (token !== attempt.current) return;
-      if (/^https:\/\/\S+\.(?:m3u8?|txt)(?:[?#]\S*)?$/i.test(input.trim())) {
-        warn(t("pl.remoteError"));
-        return;
-      }
-      try {
-        if (batch(input, true).some((f) => f.kind === "web")) {
-          offer(true);
-          warn(t("pl.webNote"));
-          return;
-        }
-      } catch {
-        /* Keep the invalid-link message. */
-      }
       warn(t("pl.error"));
     }
   }
@@ -168,7 +101,6 @@ export function PlaylistEditor({
       <div className="mt-3 space-y-3">
         <p>{t("pl.help")}</p>
         <p>{t("pl.names")}</p>
-        <p className="text-xs text-muted-foreground">{t("pl.ph")}</p>
         <p className="text-xs text-muted-foreground">{t("pl.external")}</p>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 focus-within:ring-2">
           <Files className="size-4" />
@@ -183,8 +115,7 @@ export function PlaylistEditor({
               e.target.value = "";
               if (!files.length) return;
               const token = ++attempt.current;
-              offer(false);
-              load("");
+                        load("");
               if (
                 files.length === 1 &&
                 /\.(m3u8?|txt)$/i.test(files[0]!.name)
@@ -245,8 +176,7 @@ export function PlaylistEditor({
           }}
           onChange={(e) => {
             ++attempt.current;
-            offer(false);
-            set(e.target.value);
+                    set(e.target.value);
             load("");
             warn("");
           }}
@@ -256,21 +186,6 @@ export function PlaylistEditor({
           {t("pl.import")}
         </Button>
         {note && <p role="status">{note}</p>}
-        {unreadable && (
-          <a
-            href={unreadable}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block underline"
-          >
-            {t("pl.webOpen")} · Pornhub ↗
-          </a>
-        )}
-        {external && (
-          <Button variant="outline" onClick={() => add(batch(value, true))}>
-            {t("pl.webAdd")}
-          </Button>
-        )}
         {list && (
           <YouTubeClip
             key={request}

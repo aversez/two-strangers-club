@@ -8,6 +8,9 @@ import { useMe } from "@/hooks/use-club";
 import type { ConversationSummary, ConversationMember } from "@/domain/social";
 import type { ChatGameAction } from "@/domain/chat-game";
 import { chatGame } from "@/lib/chat-game.functions";
+import { ReportDialog } from "@/components/members/MemberDialogs";
+import { ScenarioEditor } from "@/components/events/ScenarioEditor";
+import { displayTime } from "@/domain/brief";
 import { briefRequests } from "@/lib/room.functions";
 
 export function ChatGamePanel({ conversation, members = [] }: { conversation: ConversationSummary; members?: ConversationMember[] }) {
@@ -16,13 +19,19 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
   const cache = useQueryClient();
   const [open, show] = useState(false);
   const [questions, setQuestions] = useState("");
+  const [durations, setDurations] = useState<number[] | undefined>();
   const [answer, setAnswer] = useState("");
   const [noticeFailed, setNoticeFailed] = useState(false);
   const queryKey = ["chat-game", conversation.id, me.userId, me.entityId];
   const query = useQuery({
     queryKey,
     queryFn: () => chatGame({ data: {type:"get",conversation:conversation.id} }),
-    refetchInterval: 3000,
+    // Active sessions stay responsive; idle chats do not generate constant server/database work.
+    refetchInterval: (q) => {
+      const current = q.state.data?.game;
+      return current && !["finished", "stopped"].includes(current.status) ? 3000 : open ? 15000 : 60000;
+    },
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus:true,
     retry:false,
   });
@@ -43,6 +52,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
       cache.setQueryData(queryKey,result);
       if (input.type === "create") {
         setQuestions("");
+        setDurations(undefined);
         setNoticeFailed(result.noticeSent === false);
         void cache.invalidateQueries({queryKey:["messages",conversation.id]});
         void cache.invalidateQueries({queryKey:["conversations"]});
@@ -80,11 +90,12 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
         <h3 className="font-semibold">{t("chatGame.create")}</h3>
         <p>{t("chatGame.consent")}</p>
         <p className="text-xs text-muted-foreground">{t("chatGame.textOnly")}</p>
-        {existing && <Button type="button" variant="outline" size="sm" onClick={() => setQuestions(existing.rounds.filter((_,i) => existing.answer?.[i] === "yes").map((r) => r.title).join("\n"))}>{t("chatGame.import")}</Button>}
+        <ScenarioEditor chat mode={conversation.kind === "direct" ? "duo" : "group"} people={conversation.kind === "direct" ? 2 : Math.max(2,Math.min(32,conversation.member_count))} count={5} apply={rounds=>{ if (questions.trim() && !window.confirm(t("library.replace"))) return; setQuestions(rounds.map(r=>r.title).join("\n")); setDurations(rounds.map(r=>r.seconds)); }}/>
+        {existing && <Button type="button" variant="outline" size="sm" onClick={() => {setDurations(undefined); setQuestions(existing.rounds.filter((_,i) => existing.answer?.[i] === "yes").map((r) => r.title).join("\n"));}}>{t("chatGame.import")}</Button>}
         <label className="block">{t("chatGame.prompt")}
-          <Textarea rows={3} value={questions} maxLength={2300} onChange={(e) => setQuestions(e.target.value)} />
+          <Textarea rows={3} value={questions} maxLength={2300} onChange={(e) => {setQuestions(e.target.value);setDurations(undefined);}} />
         </label>
-        <Button type="button" className="w-full" disabled={pending || !prompts.length || prompts.length>14 || prompts.some((p) => p.length>160)} onClick={() => mutate.mutate({type:"create",conversation:conversation.id,prompts})}>{t("chatGame.invite")}</Button>
+        <Button type="button" className="w-full" disabled={pending || !prompts.length || prompts.length>14 || prompts.some((p) => p.length>160)} onClick={() => mutate.mutate({type:"create",conversation:conversation.id,prompts,suggestedSeconds:durations})}>{t("chatGame.invite")}</Button>
       </div>}
       {game?.status === "invited" && <div className="space-y-2 rounded-xl border p-3">
         <h3 className="font-semibold">{t("chatGame.waiting")}</h3>
@@ -98,10 +109,11 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
       {game && ["playing","paused"].includes(game.status) && <div className="space-y-3 rounded-xl border p-3">
         <p className="text-xs font-semibold text-muted-foreground">{t("chatGame.round",{n:game.index+1,total:game.prompts.length})}</p>
         <h3 className="break-words text-base font-semibold">{game.prompts[game.index]}</h3>
+        {game.suggestedSeconds?.[game.index] && <p className="text-xs text-muted-foreground">{t("library.chatEstimate",{time:displayTime(game.suggestedSeconds[game.index]!*1000)})}</p>}
         <progress className="h-1 w-full" value={current.length} max={game.players.length}/>
         <p role="status">{t("chatGame.responses",{n:current.length,total:game.players.length})}</p>
         <p className="text-xs text-muted-foreground">{t("chatGame.reveal")}</p>
-        {game.status === "paused" ? <p>{t("chatGame.paused")}</p> : answered ? <p>{t("chatGame.waitAnswer")}</p> : <>
+        {game.status === "paused" ? <p role="status">{t("library.resumeConsent",{n:game.resumeReady?.length ?? 0,total:game.players.length})}</p> : answered ? <p>{t("chatGame.waitAnswer")}</p> : <>
           <label className="block">{t("chatGame.answer")}
             <Textarea value={answer} maxLength={500} rows={2} onChange={(e) => setAnswer(e.target.value)} />
           </label>
@@ -111,10 +123,11 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
           </div>
         </>}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => act(game.status === "paused" ? "resume" : "pause")}>{t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={pending || (game.status === "paused" && !!game.resumeReady?.includes(actor))} onClick={() => act(game.status === "paused" ? "resume" : "pause")}>{t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
           <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => act("stop")}>{t("brief.stop")}</Button>
         </div>
       </div>}
+      {live && game && <details className="rounded-xl border p-3"><summary className="cursor-pointer font-semibold">{t("library.safety")}</summary><p className="mt-2 text-xs text-muted-foreground">{t("library.consent")}</p><div className="mt-2 flex flex-wrap gap-2">{game.players.filter(id=>id!==actor).map(id=><ReportDialog key={id} targetId={id} trigger={<Button type="button" size="sm" variant="outline">{t("library.reportMember",{name:name(id)})}</Button>}/>)}</div></details>}
       {game && game.index > 0 && <div className="space-y-2">
         {game.rounds.slice(0,game.index).map((round,i) => <details key={i} open={i === game.index-1} className="rounded-xl border p-3">
           <summary className="cursor-pointer break-words font-semibold">{game.prompts[i]}</summary>

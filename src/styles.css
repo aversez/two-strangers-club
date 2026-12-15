@@ -935,3 +935,23 @@
     display: none;
   }
 }
+
+
+/* TWO STRANGERS DS 2.0 — device-local player. Brand roles remain the original
+   Evening/Daylight OKLCH tokens; mobile uses their sRGB equivalents. */
+:root { --ts-touch: 48px; --ts-gap: 16px; --ts-card-radius: 28px; --ts-control-radius: 16px; }
+.ts-panel { display: grid; min-width: 0; gap: var(--ts-gap); padding: clamp(16px, 3vw, 24px); border: 1px solid var(--border); border-radius: var(--ts-card-radius); background: var(--card); color: var(--card-foreground); overflow-wrap: anywhere; }
+.ts-play-stack { display: grid; min-width: 0; gap: var(--ts-gap); }
+.ts-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 210px),1fr)); }
+.ts-form-grid label { display: grid; min-width: 0; gap: 6px; font-size: .875rem; }
+.ts-form-grid select { min-height: var(--ts-touch); width: 100%; padding: 8px 12px; border: 1px solid var(--muted-foreground); border-radius: var(--ts-control-radius); background: var(--background); color: var(--foreground); }
+.ts-action { min-height: var(--ts-touch); border-radius: 9999px; border: 1px solid var(--muted-foreground); padding: 10px 20px; font-weight: 600; line-height: 1.4; background: var(--background); color: var(--foreground); cursor: pointer; white-space: normal; }
+.ts-primary { background: var(--champagne); color: var(--champagne-foreground); border-color: var(--champagne); }
+.ts-action:focus-visible, .ts-choice:focus-within, .ts-form-grid select:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.ts-choice { display: flex; min-height: var(--ts-touch); gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--muted-foreground); border-radius: var(--ts-control-radius); cursor: pointer; }
+.ts-choice:has(input:checked) { background: var(--accent); border-color: var(--champagne); }
+.ts-choice input { accent-color: var(--champagne); flex-shrink: 0; }
+.ts-clock { font: 500 clamp(42px, 10vw, 76px)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--foreground); }
+.ts-panel progress { width: 100%; height: 8px; accent-color: var(--champagne); }
+.club-dock a, .club-rail nav > a { min-height: var(--ts-touch); }
+@media (prefers-reduced-motion: reduce) { .ts-panel *, .ts-play-stack * { animation: none !important; transition: none !important; } }

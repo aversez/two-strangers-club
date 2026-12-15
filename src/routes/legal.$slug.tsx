@@ -3,6 +3,7 @@ import { ArrowLeft, TriangleAlert } from "lucide-react";
 
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicHeader";
 import { isLegalSlug } from "@/domain/legal";
+import { legalDraft, LEGAL_DRAFT_VERSION } from "@/domain/legal-draft.de";
 import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/legal/$slug")({
@@ -39,7 +40,15 @@ function LegalPage() {
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-champagne" aria-hidden="true" />
           <p>{t("legal.banner")}</p>
         </div>
-        <p className="mt-8 leading-relaxed text-muted-foreground">{t("legal.body")}</p>
+        <div lang="de" className="mt-8 space-y-7 leading-relaxed">
+          <p className="rounded-xl border p-3 text-sm font-medium">DE · Prüfentwurf / draft for legal review / proiect pentru verificare juridică · {LEGAL_DRAFT_VERSION}. Nicht freigegeben.</p>
+          {legalDraft[slug].map((section) => (
+            <section key={section.heading} className="space-y-3">
+              <h2 className="font-sans text-xl font-semibold">{section.heading}</h2>
+              {section.paragraphs.map((paragraph, i) => <p key={i} className="break-words text-muted-foreground">{paragraph}</p>)}
+            </section>
+          ))}
+        </div>
       </main>
       <PublicFooter />
     </div>

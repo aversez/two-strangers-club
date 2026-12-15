@@ -1,263 +1,66 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Gamepad2, Clock3 } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
-import { GAME_STYLES } from "@/domain/catalog";
-import type { Mode } from "@/domain/brief";
-import {
-  browserRounds,
-  scenarioInput,
-  type ScenarioInput,
-} from "@/domain/scenario";
+import { displayTime, type Mode } from "@/domain/brief";
+import { CATEGORY, PACE, SCENARIO_LIBRARY, SITUATIONS, prepareScenario, situationsFor, type Pace, type Situation, type PreparedRound } from "@/domain/scenario-library";
 
-export function ScenarioEditor({
-  mode,
-  people,
-  count,
-  apply,
-}: {
-  mode: Mode;
-  people: number;
-  count: number;
-  apply: (titles: string[]) => void;
+export function ScenarioEditor({ mode, people, count, apply, chat = false }: {
+  mode: Mode; people: number; count: number; apply: (rounds: PreparedRound[]) => void; chat?: boolean;
 }) {
-  const { t, locale, opt } = useI18n();
-  const [style, choose] = useState<ScenarioInput["style"]>("conversation");
-  const [provider, select] = useState<ScenarioInput["provider"] | "browser">(
-    "club",
-  );
-  const [details, edit] = useState("");
-  const [consent, agree] = useState(false);
-  const [pasted, paste] = useState("");
-  const [copied, mark] = useState("");
-  const prompt =
-    t("sc.prompt", {
-      count,
-      mode: opt("game", mode),
-      style: opt("style", style),
-      people,
-    }) +
-    " " +
-    details.trim();
-  const valid = scenarioInput.safeParse({
-    mode,
-    people,
-    count,
-    style,
-    locale,
-    details,
-    provider: "venice",
-    consent: true,
-  }).success;
-  const [busy, wait] = useState(false);
-  const [error, warn] = useState("");
-  const [draft, set] = useState<{ rounds: string[]; context: string } | null>(
-    null,
-  );
-  const context = JSON.stringify({
-    mode,
-    people,
-    count,
-    style,
-    locale,
-    provider,
-    details,
-  });
-  async function generate() {
-    const input = scenarioInput.safeParse({
-      mode,
-      people,
-      count,
-      style,
-      locale,
-      provider,
-      details,
-      consent,
-    });
-    if (!input.success) {
-      warn(t("sc.invalid"));
-      return;
-    }
-    wait(true);
-    warn("");
-    set(null);
-    try {
-      const { generateScenario } = await import("@/lib/scenario.functions");
-      const result = await generateScenario({ data: input.data });
-      if (result.ok) set({ rounds: result.rounds, context });
-      else
-        warn(
-          result.code === "VENICE_MISSING"
-            ? t("sc.off")
-            : result.code === "AI_CONSENT_REQUIRED"
-              ? t("sc.permission")
-              : result.code === "AI_LIMIT_REACHED"
-                ? t("error.AI_LIMIT_REACHED")
-                : result.code === "AI_DISABLED"
-                  ? t("error.AI_DISABLED")
-                  : t("sc.failed"),
-        );
-    } catch {
-      warn(t("sc.failed"));
-    } finally {
-      wait(false);
-    }
-  }
+  const { t, locale } = useI18n();
+  const options = chat ? ["chat"] as Situation[] : situationsFor(mode);
+  const [selectedSituation, setSituation] = useState<Situation>(options[0]!);
+  const situation = options.includes(selectedSituation) ? selectedSituation : options[0]!;
+  const [category, setCategory] = useState("all");
+  const [selectedId, setId] = useState("");
+  const [pace, setPace] = useState<Pace>("balanced");
+  const [number, setNumber] = useState(Math.max(3, Math.min(5,count)));
+  const available = SCENARIO_LIBRARY.filter(x => x.situations.includes(situation) && (category === "all" || x.category === category) && !(x.category === "romance" && people !== 2));
+  const selected = available.find(x => x.id === selectedId) ?? available[0];
+  const validPeople = Number.isInteger(people) && people >= 1 && people <= 32 && (situation === "solo" ? people === 1 : people >= 2) && (!(situation === "first_date" || situation === "couple") || people === 2);
+  const rounds = selected && validPeople ? prepareScenario(selected.id,situation,people,pace,locale,number) : [];
+  const total = rounds.reduce((a,b)=>a+b.seconds,0);
   return (
     <details className="rounded-2xl border bg-card p-3">
-      <summary className="cursor-pointer font-semibold">
-        <Sparkles className="mr-2 inline size-5" />
-        {t("sc.title")}
-      </summary>
-      <fieldset disabled={busy} className="mt-3 min-w-0 space-y-3">
-        <label className="block">
-          {t("sc.type")}
-          <select
-            value={style}
-            className="mt-1 w-full rounded-xl border bg-background p-2"
-            onChange={(e) => choose(e.target.value as typeof style)}
-          >
-            {GAME_STYLES.map((v) => (
-              <option key={v} value={v}>
-                {opt("style", v)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <textarea
-          rows={3}
-          className="w-full rounded-xl border bg-background p-2 text-base"
-          aria-label={t("sc.details")}
-          placeholder={t("sc.details")}
-          value={details}
-          maxLength={400}
-          onChange={(e) => edit(e.target.value)}
-        />
-        <label className="block">
-          {t("sc.provider")}
-          <select
-            value={provider}
-            onChange={(e) => {
-              select(e.target.value as typeof provider);
-              set(null);
-              paste("");
-              agree(false);
-              warn("");
-            }}
-            className="mt-1 w-full rounded-xl border bg-background p-2"
-          >
-            <option value="club">{t("sc.club")}</option>
-            <option value="venice">Venice AI · GLM 5.2</option>
-            <option value="browser">{t("sc.web")}</option>
-          </select>
-        </label>
-        {provider === "browser" ? (
-          <>
-            <p>{t("sc.manual")}</p>
-            <textarea
-              readOnly
-              aria-label={t("sc.copy")}
-              onFocus={(e) => e.target.select()}
-              rows={4}
-              className="w-full rounded-xl border bg-background p-2"
-              value={prompt}
-            />
-            {!valid && <p role="alert">{t("sc.invalid")}</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                disabled={!valid}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(prompt);
-                    mark(prompt);
-                    warn("");
-                  } catch {
-                    warn(t("sc.copyFail"));
-                  }
-                }}
-              >
-                {t(copied === prompt ? "sc.copied" : "sc.copy")}
-              </Button>
-              <Button asChild>
-                <a
-                  href="https://venice.ai/chat/agent"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t("sc.open")} ↗
-                </a>
-              </Button>
-            </div>
-            <textarea
-              rows={5}
-              aria-label={t("sc.answer")}
-              placeholder={t("sc.answer")}
-              maxLength={6000}
-              className="w-full rounded-xl border bg-background p-2 text-base"
-              value={pasted}
-              onChange={(e) => {
-                paste(e.target.value);
-                warn("");
-                set(null);
-              }}
-            />
-            <Button
-              disabled={!pasted.trim()}
-              onClick={() => {
-                try {
-                  set({ rounds: browserRounds(pasted, count), context });
-                  warn("");
-                } catch {
-                  warn(t("sc.wrong", { n: count }));
-                }
-              }}
-            >
-              {t("sc.preview")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">{t("sc.privacy")}</p>
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1 shrink-0"
-                checked={consent}
-                onChange={(e) => agree(e.target.checked)}
-              />
-              {t("sc.confirm")}
-            </label>
-            <Button disabled={!consent || busy} onClick={generate}>
-              {busy ? t("sc.wait") : t("sc.create", { n: count })}
-            </Button>
-          </>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {draft && context === draft.context && (
-          <>
-            <ol className="list-inside list-decimal space-y-1">
-              {draft.rounds.map((title, i) => (
-                <li className="break-words" key={i}>
-                  {title}
-                </li>
-              ))}
-            </ol>
-            <p>{t("sc.note")}</p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                apply(draft.rounds);
-                paste("");
-                set(null);
-                agree(false);
-              }}
-            >
-              {t("sc.apply")}
-            </Button>
-          </>
-        )}
-      </fieldset>
+      <summary className="cursor-pointer font-semibold"><Gamepad2 className="mr-2 inline size-5" />{t("library.title")}</summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-sm text-muted-foreground">{t("library.description")}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">{t("library.situation")}
+            <select className="mt-1 min-h-11 w-full rounded-xl border bg-background p-2" value={situation} onChange={e=>{setSituation(e.target.value as Situation);setCategory("all");setId("");}}>
+              {options.map(x=><option key={x} value={x}>{SITUATIONS[x][locale]}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm">{t("library.category")}
+            <select className="mt-1 min-h-11 w-full rounded-xl border bg-background p-2" value={category} onChange={e=>{setCategory(e.target.value);setId("");}}>
+              <option value="all">{t("library.all")}</option>
+              {Object.entries(CATEGORY).filter(([key])=>SCENARIO_LIBRARY.some(x=>x.category===key&&x.situations.includes(situation)&&!(key==="romance"&&people!==2))).map(([key,label])=><option key={key} value={key}>{label[locale]}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm">{t("library.pace")}
+            <select className="mt-1 min-h-11 w-full rounded-xl border bg-background p-2" value={pace} onChange={e=>setPace(e.target.value as Pace)}>
+              {Object.entries(PACE).map(([key,label])=><option key={key} value={key}>{label[locale]}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm">{t("library.roundCount")}
+            <select className="mt-1 min-h-11 w-full rounded-xl border bg-background p-2" value={number} onChange={e=>setNumber(Number(e.target.value))}>
+              {[3,4,5].map(x=><option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="grid gap-2">
+          {available.map(x=><button type="button" key={x.id} aria-pressed={selected?.id===x.id} onClick={()=>setId(x.id)} className={"rounded-xl border p-3 text-left "+(selected?.id===x.id?"border-champagne bg-accent":"bg-background")}><span className="block font-semibold">{x.name[locale]}</span><span className="block text-xs text-muted-foreground">{x.description[locale]}</span></button>)}
+        </div>
+        {!selected && <p role="status">{t("library.empty")}</p>}
+        {!!rounds.length && <div className="space-y-2 rounded-xl border p-3">
+          <div className="flex items-center justify-between gap-2"><strong>{selected?.name[locale]}</strong><span className="flex items-center gap-1 text-sm tabular-nums"><Clock3 className="size-4"/>{displayTime(total*1000)}</span></div>
+          <p className="text-xs text-muted-foreground">{t("library.estimate",{n:people})}</p>
+          <ol className="space-y-2">{rounds.map((r,i)=><li className="flex items-start gap-2 border-t pt-2 text-sm" key={i}><span className="text-muted-foreground">{i+1}.</span><span className="flex-1">{r.title}</span><span className="shrink-0 tabular-nums">{displayTime(r.seconds*1000)}</span></li>)}</ol>
+          <p className="text-xs">{t("library.consent")}</p>
+          <Button type="button" className="w-full" onClick={()=>apply(rounds)}>{t("library.use")}</Button>
+        </div>}
+      </div>
     </details>
   );
 }
