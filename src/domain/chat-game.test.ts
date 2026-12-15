@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameView, newChatGame, transition } from "./chat-game";
+import { gameView, newChatGame, transition, roundRemaining } from "./chat-game";
 
 const a = "10000000-0000-4000-8000-000000000001";
 const b = "10000000-0000-4000-8000-000000000002";
@@ -54,4 +54,20 @@ it("requires unanimous resume approval after a pause and preserves advisory dura
   const second=transition(first,b,{...target,type:"resume"},5);
   expect(second.status).toBe("paused");
   expect(transition(second,c,{...target,type:"resume"},6).status).toBe("playing");
+});
+
+it("synchronizes advisory round deadlines, freezes on pause and advances only on unanimous answers",()=>{
+ let g=newChatGame(id,a,[a,b,c],["One","Two"],0,[90,120]);
+ g=transition(g,b,{...target,type:"accept"},1000);
+ g=transition(g,c,{...target,type:"accept"},2000);
+ expect(g.deadline).toBe(92000);
+ expect(roundRemaining(g,12000)).toBe(80000);
+ g=transition(g,a,{...target,type:"pause"},12000);
+ expect(roundRemaining(g,200000)).toBe(80000);
+ for(const p of [a,b,c])g=transition(g,p,{...target,type:"resume"},210000);
+ expect(g.deadline).toBe(290000);
+ expect(roundRemaining(g,300000)).toBe(0);
+ expect(g.index).toBe(0);
+ for(const p of [a,b,c])g=transition(g,p,{...target,type:"answer",round:0,text:"",skipped:true},300000);
+ expect(g.index).toBe(1);expect(g.deadline).toBe(420000);
 });

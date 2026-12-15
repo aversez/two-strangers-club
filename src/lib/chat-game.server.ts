@@ -27,7 +27,7 @@ async function read(id: string, raw: unknown) {
   return { iv:raw.iv, game:chatGameState.parse(JSON.parse(new TextDecoder().decode(plain))) };
 }
 
-export async function playChatGame(context: Context, data: ChatGameAction): Promise<{ game: ChatGame | null; me: string; noticeSent?: boolean }> {
+export async function playChatGame(context: Context, data: ChatGameAction): Promise<{ game: ChatGame | null; me: string; noticeSent?: boolean; serverNow: number }> {
     const [approved, actor, roster] = await Promise.all([
       context.supabase.rpc("is_approved", { _profile_id:context.userId }),
       context.supabase.rpc("my_entity_id"),
@@ -39,14 +39,14 @@ export async function playChatGame(context: Context, data: ChatGameAction): Prom
     if (players.length < 2 || players.length > 32 || roster.data.some((p) => p.is_demo)) throw Error("FORBIDDEN");
     const conversation = await db.from("conversations").select("request_status").eq("id",data.conversation).single();
     if (conversation.error || !["none","accepted"].includes(conversation.data.request_status)) throw Error("FORBIDDEN");
-    const checks = await Promise.all(players.filter((p) => p !== me).map(async (p) => {
-      const [blocked, valid] = await Promise.all([
-        db.rpc("is_blocked_between",{ _a:me,_b:p }),
-        db.rpc("is_approved",{ _profile_id:p }),
-      ]);
-      return !blocked.error && !blocked.data && !valid.error && valid.data;
-    }));
-    if (checks.some((c) => !c)) throw Error("FORBIDDEN");
+    // A shared couple entity is not an individual consent identity.
+    if (me !== context.userId) throw Error("FORBIDDEN");
+    const [profiles, blocks, approvals] = await Promise.all([
+      db.from("profiles").select("id,user_id,account_type,is_demo").in("id",players),
+      db.from("blocks").select("id").in("blocker_profile_id",players).in("blocked_profile_id",players).limit(1),
+      Promise.all(players.map(p=>db.rpc("is_approved",{_profile_id:p}))),
+    ]);
+    if(profiles.error||profiles.data.length!==players.length||profiles.data.some(p=>p.is_demo||p.account_type!=="individual"||p.id!==p.user_id)||blocks.error||blocks.data.length||approvals.some(p=>p.error||p.data!==true))throw Error("FORBIDDEN");
     const storageKey = "chat.game.v1." + data.conversation;
     const saved = await db.from("platform_settings").select("value").eq("key",storageKey).maybeSingle();
     if (saved.error) throw Error("FAILED");
@@ -62,7 +62,7 @@ export async function playChatGame(context: Context, data: ChatGameAction): Prom
         const removal = await db.from("platform_settings").delete().eq("key",storageKey).eq("value->>iv",previous.iv);
         if (removal.error) throw Error("FAILED");
       }
-      return { game:available ? gameView(current!,me) : null, me };
+      return { game:available ? gameView(current!,me) : null, me,serverNow:Date.now() };
     }
     let next: ChatGame;
     if (data.type === "create") {
@@ -82,7 +82,7 @@ export async function playChatGame(context: Context, data: ChatGameAction): Prom
       const notice = await context.supabase.from("messages").insert({
         conversation_id:data.conversation,sender_profile_id:me,body:"TWO STRANGERS · Game invitation",
       });
-      return { game:gameView(next,me),me,noticeSent:!notice.error };
+      return { game:gameView(next,me),me,noticeSent:!notice.error,serverNow:Date.now() };
     }
-    return { game:gameView(next,me),me };
+    return { game:gameView(next,me),me,serverNow:Date.now() };
 }

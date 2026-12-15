@@ -16,6 +16,8 @@ export const chatGameState = z.object({
   index: z.number().int().min(0).max(14),
   status: z.enum(["invited", "playing", "paused", "finished", "stopped"]),
   expires: z.number(),
+  deadline: z.number().finite().nullable().optional(),
+  remainingMs: z.number().finite().nonnegative().optional(),
 });
 export type ChatGame = z.infer<typeof chatGameState>;
 const target = { conversation: uuid, id: uuid };
@@ -35,19 +37,30 @@ export function newChatGame(id: string, owner: string, players: string[], questi
   return chatGameState.parse({ id, owner, players, accepted: [owner], prompts: questions, suggestedSeconds:durations,
     rounds: questions.map(() => []), index: 0, status: "invited", expires: now + 86400000 });
 }
+// Timing is advisory: expiration never advances a round or forces an answer.
+export function roundRemaining(game: ChatGame, now: number): number | null {
+  if (game.status === "paused") return game.remainingMs ?? null;
+  if (game.status !== "playing" || game.deadline == null) return null;
+  return Math.max(0, Math.min((game.suggestedSeconds?.[game.index] ?? 3600)*1000,game.deadline-now));
+}
+function startRound(game: ChatGame, now: number, index=game.index) {
+  const ms=game.suggestedSeconds?.[index];
+  return {deadline:ms===undefined?null:now+ms*1000,remainingMs:undefined};
+}
 export function transition(game: ChatGame, member: string, input: Exclude<ChatGameAction, {type:"get"|"create"}>, now: number): ChatGame {
   if (!game.players.includes(member) || game.id !== input.id || game.expires <= now) throw Error("STALE");
   if (game.status === "finished" || game.status === "stopped") throw Error("FINISHED");
-  if (input.type === "stop") return { ...game, status: "stopped" };
+  if (input.type === "stop") return { ...game, status: "stopped", deadline:null, remainingMs:undefined };
   if (input.type === "accept" && game.status === "invited") {
     const accepted = [...new Set([...game.accepted, member])];
-    return { ...game, accepted, status: accepted.length === game.players.length ? "playing" : "invited" };
+    const ready=accepted.length === game.players.length;
+    return { ...game, accepted, status: ready ? "playing" : "invited", ...(ready?startRound(game,now):{}) };
   }
-  if (input.type === "pause" && game.status === "playing") return { ...game, status: "paused", resumeReady: [] };
+  if (input.type === "pause" && game.status === "playing") return { ...game, status: "paused", resumeReady: [], remainingMs:roundRemaining(game,now)??undefined,deadline:null };
   if (input.type === "resume" && game.status === "paused") {
     const resumeReady = [...new Set([...(game.resumeReady ?? []), member])];
     const ready = game.players.every(p => resumeReady.includes(p));
-    return { ...game, resumeReady, status: ready ? "playing" : "paused" };
+    return { ...game, resumeReady, status: ready ? "playing" : "paused", ...(ready?{deadline:game.remainingMs===undefined?null:now+game.remainingMs,remainingMs:undefined}:{}) };
   }
   if (input.type !== "answer" || game.status !== "playing" || input.round !== game.index) throw Error("STALE");
   if (!input.skipped && !input.text.trim()) throw Error("INVALID");
@@ -56,7 +69,8 @@ export function transition(game: ChatGame, member: string, input: Exclude<ChatGa
   const answers = [...current, { member, text: input.skipped ? "" : input.text.trim(), skipped: input.skipped }];
   const rounds = game.rounds.map((r, i) => i === game.index ? answers : r);
   const index = game.index + (answers.length === game.players.length ? 1 : 0);
-  return { ...game, rounds, index, status: index === game.prompts.length ? "finished" : "playing" };
+  const finished=index===game.prompts.length;
+  return { ...game, rounds, index, status: finished ? "finished" : "playing", ...(finished?{deadline:null,remainingMs:undefined}:index!==game.index?startRound(game,now,index):{}) };
 }
 // Other players' text is not delivered until everyone has answered or skipped.
 export function gameView(game: ChatGame, member: string): ChatGame {

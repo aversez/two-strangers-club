@@ -4,11 +4,11 @@ import {createMemberInvitation,invitationHistory,revokeMemberInvitation,memberEm
 const action=z.discriminatedUnion("action",[z.object({action:z.literal("list")}).strict(),z.object({action:z.literal("create"),email:memberEmail,vouch:z.literal(true)}).strict(),z.object({action:z.literal("revoke"),id:invitationId}).strict()]);
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const fail=(status:number,error:string)=>json(status,{ok:false,error});
-async function limitedBody(request:Request):Promise<unknown>{
+export async function limitedBody(request:Request,maxBytes=4096):Promise<unknown>{
  const reader=request.body?.getReader();
  if(!reader)throw Error("INVALID");
  const decoder=new TextDecoder();let size=0,text="";
- try{for(;;){const r=await reader.read();if(r.done)break;size+=r.value.byteLength;if(size>4096){await reader.cancel();throw Error("INVALID");}text+=decoder.decode(r.value,{stream:true});}text+=decoder.decode();return JSON.parse(text);}finally{reader.releaseLock();}
+ try{for(;;){const r=await reader.read();if(r.done)break;size+=r.value.byteLength;if(size>maxBytes){await reader.cancel();throw Error("INVALID");}text+=decoder.decode(r.value,{stream:true});}text+=decoder.decode();return JSON.parse(text);}finally{reader.releaseLock();}
 }
 export async function handleMobileInvitations(request:Request):Promise<Response>{
  // Off until staging access, policy and retention checks are complete.
