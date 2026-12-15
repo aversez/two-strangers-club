@@ -5,6 +5,10 @@ import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url);
+  if (url.pathname === "/api/mobile/v1/invitations") {
+    const { handleMobileInvitations } = await import("./lib/mobile-invitations.server");
+    return handleMobileInvitations(request);
+  }
   if (url.pathname.startsWith("/lovable/")) {
     return next();
   }
