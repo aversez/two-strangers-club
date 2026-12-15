@@ -1,4 +1,4 @@
-// @vitest-environment node
+import { webcrypto } from "node:crypto";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 type Row={key:string;value:Record<string,unknown>;description?:string};
 const mock=vi.hoisted(()=>({rows:new Map<string,Row>(),approved:new Set<string>(),beforeUpdate:undefined as undefined|(()=>void)}));
@@ -28,8 +28,8 @@ vi.mock("@/integrations/supabase/client.server",()=>{
 import {createMemberInvitation,digest,invitationHistory,revokeMemberInvitation} from "./invitation-store.server";
 const sponsor="10000000-0000-4000-8000-000000000001",other="10000000-0000-4000-8000-000000000002";
 const register=(id:string)=>{mock.approved.add(id);mock.rows.set("admission.member."+id,{key:"admission.member."+id,value:{guest:id,issuer:"founder"}});};
-beforeEach(()=>{mock.rows.clear();mock.approved.clear();mock.beforeUpdate=undefined;vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY","synthetic-test-secret");register(sponsor);register(other);});
-afterEach(()=>vi.unstubAllEnvs());
+beforeEach(()=>{mock.rows.clear();mock.approved.clear();mock.beforeUpdate=undefined;vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY","synthetic-test-secret");vi.stubGlobal("crypto",webcrypto);register(sponsor);register(other);});
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("member invitation store (synthetic database)",()=>{
  it("binds the email and returns only minimized owner history, with a stable ID",async()=>{const r=await createMemberInvitation(sponsor,"owner@example.test"," Guest@Example.test ");const key="admission.pending."+await digest("code:"+r.code);const row=mock.rows.get(key)!;expect(row.value.emailTag).toBe(await digest("email:guest@example.test"));expect(row.value.invitationId).toBe(r.id);expect(JSON.stringify(row)).not.toContain(r.code);const history=await invitationHistory(sponsor);expect(history).toHaveLength(1);expect(history[0]).toMatchObject({id:r.id,recipient:"gu***@example.test",status:"pending",canRevoke:true});expect(JSON.stringify(history)).not.toContain(row.value.emailTag);expect(await invitationHistory(other)).toEqual([]);});
  it("prevents self invites, non-sponsors and quota overflow",async()=>{await expect(createMemberInvitation(sponsor,"owner@example.test","owner@example.test")).rejects.toThrow("FORBIDDEN");await expect(createMemberInvitation("missing","owner@example.test","guest@example.test")).rejects.toThrow("FORBIDDEN");for(let i=0;i<10;i++)await createMemberInvitation(sponsor,"owner@example.test",i+"@example.test");await expect(createMemberInvitation(sponsor,"owner@example.test","last@example.test")).rejects.toThrow("LIMIT");});
