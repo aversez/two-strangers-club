@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 import { useMe } from "@/hooks/use-club";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { admission, createInvitation, myInvitations } from "@/lib/invites.functions";
+import { admission, createInvitation, myInvitations, revokeInvitation } from "@/lib/invites.functions";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, QrCode, ScanLine, Share2, UserPlus } from "lucide-react";
 import { TicketScanner } from "@/components/events/TicketScanner";
@@ -12,16 +12,20 @@ import { invitationLink, parseInviteCode, parseProfileCode } from "@/domain/invi
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
-export function InviteHistory() {
+const revokeCopy={en:{revoke:"Revoke invitation",confirm:"Confirm revocation",cancel:"Cancel",revoked:"Revoked",note:"Revocation disables an unused link; claimed invitations cannot be revoked."},de:{revoke:"Einladung widerrufen",confirm:"Widerruf bestätigen",cancel:"Abbrechen",revoked:"Widerrufen",note:"Ein ungenutzter Link wird ungültig; angenommene Einladungen können nicht widerrufen werden."},ro:{revoke:"Revocă invitația",confirm:"Confirmă revocarea",cancel:"Anulează",revoked:"Revocată",note:"Revocarea invalidează linkul neutilizat; invitațiile revendicate nu pot fi revocate."}};
+export function InviteHistory({onRevoked}:{onRevoked?:()=>void}={}) {
   const {t,locale}=useI18n();
-  const me=useMe();
+  const me=useMe(),cache=useQueryClient(),c=revokeCopy[locale];
+  const [confirm,setConfirm]=useState<string|null>(null);
+  const revoke=useMutation({mutationFn:(id:string)=>revokeInvitation({data:id}),onSuccess:()=>{setConfirm(null);onRevoked?.();void cache.invalidateQueries({queryKey:["my-invitations",me.userId]});}});
   const history=useQuery({queryKey:["my-invitations",me.userId],queryFn:()=>myInvitations(),retry:false,staleTime:15000});
   const date=(v:number|null)=>v===null?"—":new Date(v).toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"});
   return <section className="space-y-3 rounded-2xl border bg-card p-4">
     <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{t("invite.history")}</h3><Button type="button" className="min-h-12" variant="outline" onClick={()=>void history.refetch()} disabled={history.isFetching}>{t("common.retry")}</Button></div>
-    <p className="text-xs text-muted-foreground">{t("invite.historyNote")}</p>
+    <p className="text-xs text-muted-foreground">{t("invite.historyNote")} {c.note}</p>
+    {revoke.isError&&<p role="alert">{t("ref.failed")}</p>}
     {history.isPending?<p role="status">{t("common.loading")}</p>:history.isError?<p role="alert">{t("ref.failed")}</p>:!history.data.length?<p className="text-sm text-muted-foreground">{t("invite.empty")}</p>:
-      <ul className="divide-y">{history.data.map(i=><li key={i.id} className="flex flex-wrap items-start justify-between gap-2 py-3"><div className="min-w-0 flex-1"><p className="break-all font-medium">{i.recipient??t("invite.legacy")}</p><p className="text-xs text-muted-foreground">{t(i.kind==="game"?"invite.game":"invite.member")} · {date(i.created)}</p><p className="text-xs text-muted-foreground">{i.claimed?t("invite.claimedOn",{date:date(i.claimed)}):i.until?t("invite.expiresOn",{date:date(i.until)}):""}</p></div><span className="rounded-full border px-3 py-1 text-xs">{t(i.status==="claimed"?"invite.claimed":i.status==="expired"?"invite.expired":"invite.created")}</span></li>)}</ul>}
+      <ul className="divide-y">{history.data.map(i=><li key={i.id} className="flex flex-wrap items-start justify-between gap-2 py-3"><div className="min-w-0 flex-1"><p className="break-all font-medium">{i.recipient??t("invite.legacy")}</p><p className="text-xs text-muted-foreground">{t(i.kind==="game"?"invite.game":"invite.member")} · {date(i.created)}</p><p className="text-xs text-muted-foreground">{i.revokedAt?c.revoked+" · "+date(i.revokedAt):i.claimed?t("invite.claimedOn",{date:date(i.claimed)}):i.until?t("invite.expiresOn",{date:date(i.until)}):""}</p></div><span className="rounded-full border px-3 py-1 text-xs">{i.status==="revoked"?c.revoked:t(i.status==="claimed"?"invite.claimed":i.status==="expired"?"invite.expired":"invite.created")}</span>{i.canRevoke&&<div className="flex w-full flex-wrap gap-2">{confirm===i.id?<><Button type="button" className="min-h-12" variant="destructive" disabled={revoke.isPending} onClick={()=>revoke.mutate(i.id)}>{c.confirm}</Button><Button type="button" className="min-h-12" variant="outline" disabled={revoke.isPending} onClick={()=>setConfirm(null)}>{c.cancel}</Button></>:<Button type="button" variant="outline" className="min-h-12" disabled={revoke.isPending} onClick={()=>{revoke.reset();setConfirm(i.id);}}>{c.revoke}</Button>}</div>}</li>)}</ul>}
   </section>;
 }
 export function ConnectionCodes() {
@@ -73,7 +77,7 @@ export function Invitations({expanded=false,history=true}:{expanded?:boolean;his
         {feedback&&<p role="status">{feedback}</p>}
       </div>}
     </form>
-    {history&&<div className="mt-4"><InviteHistory/></div>}
+    {history&&<div className="mt-4"><InviteHistory onRevoked={()=>{issue.reset();setFeedback("");}}/></div>}
   </details>;
 }
 export function AdmissionGate({ children }: { children: ReactNode }) {
