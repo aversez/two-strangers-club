@@ -27,7 +27,9 @@ export function PlaylistEditor({
   auto: boolean;
   setAuto: (v: boolean) => void;
 }) {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
+  const [mediaAgreed,setMediaAgreed]=useState(false);
+  const agreement={en:"I will choose suitable, authorized, non-explicit media. Loading a YouTube link contacts YouTube; other participants may decline playback.",de:"Ich wähle geeignete, zulässige, nicht explizite Medien. Das Laden eines YouTube-Links kontaktiert YouTube; andere Teilnehmende können die Wiedergabe ablehnen.",ro:"Aleg conținut adecvat, autorizat și neexplicit. Încărcarea unui link YouTube contactează YouTube; ceilalți participanți pot refuza redarea."}[locale];
   const [value, set] = useState(""),
     [list, load] = useState(""),
     [note, warn] = useState("");
@@ -75,6 +77,7 @@ export function PlaylistEditor({
     set("");
   }
   async function importText(input: string) {
+    if(!mediaAgreed)return;
     const token = ++attempt.current;
     load("");
     try {
@@ -99,7 +102,7 @@ export function PlaylistEditor({
         {t("pl.title")}
       </summary>
       <div className="mt-3 space-y-3">
-        <p>{t("pl.help")}</p>
+        <p>{t("pl.help")}</p><label className="flex min-h-12 items-start gap-3"><input type="checkbox" className="mt-1 size-5 shrink-0" checked={mediaAgreed} onChange={e=>{setMediaAgreed(e.target.checked);if(!e.target.checked){++attempt.current;load("");}}}/>{agreement}</label>
         <p>{t("pl.names")}</p>
         <p className="text-xs text-muted-foreground">{t("pl.external")}</p>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 focus-within:ring-2">
@@ -107,6 +110,7 @@ export function PlaylistEditor({
           {t("pl.local")}
           <input
             multiple
+            disabled={!mediaAgreed}
             type="file"
             className="sr-only"
             accept="video/*,.m3u,.m3u8,.txt"
@@ -153,6 +157,7 @@ export function PlaylistEditor({
           maxLength={32000}
           value={value}
           onPaste={(e) => {
+            // Paste is a draft action; no provider contact until Import is chosen.
             const text = e.clipboardData.getData("text/plain").trim();
             const field = e.currentTarget;
             if (
@@ -162,7 +167,9 @@ export function PlaylistEditor({
               return;
             e.preventDefault();
             set(text.slice(0, 32000));
-            void importText(text);
+            ++attempt.current;
+            load("");
+            warn("");
           }}
           onKeyDown={(e) => {
             if (
@@ -171,7 +178,7 @@ export function PlaylistEditor({
               !e.nativeEvent.isComposing
             ) {
               e.preventDefault();
-              importText(value);
+              if(mediaAgreed)importText(value);
             }
           }}
           onChange={(e) => {
@@ -182,7 +189,7 @@ export function PlaylistEditor({
           }}
         />
 
-        <Button disabled={!value.trim()} onClick={() => importText(value)}>
+        <Button disabled={!mediaAgreed||!value.trim()} onClick={() => importText(value)}>
           {t("pl.import")}
         </Button>
         {note && <p role="status">{note}</p>}

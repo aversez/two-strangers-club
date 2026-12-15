@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { useMe } from "@/hooks/use-club";
 import type { ConversationSummary, ConversationMember } from "@/domain/social";
-import type { ChatGameAction } from "@/domain/chat-game";
+import { roundRemaining, type ChatGameAction } from "@/domain/chat-game";
 import { chatGame } from "@/lib/chat-game.functions";
 import { ReportDialog } from "@/components/members/MemberDialogs";
 import { ScenarioEditor } from "@/components/events/ScenarioEditor";
@@ -14,7 +14,9 @@ import { displayTime } from "@/domain/brief";
 import { briefRequests } from "@/lib/room.functions";
 
 export function ChatGamePanel({ conversation, members = [] }: { conversation: ConversationSummary; members?: ConversationMember[] }) {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
+  const [now,setNow]=useState(Date.now);
+  const timerLabel={en:"Suggested time remaining",de:"Empfohlene Restzeit",ro:"Timp recomandat rămas"}[locale];
   const me = useMe();
   const cache = useQueryClient();
   const [open, show] = useState(false);
@@ -36,6 +38,9 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
     retry:false,
   });
   const game = query.isError ? null : query.data?.game;
+  useEffect(()=>{setNow(Date.now());if(!open||game?.status!=="playing")return;const timer=window.setInterval(()=>setNow(Date.now()),500);return()=>window.clearInterval(timer);},[open,game?.status,query.dataUpdatedAt]);
+  const serverNow=(query.data?.serverNow??query.dataUpdatedAt)+Math.max(0,now-query.dataUpdatedAt);
+  const remaining=game?roundRemaining(game,serverNow):null;
   const actor = query.data?.me ?? me.entityId;
   const live = !!game && !["finished","stopped"].includes(game.status);
   const approved = useQuery({
@@ -110,6 +115,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
         <p className="text-xs font-semibold text-muted-foreground">{t("chatGame.round",{n:game.index+1,total:game.prompts.length})}</p>
         <h3 className="break-words text-base font-semibold">{game.prompts[game.index]}</h3>
         {game.suggestedSeconds?.[game.index] && <p className="text-xs text-muted-foreground">{t("library.chatEstimate",{time:displayTime(game.suggestedSeconds[game.index]!*1000)})}</p>}
+        {remaining!==null&&<p className="font-semibold tabular-nums text-champagne" aria-live="off">{timerLabel}: {displayTime(remaining)}</p>}
         <progress className="h-1 w-full" value={current.length} max={game.players.length}/>
         <p role="status">{t("chatGame.responses",{n:current.length,total:game.players.length})}</p>
         <p className="text-xs text-muted-foreground">{t("chatGame.reveal")}</p>

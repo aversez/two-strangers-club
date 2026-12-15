@@ -1,3 +1,4 @@
+import { GOALS,BUDGETS,GUIDE,rankExperiences,type Goal,type Budget } from "@/domain/experience-guide";
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/i18n";
 import { SCENARIO_LIBRARY, SITUATIONS, PACE, CATEGORY, prepareScenario, type Situation, type Pace } from "@/domain/scenario-library";
@@ -20,10 +21,11 @@ export function LocalPlayEntry(){
  </section>;
 }
 function LocalPlay(){
- const {locale}=useI18n();const c=copy[locale];
+ const {locale}=useI18n();const c=copy[locale],g=GUIDE[locale];
+ const [goal,setGoal]=useState<Goal>("any"),[budget,setBudget]=useState<Budget>(0);
  const [situation,setSituation]=useState<Situation>("first_date"),[people,setPeople]=useState(2),[pace,setPace]=useState<Pace>("balanced"),[count,setCount]=useState(5),[id,setId]=useState("first-impression"),[session,setSession]=useState<Session|null>(null),[now,setNow]=useState(Date.now);
  const [min,max]=range(situation);
- const options=SCENARIO_LIBRARY.filter(x=>x.situations.includes(situation)&&!(x.category==="romance"&&people!==2));
+ const options=rankExperiences(SCENARIO_LIBRARY.filter(x=>x.situations.includes(situation)&&!(x.category==="romance"&&people!==2)).map(x=>({...x,seconds:prepareScenario(x.id,situation,people,pace,locale,count).reduce((n,r)=>n+r.seconds,0)})),goal,budget);
  const selected=options.find(x=>x.id===id)??options[0]!;
  const plan=useMemo(()=>{const rounds=prepareScenario(selected.id,situation,people,pace,locale,count);return {title:selected.name[locale],rounds,totalSeconds:rounds.reduce((n,r)=>n+r.seconds,0),config:{people}};},[selected,situation,people,pace,locale,count]);
  function act(type:Action["type"]){const time=Date.now();setNow(time);setSession(s=>s?transition(s,{type,now:time}):null);}
@@ -37,11 +39,11 @@ function LocalPlay(){
  <label>{c.people}<select value={people} onChange={e=>setPeople(Number(e.target.value))}>{Array.from({length:max-min+1},(_,i)=>min+i).map(n=><option key={n}>{n}</option>)}</select></label>
  <label>{c.pace}<select value={pace} onChange={e=>setPace(e.target.value as Pace)}>{Object.entries(PACE).map(([v,n])=><option key={v} value={v}>{n[locale]}</option>)}</select></label>
  <label>{c.rounds}<select value={count} onChange={e=>setCount(Number(e.target.value))}>{[3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>
- </div><fieldset className="ts-play-stack"><legend className="font-semibold">{c.story}</legend>{options.map(x=><label key={x.id} className="ts-choice"><input type="radio" name="ts-local-scenario" checked={selected.id===x.id} onChange={()=>setId(x.id)}/><span><strong>{x.name[locale]}</strong><span className="block text-sm text-muted-foreground">{CATEGORY[x.category][locale]} · {x.description[locale]}</span></span></label>)}</fieldset>
+ </div><div className="ts-panel"><h3 className="font-display text-2xl">{g.title}</h3><div className="ts-form-grid"><label>{g.goal}<select value={goal} onChange={e=>{setGoal(e.target.value as Goal);setId("");}}>{GOALS.map(v=><option key={v} value={v}>{g[v]}</option>)}</select></label><label>{g.budget}<select value={budget} onChange={e=>{setBudget(Number(e.target.value) as Budget);setId("");}}>{BUDGETS.map(v=><option key={v} value={v}>{v===0?g.flex:`${v} ${g.minutes}`}</option>)}</select></label></div><p className="text-sm text-muted-foreground">{g.why} {g.free}</p></div><fieldset className="ts-play-stack"><legend className="font-semibold">{c.story}</legend>{options.map((x,i)=><label key={x.id} className="ts-choice"><input type="radio" name="ts-local-scenario" checked={selected.id===x.id} onChange={()=>setId(x.id)}/><span><strong>{x.name[locale]}</strong><span className="block text-sm text-muted-foreground">{i===0?g.recommended+" · ":""}{clock(x.seconds*1000)} · {CATEGORY[x.category][locale]} · {x.description[locale]}{budget>0&&x.seconds>budget*60?" · "+g.over:""}</span></span></label>)}</fieldset>
  <div className="ts-panel"><h3 className="font-display text-2xl">{plan.title}</h3><p className="text-champagne">{c.estimate}: {clock(plan.totalSeconds*1000)}</p><ol className="space-y-2">{plan.rounds.map((r,i)=><li key={i} className="border-t pt-2">{i+1}. {r.title} · {clock(r.seconds*1000)}</li>)}</ol>{action(c.review,()=>setSession(createSession(plan)),true)}</div>
  </>:session.phase==="consent"?<div className="ts-panel"><h3>{c.consent}</h3><p>{c.agreement}</p><progress max={session.plan.config.people} value={session.accepted} aria-label={c.consent}/><p>{c.person} {session.accepted+1} / {session.plan.config.people}</p>{action(c.agree,()=>act("accept"),true)}{action(c.decline,()=>act("decline"))}</div>
  :session.phase==="ready"?<div className="ts-panel"><h3>{c.ready}</h3>{action(c.start,()=>act("start"),true)}{action(c.stop,()=>act("stop"))}</div>
- :session.phase==="complete"||session.phase==="stopped"?<div className="ts-panel"><h3>{session.phase==="complete"?c.done:c.stopped}</h3><p>{c.completed}: {session.completed}</p><p>{c.skipped}: {session.skipped}</p>{action(c.back,()=>setSession(null),true)}</div>
+ :session.phase==="complete"||session.phase==="stopped"?<div className="ts-panel"><h3>{session.phase==="complete"?c.done:c.stopped}</h3>{session.phase==="complete"&&<><h4>{g.close}</h4><p>{g.reflection}</p></>}<p>{c.completed}: {session.completed}</p><p>{c.skipped}: {session.skipped}</p>{action(c.back,()=>setSession(null),true)}</div>
  :<div className="ts-panel"><p className="eyebrow">{c.round} {session.index+1} / {session.plan.rounds.length}</p><h3 className="font-display text-3xl">{session.plan.rounds[session.index]!.title}</h3><p className="text-sm text-muted-foreground">{c.time}</p><output className="ts-clock" aria-live="off">{clock(remaining(session,now))}</output><progress max={session.plan.rounds[session.index]!.seconds*1000} value={remaining(session,now)} aria-label={c.time}/>{remaining(session,now)===0&&<p>{c.expired}</p>}{action(session.index+1===session.plan.rounds.length?c.finish:c.next,()=>act("next"),true)}{action(session.phase==="paused"?c.resume:c.pause,()=>act(session.phase==="paused"?"resume":"pause"))}{action(c.skip,()=>act("skip"))}{action(c.stop,()=>act("stop"))}</div>}
  </div>;
 }

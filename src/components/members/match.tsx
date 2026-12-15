@@ -82,7 +82,8 @@ const CATEGORY_LABEL: Record<MatchCategory, TranslationKey> = {
  * other plans see what it is and where to find it. Uses only fields the other member made visible.
  */
 export function MatchInsights({ match }: { match: MatchResult }) {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
+  const caveat={en:"Shared stated preferences are not a psychological assessment or a prediction of relationship success.",de:"Gemeinsame angegebene Vorlieben sind kein psychologischer Test und keine Vorhersage für eine Beziehung.",ro:"Preferințele declarate în comun nu reprezintă un test psihologic sau o predicție a succesului unei relații."}[locale];
   const rights = useMyEntitlements();
   if (rights.isPending || match.breakdown.length === 0) return null;
   if (!hasRight(rights.data, "matching.insights")) {
@@ -112,7 +113,7 @@ export function MatchInsights({ match }: { match: MatchResult }) {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-muted-foreground">{t("insights.note")}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{t("insights.note")} {caveat}</p>
     </div>
   );
 }

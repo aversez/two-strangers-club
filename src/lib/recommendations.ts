@@ -23,7 +23,7 @@ import {
 } from "@/domain/recommendations";
 import type { AiAllowance, AiUsage } from "@/domain/recommendations";
 import type { AccountType, MemberCard } from "@/domain/types";
-import { computeMatch, type MatchProfile, type MatchWeights } from "@/lib/matching";
+import { computeMatch, rankingScore, type MatchProfile, type MatchWeights } from "@/lib/matching";
 
 export interface SuggestionProfile extends MatchProfile {
   account_type: AccountType;
@@ -77,7 +77,7 @@ export function eligibleEvents(events: EventSummary[], accountType: AccountType,
 
 /** Members worth suggesting: no connection and no introduction sent yet. */
 export function eligibleMembers(cards: MemberCard[]): MemberCard[] {
-  return cards.filter((card) => card.connection_state === "none" || card.connection_state === "pending_in");
+  return cards.filter((card) => !card.is_demo && (card.connection_state === "none" || card.connection_state === "pending_in"));
 }
 
 /** True when the member declared at least one thing they want to do. */
@@ -170,7 +170,7 @@ export function rankMembers(profile: MatchProfile, cards: MemberCard[], weights:
     .filter((card) => !allowedIds || allowedIds.has(card.id))
     .map((card) => {
       const common = plans ? sharedPlans(plans, theirPlans?.get(card.id)).reduce((sum, reason) => sum + reason.items.length, 0) : 0;
-      return { card, score: (computeMatch(profile, card, weights, 1).percent ?? -1) + Math.min(common, 4) * 5 };
+      return { card, score: rankingScore(computeMatch(profile, card, weights, 1)) + Math.min(common, 4) * 5 };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
