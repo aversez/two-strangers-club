@@ -1,0 +1,8 @@
+import {describe,it,expect} from "vitest";
+import {STORIES,beginStory,storyAct,type StorySession} from "./story";
+describe("branching local stories",()=>{
+ it("has two reachable endings for each original and translated scenes",()=>{for(const story of STORIES){const seen=new Set<string>(),endings=new Set<string>();function walk(id:string,trail:string[]=[]){expect(trail).not.toContain(id);const s=story.scenes[id]!;expect(s).toBeDefined();seen.add(id);for(const l of ["en","de","ro"] as const){expect(s.title[l]).toBeTruthy();expect(s.body[l]).toBeTruthy();}if(!s.choices){endings.add(id);return;}for(const c of s.choices)walk(c.to,[...trail,id]);}walk(story.start);expect(seen.size).toBe(Object.keys(story.scenes).length);expect(endings.size).toBe(2);}});
+ it("requires each local agreement before choices",()=>{let s=beginStory("secret-letter",2);expect(storyAct(s,{type:"choose",to:"library"})).toBe(s);s=storyAct(s,{type:"accept"});expect(s.phase).toBe("consent");s=storyAct(s,{type:"accept"});expect(s.phase).toBe("playing");});
+ it("rejects illegal transitions, counts endings and stops permanently",()=>{let s:StorySession=storyAct(beginStory("secret-letter",1),{type:"accept"});expect(storyAct(s,{type:"choose",to:"star"})).toBe(s);s=storyAct(s,{type:"choose",to:"garden"});s=storyAct(s,{type:"choose",to:"bridge"});expect(s.phase).toBe("complete");expect(storyAct(s,{type:"choose",to:"star"})).toBe(s);const stopped=storyAct(beginStory("midnight-train",2),{type:"stop"});expect(storyAct(stopped,{type:"accept"})).toBe(stopped);});
+ it("rejects invalid participant counts",()=>{for(const n of [0,13,1.5,NaN])expect(()=>beginStory("secret-letter",n)).toThrow();expect(()=>beginStory("fake",1)).toThrow();});
+});
