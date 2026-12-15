@@ -1,3 +1,4 @@
+import { StoryStudio } from "@/components/events/StoryStudio";
 import { LocalPlayEntry } from "@/components/events/LocalPlay";
 import {BriefShare} from "@/components/events/BriefShare"
 import { BriefGames } from "@/components/events/BriefGames";
@@ -43,7 +44,7 @@ function ExperiencesPage() {
     <div>
       <PageHeader title={t("exp.title")} subtitle={t("exp.subtitle")} />
       {me.status === "approved" && <BriefShare launcher={<BriefGames share={(draft,flow)=><BriefShare draft={draft} flow={flow}/>}/>}/>}
-      {me.status === "approved" && <LocalPlayEntry />}
+      {me.status === "approved" && <><LocalPlayEntry /><StoryStudio /></>}
       <MemberHosting />{filter!=="mine"&&<SearchOptions value={criteria} set={change}/>}
       <div role="group" aria-label={t("exp.filter_label")} className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((value) => (
