@@ -36,6 +36,9 @@ import { Route as AuthenticatedAppExperiencesIndexRouteImport } from './routes/_
 import { Route as AuthenticatedAppExperiencesEventIdRouteImport } from './routes/_authenticated/_app/experiences.$eventId'
 import { Route as AuthenticatedAppMembersMemberIdRouteImport } from './routes/_authenticated/_app/members.$memberId'
 import { Route as AuthenticatedAppSoonSectionRouteImport } from './routes/_authenticated/_app/soon.$section'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -184,6 +187,22 @@ const AuthenticatedAppSoonSectionRoute =
     path: '/soon/$section',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -210,6 +229,9 @@ export interface FileRoutesByFullPath {
   '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/experiences/': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -237,6 +259,9 @@ export interface FileRoutesByTo {
   '/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/experiences': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRoutesById {
@@ -267,6 +292,9 @@ export interface FileRoutesById {
   '/_authenticated/_app/experiences/$eventId': typeof AuthenticatedAppExperiencesEventIdRoute
   '/_authenticated/_app/members/$memberId': typeof AuthenticatedAppMembersMemberIdRoute
   '/_authenticated/_app/soon/$section': typeof AuthenticatedAppSoonSectionRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/_app/experiences/': typeof AuthenticatedAppExperiencesIndexRoute
 }
 export interface FileRouteTypes {
@@ -296,6 +324,9 @@ export interface FileRouteTypes {
     | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/experiences/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -323,6 +354,9 @@ export interface FileRouteTypes {
     | '/experiences/$eventId'
     | '/members/$memberId'
     | '/soon/$section'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/experiences'
   id:
     | '__root__'
@@ -352,6 +386,9 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/experiences/$eventId'
     | '/_authenticated/_app/members/$memberId'
     | '/_authenticated/_app/soon/$section'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/_authenticated/_app/experiences/'
   fileRoutesById: FileRoutesById
 }
@@ -361,6 +398,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   LegalSlugRoute: typeof LegalSlugRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -554,6 +594,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSoonSectionRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -628,6 +689,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   LegalSlugRoute: LegalSlugRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

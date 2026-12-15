@@ -65,3 +65,4 @@ use the editor.
 - Accounts are deleted only by `deleteMyAccount`; `payments` rows stay.
 - Add new member-data tables to `export_my_data`.
 - AI suggestions: rules in `src/lib/AGENTS.md`.
+- Managed auth/app email templates live in `src/lib/email-templates/`; app sends stay in feature server code through `sendTemplateEmail`, and `/lovable/` email routes bypass application middleware. Why: recipient choice, authentication and delivery rules stay server-side.
