@@ -44,12 +44,14 @@ export interface MatchResult {
 
 function shared(a: string[], b: string[]): string[] {
   const set = new Set(b);
-  return a.filter((x) => set.has(x));
+  return [...new Set(a)].filter((x) => set.has(x));
 }
 
 function overlapScore(a: string[], b: string[]): number | null {
-  if (a.length === 0 || b.length === 0) return null;
-  return shared(a, b).length / Math.min(a.length, b.length);
+  const left=[...new Set(a)],right=[...new Set(b)];
+  if (left.length === 0 || right.length === 0) return null;
+  // Symmetric overlap: a single shared preference cannot cover an otherwise broad list.
+  return (2*shared(left,right).length)/(left.length+right.length);
 }
 
 function locationScore(me: MatchProfile, other: MatchProfile): number | null {
@@ -76,7 +78,7 @@ export function computeMatch(me: MatchProfile, other: MatchProfile, weights: Mat
   let signals = 0;
   for (const category of Object.keys(scores) as MatchCategory[]) {
     const score = scores[category];
-    if (score === null) continue;
+    if (score === null || !Number.isFinite(weights[category]) || weights[category]<=0) continue;
     signals += 1;
     total += score * weights[category];
     weightSum += weights[category];
@@ -113,12 +115,17 @@ export function parseMatchWeights(value: unknown): MatchWeights {
     const record = value as Record<string, unknown>;
     for (const key of Object.keys(result) as MatchCategory[]) {
       const candidate = record[key];
-      if (typeof candidate === "number" && candidate >= 0) result[key] = candidate;
+      if (typeof candidate === "number" && Number.isFinite(candidate) && candidate >= 0 && candidate <= 1000) result[key] = candidate;
     }
   }
   return result;
 }
 
+/** Ranking heuristic, not a probability of relationship success. Sparse profiles carry less evidence. */
+export function rankingScore(match:MatchResult):number {
+  if(match.percent===null)return -1;
+  return match.percent*(0.6+0.4*Math.min(7,match.breakdown.length)/7);
+}
 /** Age in whole years on a given day; used for the 18+ rule in the sign-up form. */
 export function ageOn(dateOfBirth: string, today: Date = new Date()): number {
   const dob = new Date(`${dateOfBirth}T00:00:00`);

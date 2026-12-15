@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ageOn, computeMatch, type MatchProfile } from "@/lib/matching";
+import { ageOn, computeMatch, rankingScore, parseMatchWeights, type MatchProfile } from "@/lib/matching";
 
 const base: MatchProfile = {
   intentions: ["friendship", "events"],
@@ -44,4 +44,17 @@ describe("18+ rule", () => {
   it("treats the 18th birthday as 18", () => {
     expect(ageOn("2008-12-07", today)).toBe(18);
   });
+});
+
+it("does not inflate overlap with duplicates or one shared item in a broad list",()=>{
+ const one={...empty,interests:["wine"]};
+ const duplicate={...empty,interests:["wine","wine","wine"]};
+ expect(computeMatch(one,base,undefined,1).percent).toBe(33);
+ expect(computeMatch(duplicate,base,undefined,1).percent).toBe(33);
+ expect(computeMatch(duplicate,base,undefined,1).reasons[0]).toMatchObject({kind:"shared_interests",count:1});
+});
+it("discounts sparse evidence for ranking and rejects nonfinite weights",()=>{
+ const sparse=computeMatch({...empty,interests:["wine"]},{...empty,interests:["wine"]},undefined,1);
+ expect(rankingScore(sparse)).toBeLessThan(rankingScore(computeMatch(base,base)));
+ expect(parseMatchWeights({interests:Infinity}).interests).toBe(25);
 });
