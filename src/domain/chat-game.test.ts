@@ -71,3 +71,17 @@ it("synchronizes advisory round deadlines, freezes on pause and advances only on
  for(const p of [a,b,c])g=transition(g,p,{...target,type:"answer",round:0,text:"",skipped:true},300000);
  expect(g.index).toBe(1);expect(g.deadline).toBe(420000);
 });
+
+it("allows withdrawal of resume consent without resetting the paused timer",()=>{
+ let g=transition(started(),a,{...target,type:"pause"},3);
+ g=transition(g,a,{...target,type:"resume"},4);
+ g=transition(g,a,{...target,type:"pause"},5);
+ expect(g.resumeReady).toEqual([]);
+ g=transition(g,b,{...target,type:"resume"},6);
+ g=transition(g,c,{...target,type:"resume"},7);
+ expect(g.status).toBe("paused");
+ expect(transition(g,a,{...target,type:"resume"},8).status).toBe("playing");
+});
+it("never returns a game view to an outsider",()=>{
+ expect(()=>gameView(started(),id)).toThrow("FORBIDDEN");
+});

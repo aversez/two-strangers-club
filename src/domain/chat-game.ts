@@ -49,6 +49,8 @@ function startRound(game: ChatGame, now: number, index=game.index) {
 }
 export function transition(game: ChatGame, member: string, input: Exclude<ChatGameAction, {type:"get"|"create"}>, now: number): ChatGame {
   if (!game.players.includes(member) || game.id !== input.id || game.expires <= now) throw Error("STALE");
+  // Repeated pause withdraws an earlier resume vote without restarting the timer.
+  if (input.type === "pause" && game.status === "paused") return { ...game, resumeReady: (game.resumeReady ?? []).filter(p => p !== member) };
   if (game.status === "finished" || game.status === "stopped") throw Error("FINISHED");
   if (input.type === "stop") return { ...game, status: "stopped", deadline:null, remainingMs:undefined };
   if (input.type === "accept" && game.status === "invited") {
@@ -74,6 +76,7 @@ export function transition(game: ChatGame, member: string, input: Exclude<ChatGa
 }
 // Other players' text is not delivered until everyone has answered or skipped.
 export function gameView(game: ChatGame, member: string): ChatGame {
+  if (!game.players.includes(member)) throw Error("FORBIDDEN");
   return { ...game, rounds: game.rounds.map((r, i) => r.map((a) =>
     i < game.index || a.member === member ? a : { ...a, text: "", skipped: false })) };
 }

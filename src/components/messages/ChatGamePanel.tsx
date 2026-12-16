@@ -17,6 +17,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
   const { t,locale } = useI18n();
   const [now,setNow]=useState(Date.now);
   const timerLabel={en:"Suggested time remaining",de:"Empfohlene Restzeit",ro:"Timp recomandat rămas"}[locale];
+  const withdrawResumeLabel={en:"Withdraw resume consent",de:"Zustimmung zur Fortsetzung zurückziehen",ro:"Retrage acordul de reluare"}[locale];
   const me = useMe();
   const cache = useQueryClient();
   const [open, show] = useState(false);
@@ -129,7 +130,7 @@ export function ChatGamePanel({ conversation, members = [] }: { conversation: Co
           </div>
         </>}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={pending || (game.status === "paused" && !!game.resumeReady?.includes(actor))} onClick={() => act(game.status === "paused" ? "resume" : "pause")}>{t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => act(game.status === "paused" && !game.resumeReady?.includes(actor) ? "resume" : "pause")}>{game.status === "paused" && game.resumeReady?.includes(actor) ? withdrawResumeLabel : t(game.status === "paused" ? "brief.resume" : "brief.pause")}</Button>
           <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => act("stop")}>{t("brief.stop")}</Button>
         </div>
       </div>}
